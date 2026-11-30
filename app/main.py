@@ -1,5 +1,6 @@
 
-from rich import box
+import httpx
+from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,383 +8,192 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
-from app.search.field_selector import select_response_fields
-from app.search.query_builder import search_records
-from app.search.schemas import SearchIntent, SearchResultTable
-from app.search.validator import validate_search_intent
+from app.search.database_overview import get_table_overview
+from app.search.query_builder import execute_search_plan
+from app.search.schemas import SearchPlan
+from app.search.validator import validate_search_plan
+from app.search.value_normalizer import normalize_search_plan
 
 console = Console()
 
 
-def interpret_query(user_query: str):
 
-    prompt = build_prompt(user_query)
-    response = ask_ollama(prompt)
+def display_result_table(title, result_table):
+    console.print()
+    console.print(f"[bold cyan]{title}[/bold cyan]")
 
-    intent = SearchIntent.model_validate_json(response)
-
-    # Correct AI field selection using deterministic rules
-    intent = select_response_fields(user_query, intent)
-
-    return intent
-
-
-
-
-def render_pydantic_table(table_data: SearchResultTable, title: str):
-
-    # Pydantic has already validated columns and rows.
     table = Table(
-        title=title,
-        box=box.ROUNDED,
+        show_header=True,
         show_lines=True,
-        expand=True
+        expand=True,
     )
 
-    for column in table_data.columns:
+    for column in result_table.columns:
         table.add_column(
             column,
             overflow="fold",
-            vertical="middle"
+            no_wrap=False,
         )
 
-    for row in table_data.rows:
+    for row in result_table.rows:
         table.add_row(
-            *[row[column] for column in table_data.columns]
-        )
-
-    console.print()
-    console.print(table)
-
-
-def display_results(results, intent):
-
-    # ---------------------------------
-    # CASE ENTITY
-    # ---------------------------------
-
-    if intent.entity == "case":
-
-        
-        case_fields = {
-            "case_number": "Case Number",
-            "title": "Case Title",
-            "category": "Case Type",
-            "status": "Status",
-            "court_name": "Court",
-            "filing_date": "Filing Date",
-            "next_hearing": "Next Hearing",
-            "advocate_name": "Advocate Name"
-        }
-
-
-        advocate_fields = {
-            "advocate_name": "Advocate Name",
-            "advocate_enrollment": "Enrollment No.",
-            "advocate_contact": "Contact"
-        }
-
-        if intent.response_mode == "all":
-            selected_fields = (
-                list(case_fields) + list(advocate_fields)
-            )
-        else:
-            selected_fields = intent.response_fields
-
-        selected_case_fields = [
-            field for field in case_fields
-            if field in selected_fields
-        ]
-
-        selected_advocate_fields = [
-            field for field in advocate_fields
-            if field in selected_fields
-        ]
-
-        # CASE TABLE DATA
-        if selected_case_fields:
-
-            columns = [
-                case_fields[field]
-                for field in selected_case_fields
+            *[
+                row.get(column, "")
+                for column in result_table.columns
             ]
-
-            rows = []
-
-            for record in results:
-
-                row = {}
-
-                for field in selected_case_fields:
-
-                    label = case_fields[field]
-                    if field == "advocate_name":
-                        value = (
-                            record.advocate.name
-                            if record.advocate
-                            else "Not assigned"
-                        )
-                    else:
-                        value = getattr(record, field, None)
-
-                    row[label] = (
-                        str(value)
-                        if value is not None
-                        else "Not available"
-                    )
-
-                rows.append(row)
-
-            case_table_data = SearchResultTable(
-                columns=columns,
-                rows=rows
-            )
-
-            render_pydantic_table(
-                case_table_data,
-                "CASE INFORMATION"
-            )
-
-        # ADVOCATE TABLE DATA
-        if selected_advocate_fields:
-
-            columns = ["Case Number"] + [
-                advocate_fields[field]
-                for field in selected_advocate_fields
-            ]
-
-            rows = []
-
-            for record in results:
-
-                advocate = record.advocate
-
-                row = {
-                    "Case Number": str(record.case_number)
-                }
-
-                for field in selected_advocate_fields:
-
-                    label = advocate_fields[field]
-
-                    if advocate is None:
-                        value = "Not assigned"
-
-                    elif field == "advocate_name":
-                        value = advocate.name
-
-                    elif field == "advocate_enrollment":
-                        value = advocate.enrollment_number
-
-                    elif field == "advocate_contact":
-                        value = advocate.contact
-
-                    else:
-                        value = None
-
-                    row[label] = (
-                        str(value)
-                        if value is not None
-                        else "Not available"
-                    )
-
-                rows.append(row)
-
-            advocate_table_data = SearchResultTable(
-                columns=columns,
-                rows=rows
-            )
-
-            render_pydantic_table(
-                advocate_table_data,
-                "RELATED ADVOCATE INFORMATION"
-            )
-
-    # ---------------------------------
-    # ADVOCATE ENTITY
-    # ---------------------------------
-
-    elif intent.entity == "advocate":
-
-        field_labels = {
-            "name": "Advocate Name",
-            "enrollment_number": "Enrollment No.",
-            "contact": "Contact"
-        }
-
-        if intent.response_mode == "all":
-            selected_fields = list(field_labels)
-        else:
-            selected_fields = intent.response_fields
-
-        selected_fields = [
-            field for field in field_labels
-            if field in selected_fields
-        ]
-
-        columns = [
-            field_labels[field]
-            for field in selected_fields
-        ]
-
-        rows = []
-
-        for record in results:
-
-            row = {}
-
-            for field in selected_fields:
-
-                label = field_labels[field]
-                value = getattr(record, field, None)
-
-                row[label] = (
-                    str(value)
-                    if value is not None
-                    else "Not available"
-                )
-
-            rows.append(row)
-
-        table_data = SearchResultTable(
-            columns=columns,
-            rows=rows
         )
 
-        render_pydantic_table(
-            table_data,
-            "ADVOCATE INFORMATION"
-        )
+    if result_table.rows:
+        console.print(table)
+    else:
+        console.print("[yellow]No records found.[/yellow]")
 
-    # ---------------------------------
-    # CONSUMER ENTITY
-    # ---------------------------------
-
-    elif intent.entity == "consumer":
-
-        field_labels = {
-            "reference_number": "Reference Number",
-            "consumer_name": "Consumer Name",
-            "billing_status": "Billing Status",
-            "outstanding_amount": "Outstanding Amount",
-            "meter_reading": "Meter Reading"
-        }
-
-        if intent.response_mode == "all":
-            selected_fields = list(field_labels)
-        else:
-            selected_fields = intent.response_fields
-
-        selected_fields = [
-            field for field in field_labels
-            if field in selected_fields
-        ]
-
-        columns = [
-            field_labels[field]
-            for field in selected_fields
-        ]
-
-        rows = []
-
-        for record in results:
-
-            row = {}
-
-            for field in selected_fields:
-
-                label = field_labels[field]
-                value = getattr(record, field, None)
-
-                if field == "outstanding_amount" and value is not None:
-                    value = f"Rs. {value}"
-
-                row[label] = (
-                    str(value)
-                    if value is not None
-                    else "Not available"
-                )
-
-            rows.append(row)
-
-        table_data = SearchResultTable(
-            columns=columns,
-            rows=rows
-        )
-
-        render_pydantic_table(
-            table_data,
-            "CONSUMER INFORMATION"
-        )
-
-    console.print()
     console.print(
-        f"[bold]Total Records Found: {len(results)}[/bold]"
+        f"[dim]Records found: {len(result_table.rows)}[/dim]"
     )
 
 
 
+def display_results(results):
+    """Display all result tables returned by the query builder."""
+
+    total_records = 0
+
+    for result in results:
+        title = result["title"]
+        result_table = result["table"]
+
+        display_result_table(title, result_table)
+        total_records += len(result_table.rows)
+
+    console.print()
+    console.print(
+        f"[bold green]Total records across tables: "
+        f"{total_records}[/bold green]"
+    )
 
 
-def run_search(user_query: str):
-
-    intent = interpret_query(user_query)
-
-    validate_search_intent(intent)
+def process_query(user_query):
+    """Run the complete natural-language search pipeline."""
 
     db = SessionLocal()
 
     try:
-        results = search_records(db, intent)
+        console.print(
+            "\n[cyan]Understanding your request...[/cyan]"
+        )
 
-        print("\nAI Interpretation:")
-        print(intent.model_dump_json(indent=4))
+        # 1. Generate structured search plan
+        prompt = build_prompt(user_query)
+        llm_response = ask_ollama(prompt)
 
-        print("\nSearch Results:")
+        # 2. Validate JSON against Pydantic schema
+        plan = SearchPlan.model_validate_json(llm_response)
+        plan = normalize_search_plan(plan)
 
-        if not results:
-            print("No matching records found.")
-            return
+        console.print("\n[bold cyan]Generated Search Plan:[/bold cyan]")
+        console.print_json(plan.model_dump_json(indent=2))
 
-        display_results(results, intent)
+        console.print("\n[bold]AI Interpretation:[/bold]")
+        console.print(plan.explanation)
+
+        # 3. Execute the appropriate operation
+        if plan.operation == "database_overview":
+
+            console.print(
+                "\n[bold cyan]Database Overview[/bold cyan]"
+            )
+
+            with console.status(
+                "[cyan]Retrieving database records...[/cyan]",
+                spinner="dots",
+            ):
+                results = get_table_overview(db, limit=plan.limit)
+
+        else:
+            # 3a. Validate normal search plan
+            validate_search_plan(plan)
+
+            # 3b. Execute normal search
+            with console.status(
+                "\n[cyan]Searching LMS database...[/cyan]",
+                spinner="dots",
+            ):
+                results = execute_search_plan(db, plan)
+
+        # 4. Display results
+        if plan.operation == "database_overview":
+
+            total_records = 0
+
+            for result in results:
+                display_result_table(
+                    result["title"],
+                    result["table"],
+                )
+
+                console.print(
+                    f"[dim]Total records in table: "
+                    f"{result['total_records']} | "
+                    f"Records displayed: {result['shown_records']}[/dim]"
+                )
+
+                total_records += result["shown_records"]
+
+            console.print(
+                f"\n[bold green]Total displayed records: "
+                f"{total_records}[/bold green]"
+            )
+
+        else:
+            display_results(results)
+
+        # 5. Display results
+        display_results(results)
+
+    except (
+        ValueError,
+        TypeError,
+        ValidationError,
+        httpx.HTTPError,
+        SQLAlchemyError,
+    ) as error:
+        console.print()
+        console.print(
+            f"[bold red]Search Error:[/bold red] {error}"
+        )
 
     finally:
         db.close()
 
 
 def main():
+    console.print(
+        "[bold cyan]LESCO Smart Search[/bold cyan]"
+    )
 
-    print("=" * 55)
-    print("       LESCO SMART SEARCH")
-    print("=" * 55)
-    print("Ask questions in English, Roman Urdu or Urdu.")
-    print("Type 'exit', 'quit' or 'q' to close the application.")
-    print("=" * 55)
+    console.print(
+        "[dim]Natural Language Search for Legal Management System[/dim]"
+    )
 
     while True:
-
         try:
-            query = input("\nYour search: ").strip()
+            user_query = console.input(
+                "\n[bold yellow]Your search: [/bold yellow]"
+            ).strip()
 
-            if query.lower() in ["exit", "quit", "q"]:
-                print("\nLESCO Smart Search closed. Goodbye!")
+            if user_query.lower() in {"exit", "quit"}:
+                console.print("Exiting Smart Search.")
                 break
 
-            if not query:
-                print("Please enter a search query.")
+            if not user_query:
                 continue
 
-            print("\nUnderstanding your request...")
-
-            run_search(query)
+            process_query(user_query)
 
         except KeyboardInterrupt:
-            print("\n\nApplication interrupted. Goodbye!")
+            console.print("\nExiting Smart Search.")
             break
-
-        except (ValueError, OSError, SQLAlchemyError) as error:
-            print(f"\nSearch error: {error}")
-            print("Please try another query.")
 
 
 if __name__ == "__main__":
