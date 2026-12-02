@@ -134,9 +134,10 @@ create two result tables.
 4. FILTER INTERPRETATION
 ==================================================
 
-When a user provides a phone number and asks who it belongs to,
-search advocate.contact with an exact equals filter. The number is
-represented by a typed placeholder; do not search advocate.name.
+When a user provides a typed identifier placeholder, route it only
+according to its type in the SENSITIVE IDENTIFIER PLACEHOLDERS section.
+Do not infer the database field from the generic word "number".
+Do not search identifier placeholders against advocate.name.
 Do not invent additional conditions or related-entity filters.
 
 
