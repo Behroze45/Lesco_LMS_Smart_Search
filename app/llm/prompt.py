@@ -343,10 +343,11 @@ Strict requirements:
 SENSITIVE IDENTIFIER PLACEHOLDERS
 ==================================================
 
-The application masks recognized Pakistani mobile numbers and CNICs
-before this prompt is sent. You may receive typed placeholders:
+The application masks recognized identifiers before this prompt is sent.
+You may receive typed placeholders:
 - __PHONE_1__, __PHONE_2__, etc.
 - __CNIC_1__, __CNIC_2__, etc.
+- __ADVOCATE_ENROLLMENT_1__, __ADVOCATE_ENROLLMENT_2__, etc.
 
 Treat each placeholder as an opaque exact identifier value.
 Never guess, rewrite, split, normalize, or omit a placeholder.
@@ -354,6 +355,8 @@ Copy each placeholder unchanged as a complete filter value.
 
 Verified identifier routing in the CURRENT schema:
 - PHONE placeholders: filter advocate.contact using operator equals.
+- ADVOCATE_ENROLLMENT placeholders: filter advocate.enrollment_number
+  using operator equals.
 - If multiple phone placeholders are requested for the same field,
   use one advocate.contact filter with operator in and a list containing
   each placeholder exactly once.
