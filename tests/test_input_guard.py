@@ -51,6 +51,33 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         self.assertNotIn("+92-324-5886954", result.text)
         self.assertIn("__PHONE_1__", result.text)
 
+    def test_masks_advocate_enrollment_number_case_insensitively(self):
+        result = mask_sensitive_identifiers(
+            "adv-001 is number ka advocate detail dekhao"
+        )
+        self.assertNotIn("adv-001", result.text.lower())
+        self.assertIn("__ADVOCATE_ENROLLMENT_1__", result.text)
+        identifier = result.replacements["__ADVOCATE_ENROLLMENT_1__"]
+        self.assertEqual(identifier.kind, "ADVOCATE_ENROLLMENT")
+        self.assertEqual(identifier.value, "ADV-001")
+
+    def test_routes_enrollment_number_to_exact_enrollment_field(self):
+        masked = mask_sensitive_identifiers("adv-001 is number ka advocate detail dekhao")
+        plan = self.make_plan(
+            "__ADVOCATE_ENROLLMENT_1__",
+            field="enrollment_number",
+        )
+        validate_sensitive_identifier_usage(plan, masked.replacements)
+        restore_sensitive_identifiers(plan, masked.replacements)
+        self.assertEqual(
+            plan.result_tables[0].filters[0].field,
+            "enrollment_number",
+        )
+        self.assertEqual(
+            plan.result_tables[0].filters[0].value,
+            "ADV-001",
+        )
+
     def test_masks_cnic_with_and_without_hyphens(self):
         for cnic in ("35202-1234567-1", "3520212345671"):
             with self.subTest(cnic=cnic):
