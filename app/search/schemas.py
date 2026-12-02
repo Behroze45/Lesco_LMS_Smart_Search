@@ -69,6 +69,8 @@ class ResultTablePlan(StrictBaseModel):
 
     # Every result table owns its own query conditions.
     filters: list[FilterCondition] = Field(default_factory=list)
+    # Conditions in any_of are ORed together; filters remain ANDed.
+    any_of: list[FilterCondition] = Field(default_factory=list)
     sort_by: list[SortCondition] = Field(default_factory=list)
     limit: int = Field(default=100, ge=1, le=500)
 
