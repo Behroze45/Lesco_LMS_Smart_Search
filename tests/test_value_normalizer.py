@@ -2,6 +2,7 @@
 import unittest
 
 from app.search.schemas import (
+    FieldReference,
     FilterCondition,
     ResultTablePlan,
     SearchPlan,
@@ -13,57 +14,190 @@ class TestValueNormalizer(unittest.TestCase):
 
     def create_plan(self, entity, field, value):
         return SearchPlan(
-            primary_entity=entity,
-            filters=[
-                FilterCondition(
-                    entity=entity,
-                    field=field,
-                    operator="in",
-                    value=[value],
-                )
-            ],
+            operation="search",
             result_tables=[
                 ResultTablePlan(
-                    title="Test",
+                    title="Test Results",
                     base_entity=entity,
                     columns=[
-                        {"entity": entity, "field": (
-                            "case_number" if entity == "case"
-                            else "reference_number"
-                        )}
+                        FieldReference(
+                            entity=entity,
+                            field=field,
+                        ),
                     ],
-                )
+                    filters=[
+                        FilterCondition(
+                            entity=entity,
+                            field=field,
+                            operator="equals",
+                            value=value,
+                        ),
+                    ],
+                ),
             ],
-            explanation="Test normalization",
+            explanation="Normalization test",
+        )
+
+    def get_normalized_value(self, plan):
+        return plan.result_tables[0].filters[0].value
+
+    def test_english_pending_status(self):
+        plan = self.create_plan(
+            "case",
+            "status",
+            "Pending",
+        )
+
+        normalize_search_plan(plan)
+
+        self.assertEqual(
+            self.get_normalized_value(plan),
+            "Pending",
         )
 
     def test_urdu_pending_status(self):
-        plan = self.create_plan("case", "status", "زیر التوا")
-        normalize_search_plan(plan)
-        self.assertEqual(plan.filters[0].value, ["Pending"])
+        plan = self.create_plan(
+            "case",
+            "status",
+            "زیر التوا",
+        )
 
-    def test_english_pending_status(self):
-        plan = self.create_plan("case", "status", "Pending")
         normalize_search_plan(plan)
-        self.assertEqual(plan.filters[0].value, ["Pending"])
+
+        self.assertEqual(
+            self.get_normalized_value(plan),
+            "Pending",
+        )
 
     def test_urdu_civil_category(self):
-        plan = self.create_plan("case", "category", "دیوانی")
+        plan = self.create_plan(
+            "case",
+            "category",
+            "دیوانی",
+        )
+
         normalize_search_plan(plan)
-        self.assertEqual(plan.filters[0].value, ["Civil"])
+
+        self.assertEqual(
+            self.get_normalized_value(plan),
+            "Civil",
+        )
 
     def test_urdu_unpaid_status(self):
         plan = self.create_plan(
-            "consumer", "billing_status", "غیر ادا شدہ"
+            "consumer",
+            "billing_status",
+            "غیر ادا شدہ",
         )
+
         normalize_search_plan(plan)
-        self.assertEqual(plan.filters[0].value, ["Unpaid"])
+
+        self.assertEqual(
+            self.get_normalized_value(plan),
+            "Unpaid",
+        )
 
     def test_unknown_value_remains_unchanged(self):
-        plan = self.create_plan("case", "status", "Unknown Status")
+        plan = self.create_plan(
+            "case",
+            "status",
+            "Unknown Status",
+        )
+
         normalize_search_plan(plan)
+
         self.assertEqual(
-            plan.filters[0].value, ["Unknown Status"]
+            self.get_normalized_value(plan),
+            "Unknown Status",
+        )
+
+    def test_multiple_values_are_normalized(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Billing Statuses",
+                    base_entity="consumer",
+                    columns=[
+                        FieldReference(
+                            entity="consumer",
+                            field="billing_status",
+                        ),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="consumer",
+                            field="billing_status",
+                            operator="in",
+                            value=["غیر ادا شدہ", "واجب الادا"],
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Multiple value test",
+        )
+
+        normalize_search_plan(plan)
+
+        self.assertEqual(
+            self.get_normalized_value(plan),
+            ["Unpaid", "Overdue"],
+        )
+
+    def test_normalization_of_independent_tables(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Pending Cases",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(
+                            entity="case",
+                            field="status",
+                        ),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="status",
+                            operator="equals",
+                            value="زیر التوا",
+                        ),
+                    ],
+                ),
+                ResultTablePlan(
+                    title="Unpaid Consumers",
+                    base_entity="consumer",
+                    columns=[
+                        FieldReference(
+                            entity="consumer",
+                            field="billing_status",
+                        ),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="consumer",
+                            field="billing_status",
+                            operator="equals",
+                            value="غیر ادا شدہ",
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Independent table normalization test",
+        )
+
+        normalize_search_plan(plan)
+
+        self.assertEqual(
+            plan.result_tables[0].filters[0].value,
+            "Pending",
+        )
+
+        self.assertEqual(
+            plan.result_tables[1].filters[0].value,
+            "Unpaid",
         )
 
 

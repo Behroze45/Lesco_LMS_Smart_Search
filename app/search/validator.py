@@ -1,7 +1,11 @@
 
 from datetime import date
 
-from app.search.schemas import SearchPlan
+from app.search.schemas import (
+    FilterCondition,
+    ResultTablePlan,
+    SearchPlan,
+)
 
 ALLOWED_FIELDS = {
     "case": {
@@ -28,26 +32,21 @@ ALLOWED_FIELDS = {
 }
 
 FILTERABLE_FIELDS = {
-    "case": {
-        "case_number",
-        "title",
-        "category",
-        "status",
-        "court_name",
-        "filing_date",
-        "next_hearing",
-    },
+    "case": ALLOWED_FIELDS["case"],
     "advocate": {
         "name",
         "enrollment_number",
     },
-    "consumer": {
-        "reference_number",
-        "consumer_name",
-        "billing_status",
-        "outstanding_amount",
-        "meter_reading",
+    "consumer": ALLOWED_FIELDS["consumer"],
+}
+
+SORTABLE_FIELDS = {
+    "case": ALLOWED_FIELDS["case"],
+    "advocate": {
+        "name",
+        "enrollment_number",
     },
+    "consumer": ALLOWED_FIELDS["consumer"],
 }
 
 SUPPORTED_RELATIONSHIPS = {
@@ -98,216 +97,194 @@ DATE_OPERATORS = {
 
 
 def entities_are_related(entity_a: str, entity_b: str) -> bool:
-    """Check whether two entities have a supported relationship."""
-
     if entity_a == entity_b:
         return True
 
     return frozenset({entity_a, entity_b}) in SUPPORTED_RELATIONSHIPS
 
 
-def validate_field(entity: str, field: str, purpose: str):
-    """Validate a field against the allowed database schema."""
-
+def validate_field(entity: str, field: str, purpose: str) -> None:
     if purpose == "display":
         allowed = ALLOWED_FIELDS
     elif purpose == "filter":
         allowed = FILTERABLE_FIELDS
+    elif purpose == "sort":
+        allowed = SORTABLE_FIELDS
     else:
-        raise ValueError(f"Unknown validation purpose: {purpose}")
+        raise ValueError("Invalid field validation purpose")
 
-    if entity not in allowed:
-        raise ValueError(f"Unsupported entity: {entity}")
-
-    if field not in allowed[entity]:
+    if field not in allowed.get(entity, set()):
         raise ValueError(
-            f"Unsupported {purpose} field '{field}' "
-            f"for entity '{entity}'"
+            f"Field '{field}' is not allowed for {purpose} "
+            f"on entity '{entity}'"
         )
 
 
-def validate_date_value(value):
-    """Accept only YYYY-MM-DD date strings."""
-
-    if not isinstance(value, str):
-        raise TypeError("Date filter values must be strings")
-
+def validate_date_value(value: str) -> None:
     try:
-        parsed_date = date.fromisoformat(value)
-    except ValueError:
+        parsed = date.fromisoformat(value)
+    except (ValueError, TypeError):
         raise ValueError(
-            f"Invalid date '{value}'. Expected YYYY-MM-DD."
+            f"Invalid date '{value}'. Use YYYY-MM-DD format."
+        ) from None
+
+    if parsed.isoformat() != value:
+        raise ValueError(
+            f"Invalid date '{value}'. Use YYYY-MM-DD format."
         )
 
-    if parsed_date.isoformat() != value:
-        raise ValueError(
-            f"Invalid date format '{value}'. Expected YYYY-MM-DD."
-        )
 
-
-def validate_numeric_value(value, field):
-    """Validate a numeric value without accepting booleans."""
-
+def validate_numeric_value(value) -> None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(
-            f"Filter value for {field} must be numeric"
-        )
+        raise TypeError("Numeric filters require a numeric value")
 
 
-def validate_filter_value(condition):
-    """Validate the value according to the field's data type."""
+def validate_filter_value(
+    entity: str,
+    field: str,
+    operator: str,
+    value,
+) -> None:
+    field_key = (entity, field)
 
-    field_key = (condition.entity, condition.field)
-    value = condition.value
-    operator = condition.operator
-
-    # Empty checks do not accept values.
     if operator in {"is_empty", "is_not_empty"}:
         if value is not None:
             raise ValueError(
-                f"Operator '{operator}' does not accept a value"
+                f"{operator} requires a null value"
             )
         return
 
     if value is None:
         raise ValueError(
-            f"Filter value is required for operator '{operator}'"
+            f"Operator '{operator}' requires a value"
         )
 
-    # IN operator
     if operator == "in":
-
         if not isinstance(value, list) or not value:
             raise ValueError(
-                "'in' operator requires a non-empty list"
+                "The 'in' operator requires a non-empty list"
             )
 
-        if field_key in NUMERIC_FIELDS:
-            for item in value:
-                validate_numeric_value(item, condition.field)
+        values = value
+    else:
+        if isinstance(value, list):
+            raise ValueError(
+                f"Operator '{operator}' requires a single value"
+            )
 
-        elif field_key in DATE_FIELDS:
-            for item in value:
-                validate_date_value(item)
+        values = [value]
 
-        else:
-            if not all(isinstance(item, str) for item in value):
-                raise ValueError(
-                    f"Values for {condition.field} must all be text"
+    if field_key in NUMERIC_FIELDS:
+        for item in values:
+            validate_numeric_value(item)
+
+    elif field_key in DATE_FIELDS:
+        for item in values:
+            if not isinstance(item, str):
+                raise TypeError(
+                    "Date filters require YYYY-MM-DD strings"
+                )
+            validate_date_value(item)
+
+    else:
+        for item in values:
+            if not isinstance(item, str):
+                raise TypeError(
+                    "Text filters require string values"
                 )
 
-        return
 
-    # Numeric fields
-    if field_key in NUMERIC_FIELDS:
-        validate_numeric_value(value, condition.field)
-        return
-
-    # Date fields
-    if field_key in DATE_FIELDS:
-        validate_date_value(value)
-        return
-
-    # Text fields
-    if not isinstance(value, str):
-        raise TypeError(
-            f"Filter value for {condition.field} must be text"
-        )
-
-
-def validate_filter_condition(condition):
-    """Validate one complete filter condition."""
-
+def validate_filter_condition(
+    condition: FilterCondition,
+) -> None:
     validate_field(
         condition.entity,
         condition.field,
-        "filter"
+        "filter",
     )
 
     field_key = (condition.entity, condition.field)
 
     if field_key in NUMERIC_FIELDS:
-        allowed_operators = NUMERIC_OPERATORS
-
+        supported_operators = NUMERIC_OPERATORS
     elif field_key in DATE_FIELDS:
-        allowed_operators = DATE_OPERATORS
-
+        supported_operators = DATE_OPERATORS
     else:
-        allowed_operators = TEXT_OPERATORS
+        supported_operators = TEXT_OPERATORS
 
-    if condition.operator not in allowed_operators:
+    if condition.operator not in supported_operators:
         raise ValueError(
             f"Operator '{condition.operator}' is not supported "
             f"for {condition.entity}.{condition.field}"
         )
 
-    validate_filter_value(condition)
+    validate_filter_value(
+        condition.entity,
+        condition.field,
+        condition.operator,
+        condition.value,
+    )
 
 
-def validate_search_plan(plan: SearchPlan) -> bool:
-    """Validate the complete LLM-generated search plan."""
+def validate_result_table(table: ResultTablePlan) -> None:
+    base_entity = table.base_entity
 
-    primary_entity = plan.primary_entity
+    if not 1 <= table.limit <= 500:
+        raise ValueError("Result limit must be between 1 and 500")
 
-    # Validate result tables.
-    for table in plan.result_tables:
-
-        if not entities_are_related(
-            primary_entity,
-            table.base_entity
-        ):
-            raise ValueError(
-                f"Unsupported relationship between "
-                f"{primary_entity} and {table.base_entity}"
-            )
-
-        for column in table.columns:
-
-            validate_field(
-                column.entity,
-                column.field,
-                "display"
-            )
-
-            if not entities_are_related(
-                table.base_entity,
-                column.entity
-            ):
-                raise ValueError(
-                    f"Unsupported relationship between "
-                    f"{table.base_entity} and {column.entity}"
-                )
-
-    # Validate filters.
-    for condition in plan.filters:
+    for column in table.columns:
+        validate_field(
+            column.entity,
+            column.field,
+            "display",
+        )
 
         if not entities_are_related(
-            primary_entity,
-            condition.entity
+            base_entity,
+            column.entity,
         ):
             raise ValueError(
-                f"Cannot filter {primary_entity} using "
-                f"unrelated entity {condition.entity}"
+                f"Cannot display {column.entity}.{column.field} "
+                f"in a {base_entity} result table"
+            )
+
+    for condition in table.filters:
+        if not entities_are_related(
+            base_entity,
+            condition.entity,
+        ):
+            raise ValueError(
+                f"Cannot filter a {base_entity} result table "
+                f"using {condition.entity}.{condition.field}"
             )
 
         validate_filter_condition(condition)
 
-    # Validate sorting.
-    for sort in plan.sort_by:
-
+    for sort in table.sort_by:
         validate_field(
             sort.entity,
             sort.field,
-            "display"
+            "sort",
         )
 
         if not entities_are_related(
-            primary_entity,
-            sort.entity
+            base_entity,
+            sort.entity,
         ):
             raise ValueError(
-                f"Cannot sort {primary_entity} using "
-                f"unrelated entity {sort.entity}"
+                f"Cannot sort a {base_entity} result table "
+                f"using {sort.entity}.{sort.field}"
             )
 
-    return True
+
+def validate_search_plan(plan: SearchPlan) -> None:
+    if plan.operation != "search":
+        raise ValueError("Unsupported search operation")
+
+    if not 1 <= len(plan.result_tables) <= 5:
+        raise ValueError(
+            "A search must contain between 1 and 5 result tables"
+        )
+
+    for table in plan.result_tables:
+        validate_result_table(table)

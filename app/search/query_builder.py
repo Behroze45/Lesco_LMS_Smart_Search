@@ -1,10 +1,10 @@
 
 from datetime import date
 
-from sqlalchemy import and_, or_
+from sqlalchemy import or_
 
 from app.database.models import Advocate, Case, Consumer
-from app.search.schemas import SearchResultTable
+from app.search.schemas import SearchPlan, SearchResultTable
 
 ENTITY_MODELS = {
     "case": Case,
@@ -31,126 +31,138 @@ TEXT_FIELDS = {
     ("consumer", "billing_status"),
 }
 
+FIELD_LABELS = {
+    "case_number": "Case Number",
+    "title": "Case Title",
+    "category": "Case Type",
+    "status": "Case Status",
+    "court_name": "Court Name",
+    "filing_date": "Filing Date",
+    "next_hearing": "Next Hearing Date",
+    "name": "Advocate Name",
+    "enrollment_number": "Enrollment Number",
+    "contact": "Contact",
+    "reference_number": "Reference Number",
+    "consumer_name": "Consumer Name",
+    "billing_status": "Billing Status",
+    "outstanding_amount": "Outstanding Amount",
+    "meter_reading": "Meter Reading",
+}
 
-def get_model(entity):
-    if entity not in ENTITY_MODELS:
-        raise ValueError(f"Unsupported entity: {entity}")
 
-    return ENTITY_MODELS[entity]
+def get_model(entity: str):
+    try:
+        return ENTITY_MODELS[entity]
+    except KeyError:
+        raise ValueError(f"Unsupported entity: {entity}") from None
 
 
-def get_column(entity, field):
+def get_column(entity: str, field: str):
     model = get_model(entity)
 
-    if not hasattr(model, field):
-        raise ValueError(f"Unknown field: {entity}.{field}")
+    if field not in model.__table__.columns:
+        raise ValueError(
+            f"Unknown database field: {entity}.{field}"
+        )
 
     return getattr(model, field)
 
 
-def entity_field_type(entity, field):
-    if (entity, field) in TEXT_FIELDS:
-        return "text"
+def entity_field_type(entity: str, field: str) -> str:
+    key = (entity, field)
 
-    if (entity, field) in DATE_FIELDS:
+    if key in DATE_FIELDS:
         return "date"
 
-    return "other"
+    if key in TEXT_FIELDS:
+        return "text"
+
+    return "numeric"
 
 
-def apply_relationship_join(query, base_entity, target_entity):
+def apply_relationship_join(query, base_entity: str, target_entity: str):
     if base_entity == target_entity:
         return query
 
     if {base_entity, target_entity} == {"case", "advocate"}:
         if base_entity == "case":
-            return query.outerjoin(Case.advocate)
+            return query.outerjoin(
+                Advocate,
+                Case.advocate_id == Advocate.id,
+            )
 
-        return query.outerjoin(Advocate.cases)
+        return query.outerjoin(
+            Case,
+            Case.advocate_id == Advocate.id,
+        )
 
     raise ValueError(
-        f"Unsupported relationship: {base_entity} -> {target_entity}"
+        f"Unsupported relationship: {base_entity} to {target_entity}"
     )
 
 
-def convert_filter_value(entity, field, value):
-    if (entity, field) in DATE_FIELDS and isinstance(value, str):
+def convert_filter_value(entity: str, field: str, value):
+    if (entity, field) not in DATE_FIELDS:
+        return value
+
+    if isinstance(value, list):
+        return [
+            date.fromisoformat(item)
+            for item in value
+        ]
+
+    if isinstance(value, str):
         return date.fromisoformat(value)
 
     return value
 
 
 def build_filter_expression(condition):
-    column = get_column(condition.entity, condition.field)
-
-    operator = condition.operator
-    value = condition.value
-
-    field_type = entity_field_type(
+    column = get_column(
         condition.entity,
-        condition.field
+        condition.field,
     )
 
-    # Empty and non-empty checks
-    if operator in {"is_empty", "is_not_empty"}:
-
-        if field_type == "text":
-            if operator == "is_empty":
-                return or_(
-                    column.is_(None),
-                    column == ""
-                )
-
-            return and_(
-                column.is_not(None),
-                column != ""
-            )
-
-        if operator == "is_empty":
-            return column.is_(None)
-
-        return column.is_not(None)
-
-    # IN operator
-    if operator == "in":
-        values = [
-            convert_filter_value(
-                condition.entity,
-                condition.field,
-                item
-            )
-            for item in value
-        ]
-
-        return column.in_(values)
-
+    operator = condition.operator
     value = convert_filter_value(
         condition.entity,
         condition.field,
-        value
+        condition.value,
     )
 
-    # Text comparisons
-    if field_type == "text":
+    field_type = entity_field_type(
+        condition.entity,
+        condition.field,
+    )
 
-        if operator == "equals":
-            return column.ilike(value)
+    if operator == "is_empty":
+        if field_type == "text":
+            return or_(column.is_(None), column == "")
+        return column.is_(None)
 
-        if operator == "not_equals":
-            return ~column.ilike(value)
+    if operator == "is_not_empty":
+        if field_type == "text":
+            return column.is_not(None) & (column != "")
+        return column.is_not(None)
 
-        if operator == "contains":
-            return column.ilike(f"%{value}%")
+    if operator == "in":
+        return column.in_(value)
 
-        if operator == "starts_with":
-            return column.ilike(f"{value}%")
-
-    # General comparisons
     if operator == "equals":
         return column == value
 
     if operator == "not_equals":
         return column != value
+
+    if operator == "contains":
+        escaped = value.replace("!", "!!")
+        escaped = escaped.replace("%", "!%").replace("_", "!_")
+        return column.ilike(f"%{escaped}%", escape="!")
+
+    if operator == "starts_with":
+        escaped = value.replace("!", "!!")
+        escaped = escaped.replace("%", "!%").replace("_", "!_")
+        return column.ilike(f"{escaped}%", escape="!")
 
     if operator == "greater_than":
         return column > value
@@ -164,89 +176,86 @@ def build_filter_expression(condition):
     if operator == "less_or_equal":
         return column <= value
 
-    raise ValueError(f"Unsupported operator: {operator}")
+    raise ValueError(f"Unsupported filter operator: {operator}")
 
 
+def make_column_headers(columns) -> list[str]:
+    headers = []
 
-FIELD_LABELS = {
-    ("case", "case_number"): "Case Number",
-    ("case", "title"): "Case Title",
-    ("case", "category"): "Case Category",
-    ("case", "status"): "Case Status",
-    ("case", "court_name"): "Court Name",
-    ("case", "filing_date"): "Filing Date",
-    ("case", "next_hearing"): "Next Hearing",
-
-    ("advocate", "name"): "Advocate Name",
-    ("advocate", "enrollment_number"): "Enrollment Number",
-    ("advocate", "contact"): "Advocate Contact",
-
-    ("consumer", "reference_number"): "Reference Number",
-    ("consumer", "consumer_name"): "Consumer Name",
-    ("consumer", "billing_status"): "Billing Status",
-    ("consumer", "outstanding_amount"): "Outstanding Amount",
-    ("consumer", "meter_reading"): "Meter Reading",
-}
-
-
-def make_column_headers(columns):
-    return [
-        FIELD_LABELS.get(
-            (column.entity, column.field),
-            column.field.replace("_", " ").title(),
+    for reference in columns:
+        label = FIELD_LABELS.get(
+            reference.field,
+            reference.field.replace("_", " ").title(),
         )
-        for column in columns
-    ]
+
+        # Avoid ambiguous headers when two entities share a field name.
+        if sum(
+            item.field == reference.field
+            for item in columns
+        ) > 1:
+            label = (
+                f"{reference.entity.title()} {label}"
+            )
+
+        headers.append(label)
+
+    return headers
 
 
+def format_value(value) -> str:
+    if value is None:
+        return ""
 
-def search_table_records(db, plan, table_plan):
-    """Execute one result table query."""
+    if isinstance(value, (date,)):
+        return value.isoformat()
 
+    return str(value)
+
+
+def search_table_records(db, table_plan):
     base_entity = table_plan.base_entity
+    base_model = get_model(base_entity)
 
-    required_entities = {base_entity}
-
-    required_entities.update(
-        column.entity
-        for column in table_plan.columns
-    )
+    required_entities = {
+        reference.entity
+        for reference in table_plan.columns
+    }
 
     required_entities.update(
         condition.entity
-        for condition in plan.filters
+        for condition in table_plan.filters
     )
 
     required_entities.update(
         sort.entity
-        for sort in plan.sort_by
+        for sort in table_plan.sort_by
     )
 
-    model = get_model(base_entity)
+    query = db.query(base_model)
 
-    selected_columns = [
-        get_column(column.entity, column.field)
-        for column in table_plan.columns
-    ]
-
-    query = db.query(*selected_columns).select_from(model)
-
-    # Add required relationships
-    for entity in required_entities:
+    # Only one supported relationship currently exists:
+    # Case <-> Advocate.
+    for entity in sorted(required_entities):
         if entity != base_entity:
             query = apply_relationship_join(
                 query,
                 base_entity,
-                entity
+                entity,
             )
 
-    # Apply filters
-    for condition in plan.filters:
-        expression = build_filter_expression(condition)
-        query = query.filter(expression)
+    selected_columns = [
+        get_column(reference.entity, reference.field)
+        for reference in table_plan.columns
+    ]
 
-    # Apply sorting
-    for sort in plan.sort_by:
+    query = query.with_entities(*selected_columns)
+
+    for condition in table_plan.filters:
+        query = query.filter(
+            build_filter_expression(condition)
+        )
+
+    for sort in table_plan.sort_by:
         column = get_column(sort.entity, sort.field)
 
         if sort.direction == "desc":
@@ -254,46 +263,43 @@ def search_table_records(db, plan, table_plan):
         else:
             query = query.order_by(column.asc())
 
-    # Remove duplicate result rows and apply limit
-    query = query.distinct().limit(plan.limit)
+    # A one-to-many join can duplicate base records.
+    if required_entities:
+        query = query.distinct()
 
-    raw_rows = query.all()
+    # Enforce the per-table result bound.
+    query = query.limit(min(table_plan.limit, 500))
+
+    records = query.all()
 
     headers = make_column_headers(table_plan.columns)
 
     rows = []
 
-    for raw_row in raw_rows:
-        row = {}
-
-        for index, value in enumerate(raw_row):
-            row[headers[index]] = (
-                "" if value is None else str(value)
-            )
-
-        rows.append(row)
+    for record in records:
+        rows.append({
+            header: format_value(value)
+            for header, value in zip(headers, record)
+        })
 
     return SearchResultTable(
         columns=headers,
-        rows=rows
+        rows=rows,
     )
 
 
-def execute_search_plan(db, plan):
-    """Execute all result tables in the search plan."""
-
+def execute_search_plan(db, plan: SearchPlan):
     results = []
 
     for table_plan in plan.result_tables:
         result_table = search_table_records(
             db,
-            plan,
-            table_plan
+            table_plan,
         )
 
         results.append({
             "title": table_plan.title,
-            "table": result_table
+            "table": result_table,
         })
 
     return results

@@ -13,6 +13,7 @@ from app.search.schemas import (
     FilterCondition,
     ResultTablePlan,
     SearchPlan,
+    SortCondition,
 )
 from app.search.validator import validate_search_plan
 
@@ -21,13 +22,11 @@ class TestQueryBuilder(unittest.TestCase):
 
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:")
-
         Base.metadata.create_all(bind=self.engine)
 
-        TestingSession = sessionmaker(bind=self.engine)
-        self.db = TestingSession()
+        testing_session = sessionmaker(bind=self.engine)
+        self.db = testing_session()
 
-        # Advocates
         ahmed = Advocate(
             name="Ahmed Ali",
             enrollment_number="ADV-001",
@@ -40,10 +39,19 @@ class TestQueryBuilder(unittest.TestCase):
             contact="03021234567",
         )
 
-        self.db.add_all([ahmed, sara])
+        no_case_advocate = Advocate(
+            name="Usman Khan",
+            enrollment_number="ADV-004",
+            contact="03031234567",
+        )
+
+        self.db.add_all([
+            ahmed,
+            sara,
+            no_case_advocate,
+        ])
         self.db.flush()
 
-        # Cases
         self.db.add_all([
             Case(
                 case_number="LESCO-2025-001",
@@ -77,7 +85,6 @@ class TestQueryBuilder(unittest.TestCase):
             ),
         ])
 
-        # Consumers
         self.db.add_all([
             Consumer(
                 reference_number="12345678901234",
@@ -102,139 +109,157 @@ class TestQueryBuilder(unittest.TestCase):
         Base.metadata.drop_all(bind=self.engine)
         self.engine.dispose()
 
-    def make_plan(
+    def make_table(
         self,
-        primary_entity,
+        title,
         base_entity,
         columns,
         filters=None,
+        sort_by=None,
+        limit=100,
     ):
-        return SearchPlan(
-            primary_entity=primary_entity,
-            result_tables=[
-                ResultTablePlan(
-                    title="Test Results",
-                    base_entity=base_entity,
-                    columns=columns,
-                )
-            ],
+        return ResultTablePlan(
+            title=title,
+            base_entity=base_entity,
+            columns=columns,
             filters=filters or [],
+            sort_by=sort_by or [],
+            limit=limit,
+        )
+
+    def make_plan(self, *tables):
+        return SearchPlan(
+            operation="search",
+            result_tables=list(tables),
             explanation="Automated test",
         )
 
     def test_all_cases(self):
         plan = self.make_plan(
-            primary_entity="case",
-            base_entity="case",
-            columns=[
-                FieldReference(
-                    entity="case",
-                    field="case_number",
-                ),
-            ],
+            self.make_table(
+                title="Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                ],
+            )
         )
 
+        validate_search_plan(plan)
         results = execute_search_plan(self.db, plan)
 
-        rows = results[0]["table"].rows
-
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(
+            len(results[0]["table"].rows),
+            3,
+        )
 
     def test_pending_cases_filter(self):
         plan = self.make_plan(
-            primary_entity="case",
-            base_entity="case",
-            columns=[
-                FieldReference(
-                    entity="case",
-                    field="case_number",
-                ),
-                FieldReference(
-                    entity="case",
-                    field="status",
-                ),
-            ],
-            filters=[
-                FilterCondition(
-                    entity="case",
-                    field="status",
-                    operator="equals",
-                    value="Pending",
-                ),
-            ],
+            self.make_table(
+                title="Pending Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                    FieldReference(
+                        entity="case",
+                        field="status",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="status",
+                        operator="equals",
+                        value="Pending",
+                    ),
+                ],
+            )
         )
 
         validate_search_plan(plan)
         results = execute_search_plan(self.db, plan)
-
         rows = results[0]["table"].rows
 
         self.assertEqual(len(rows), 2)
 
         for row in rows:
-            self.assertEqual(row["Case Status"], "Pending")
+            self.assertEqual(
+                row["Case Status"],
+                "Pending",
+            )
 
     def test_case_advocate_relationship(self):
         plan = self.make_plan(
-            primary_entity="case",
-            base_entity="case",
-            columns=[
-                FieldReference(
-                    entity="case",
-                    field="case_number",
-                ),
-                FieldReference(
-                    entity="advocate",
-                    field="name",
-                ),
-            ],
-            filters=[
-                FilterCondition(
-                    entity="advocate",
-                    field="name",
-                    operator="equals",
-                    value="Ahmed Ali",
-                ),
-            ],
+            self.make_table(
+                title="Ahmed's Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                    FieldReference(
+                        entity="advocate",
+                        field="name",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="name",
+                        operator="equals",
+                        value="Ahmed Ali",
+                    ),
+                ],
+            )
         )
 
         validate_search_plan(plan)
         results = execute_search_plan(self.db, plan)
-
         rows = results[0]["table"].rows
 
         self.assertEqual(len(rows), 2)
 
         for row in rows:
-            self.assertEqual(row["Advocate Name"], "Ahmed Ali")
+            self.assertEqual(
+                row["Advocate Name"],
+                "Ahmed Ali",
+            )
 
     def test_numeric_consumer_filter(self):
         plan = self.make_plan(
-            primary_entity="consumer",
-            base_entity="consumer",
-            columns=[
-                FieldReference(
-                    entity="consumer",
-                    field="reference_number",
-                ),
-                FieldReference(
-                    entity="consumer",
-                    field="outstanding_amount",
-                ),
-            ],
-            filters=[
-                FilterCondition(
-                    entity="consumer",
-                    field="outstanding_amount",
-                    operator="greater_than",
-                    value=20000,
-                ),
-            ],
+            self.make_table(
+                title="High Outstanding Amount",
+                base_entity="consumer",
+                columns=[
+                    FieldReference(
+                        entity="consumer",
+                        field="reference_number",
+                    ),
+                    FieldReference(
+                        entity="consumer",
+                        field="outstanding_amount",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="consumer",
+                        field="outstanding_amount",
+                        operator="greater_than",
+                        value=20000,
+                    ),
+                ],
+            )
         )
 
         validate_search_plan(plan)
         results = execute_search_plan(self.db, plan)
-
         rows = results[0]["table"].rows
 
         self.assertEqual(len(rows), 1)
@@ -243,24 +268,217 @@ class TestQueryBuilder(unittest.TestCase):
             "25000",
         )
 
+    def test_independent_result_tables(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="All Advocates",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(
+                        entity="advocate",
+                        field="name",
+                    ),
+                    FieldReference(
+                        entity="advocate",
+                        field="enrollment_number",
+                    ),
+                    FieldReference(
+                        entity="advocate",
+                        field="contact",
+                    ),
+                ],
+            ),
+            self.make_table(
+                title="Civil Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                    FieldReference(
+                        entity="case",
+                        field="category",
+                    ),
+                    FieldReference(
+                        entity="case",
+                        field="next_hearing",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="category",
+                        operator="equals",
+                        value="Civil",
+                    ),
+                ],
+            ),
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+
+        advocate_rows = results[0]["table"].rows
+        civil_case_rows = results[1]["table"].rows
+
+        # All three advocates must be returned, including
+        # the advocate who has no cases.
+        self.assertEqual(len(advocate_rows), 3)
+
+        advocate_names = {
+            row["Advocate Name"]
+            for row in advocate_rows
+        }
+
+        self.assertEqual(
+            advocate_names,
+            {"Ahmed Ali", "Sara Khan", "Usman Khan"},
+        )
+
+        # The Civil filter applies only to the case table.
+        self.assertEqual(len(civil_case_rows), 2)
+
+        case_numbers = {
+            row["Case Number"]
+            for row in civil_case_rows
+        }
+
+        self.assertEqual(
+            case_numbers,
+            {"LESCO-2025-001", "LESCO-2025-003"},
+        )
+
+    def test_advocate_filtered_by_related_case(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocates With Pending Cases",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(
+                        entity="advocate",
+                        field="name",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="status",
+                        operator="equals",
+                        value="Pending",
+                    ),
+                ],
+            )
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        names = {
+            row["Advocate Name"]
+            for row in rows
+        }
+
+        self.assertEqual(
+            names,
+            {"Ahmed Ali", "Sara Khan"},
+        )
+
+    def test_result_limit_is_applied(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Limited Advocates",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(
+                        entity="advocate",
+                        field="name",
+                    ),
+                ],
+                limit=2,
+            )
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+
+        self.assertEqual(
+            len(results[0]["table"].rows),
+            2,
+        )
+
+    def test_sorting_is_applied(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Cases By Hearing Date",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                    FieldReference(
+                        entity="case",
+                        field="next_hearing",
+                    ),
+                ],
+                sort_by=[
+                    SortCondition(
+                        entity="case",
+                        field="next_hearing",
+                        direction="desc",
+                    ),
+                ],
+            )
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        self.assertEqual(
+            rows[0]["Case Number"],
+            "LESCO-2025-003",
+        )
+
     def test_unrelated_entity_filter_is_rejected(self):
         plan = self.make_plan(
-            primary_entity="case",
-            base_entity="case",
-            columns=[
-                FieldReference(
-                    entity="case",
-                    field="case_number",
-                ),
-            ],
-            filters=[
-                FilterCondition(
-                    entity="consumer",
-                    field="outstanding_amount",
-                    operator="greater_than",
-                    value=10000,
-                ),
-            ],
+            self.make_table(
+                title="Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="case_number",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="consumer",
+                        field="outstanding_amount",
+                        operator="greater_than",
+                        value=10000,
+                    ),
+                ],
+            )
+        )
+
+        with self.assertRaises(ValueError):
+            validate_search_plan(plan)
+
+    def test_invalid_field_is_rejected(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Invalid",
+                base_entity="case",
+                columns=[
+                    FieldReference(
+                        entity="case",
+                        field="password",
+                    ),
+                ],
+            )
         )
 
         with self.assertRaises(ValueError):

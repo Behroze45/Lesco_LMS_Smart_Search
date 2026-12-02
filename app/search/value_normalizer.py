@@ -31,8 +31,6 @@ VALUE_MAPPINGS = {
 
 
 def normalize_value(entity: str, field: str, value):
-    """Convert recognized multilingual values to database values."""
-
     mappings = VALUE_MAPPINGS.get((entity, field))
 
     if not mappings:
@@ -54,13 +52,12 @@ def normalize_value(entity: str, field: str, value):
 
 
 def normalize_search_plan(plan: SearchPlan) -> SearchPlan:
-    """Normalize categorical filter values in a search plan."""
-
-    for condition in plan.filters:
-        condition.value = normalize_value(
-            condition.entity,
-            condition.field,
-            condition.value,
-        )
+    for table in plan.result_tables:
+        for condition in table.filters:
+            condition.value = normalize_value(
+                condition.entity,
+                condition.field,
+                condition.value,
+            )
 
     return plan
