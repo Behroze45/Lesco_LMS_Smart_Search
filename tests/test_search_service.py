@@ -61,7 +61,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertEqual(filters[0].operator, "equals")
         self.assertEqual(filters[0].value, "ADV-002")
 
-    def test_multiple_identifiers_create_independent_exact_searches(self):
+    def test_multiple_identifiers_are_routed_in_single_or_search(self):
         query = (
             "adv-001 is number ka advocate ki info do or "
             "03001234567 is no. k lawer ki bhi info do"
@@ -77,8 +77,9 @@ class TestSearchServiceMasking(unittest.TestCase):
                         FieldReference(entity="advocate", field="enrollment_number"),
                         FieldReference(entity="advocate", field="contact"),
                     ],
-                    # Simulate Qwen combining both identifiers with AND.
-                    filters=[
+                    # Qwen identifies one requested advocate dataset and uses
+                    # OR semantics for the two alternative identifiers.
+                    any_of=[
                         FilterCondition(
                             entity="advocate",
                             field="enrollment_number",
@@ -93,18 +94,8 @@ class TestSearchServiceMasking(unittest.TestCase):
                         ),
                     ],
                 ),
-                ResultTablePlan(
-                    title="Lawyer Contact Information",
-                    base_entity="advocate",
-                    columns=[
-                        FieldReference(entity="advocate", field="name"),
-                        FieldReference(entity="advocate", field="contact"),
-                    ],
-                    # Simulate Qwen's extra unfiltered table.
-                    filters=[],
-                ),
             ],
-            explanation="Showing the requested advocate information.",
+            explanation="Showing advocates matching either identifier.",
         )
 
         captured = {}
