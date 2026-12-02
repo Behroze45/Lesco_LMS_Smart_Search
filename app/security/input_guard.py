@@ -1,4 +1,4 @@
-""""Mask sensitive identifiers and reject malformed search input before LLM use."""
+"""Mask sensitive identifiers and reject malformed search input before LLM use."""
 
 from dataclasses import dataclass
 import re
@@ -16,10 +16,10 @@ _DIGIT_TRANSLATION = str.maketrans(
 
 _IDENTIFIER_PATTERN = re.compile(
     r"(?<![A-Za-z0-9])(?:"
-    r"(?P<CNIC>\\d{5}[- ]?\\d{7}[- ]?\\d|\\d{13})"
-    r"|(?P<PHONE>03\\d{2}[- ]?\\d{7}"
-    r"|\\+?92[- ]?3\\d{2}[- ]?\\d{7})"
-    r"|(?P<ADVOCATE_ENROLLMENT>ADV-\\d+)"
+    r"(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
+    r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
+    r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
+    r"|(?P<ADVOCATE_ENROLLMENT>ADV-\d+)"
     r")(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
@@ -29,16 +29,16 @@ _IDENTIFIER_PATTERN = re.compile(
 # the query reaches the LLM. A plain apostrophe is deliberately not rejected.
 _SQL_INJECTION_PATTERNS = (
     re.compile(
-        r"['\\\"]\\s*OR\\s+['\\\"]?\\s*\\d+['\\\"]?\\s*=\\s*['\\\"]?\\s*\\d+",
+        r"""['"]\s*OR\s+['"]?\s*\d+['"]?\s*=\s*['"]?\s*\d+""",
         re.IGNORECASE,
     ),
-    re.compile(r"\\bOR\\s+\\d+\\s*=\\s*\\d+", re.IGNORECASE),
-    re.compile(r"\\bUNION\\s+(?:ALL\\s+)?SELECT\\b", re.IGNORECASE),
+    re.compile(r"\bOR\s+\d+\s*=\s*\d+", re.IGNORECASE),
+    re.compile(r"\bUNION\s+(?:ALL\s+)?SELECT\b", re.IGNORECASE),
     re.compile(
-        r";\\s*(?:DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|CREATE)\\b",
+        r";\s*(?:DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|CREATE)\b",
         re.IGNORECASE,
     ),
-    re.compile(r"--|/\\*|\\*/", re.IGNORECASE),
+    re.compile(r"--|/\*|\*/", re.IGNORECASE),
 )
 
 
@@ -69,7 +69,7 @@ def validate_user_query(query: str) -> None:
         raise ValueError(
             f"Search query is too long. Maximum length is {MAX_QUERY_LENGTH} characters."
         )
-    if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in query):
+    if any(ord(char) < 32 and char not in "\n\r\t" for char in query):
         raise ValueError("Search query contains unsupported control characters.")
 
     if any(pattern.search(query) for pattern in _SQL_INJECTION_PATTERNS):
