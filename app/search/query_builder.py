@@ -223,7 +223,7 @@ def search_table_records(db, table_plan):
 
     required_entities.update(
         condition.entity
-        for condition in table_plan.filters
+        for condition in [*table_plan.filters, *table_plan.any_of]
     )
 
     required_entities.update(
@@ -248,12 +248,20 @@ def search_table_records(db, table_plan):
         for reference in table_plan.columns
     ]
 
-    query = query.with_entities(*selected_columns)
+    # Include the base primary key internally so duplicate rows caused by
+    # relationship joins are removed by record identity, not by projection.
+    query = query.with_entities(base_model.id, *selected_columns)
 
     for condition in table_plan.filters:
         query = query.filter(
             build_filter_expression(condition)
         )
+
+    if table_plan.any_of:
+        query = query.filter(or_(*[
+            build_filter_expression(condition)
+            for condition in table_plan.any_of
+        ]))
 
     for sort in table_plan.sort_by:
         column = get_column(sort.entity, sort.field)
@@ -263,9 +271,9 @@ def search_table_records(db, table_plan):
         else:
             query = query.order_by(column.asc())
 
-    # A one-to-many join can duplicate base records.
-    if required_entities:
-        query = query.distinct()
+    # A one-to-many join can duplicate base records. Including the base
+    # primary key in the projection ensures distinctness is by record identity.
+    query = query.distinct()
 
     # Enforce the per-table result bound.
     query = query.limit(min(table_plan.limit, 500))
@@ -277,9 +285,10 @@ def search_table_records(db, table_plan):
     rows = []
 
     for record in records:
+        # record[0] is the internal base primary key and is not displayed.
         rows.append({
             header: format_value(value)
-            for header, value in zip(headers, record)
+            for header, value in zip(headers, record[1:])
         })
 
     return SearchResultTable(
