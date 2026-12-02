@@ -134,6 +134,14 @@ create two result tables.
 4. FILTER INTERPRETATION
 ==================================================
 
+When a user provides a phone number and asks who it belongs to,
+search advocate.contact with an exact equals filter. The number is
+represented by a typed placeholder; do not search advocate.name.
+Do not invent additional conditions or related-entity filters.
+
+
+==================================================
+
 Supported operators:
 
 - equals
@@ -335,12 +343,27 @@ Strict requirements:
 SENSITIVE IDENTIFIER PLACEHOLDERS
 ==================================================
 
-The application may replace Pakistani mobile numbers and CNICs in the
-user request with opaque tokens such as __SENSITIVE_1__.
-Treat each token as an exact literal search value.
-Copy the token unchanged into the relevant filter value.
-Never guess, rewrite, split, or omit a token.
-Do not put tokens in the explanation.
+The application masks recognized Pakistani mobile numbers and CNICs
+before this prompt is sent. You may receive typed placeholders:
+- __PHONE_1__, __PHONE_2__, etc.
+- __CNIC_1__, __CNIC_2__, etc.
+
+Treat each placeholder as an opaque exact identifier value.
+Never guess, rewrite, split, normalize, or omit a placeholder.
+Copy each placeholder unchanged as a complete filter value.
+
+Verified identifier routing in the CURRENT schema:
+- PHONE placeholders: filter advocate.contact using operator equals.
+- If multiple phone placeholders are requested for the same field,
+  use one advocate.contact filter with operator in and a list containing
+  each placeholder exactly once.
+- CNIC is detected and masked, but no CNIC field is configured in the
+  current schema. Do not guess another field for it.
+
+For an exact phone-number lookup, do not filter advocate.name.
+Do not add unrelated filters (for example, case hearing-date filters)
+unless the user explicitly asks for them.
+Do not put placeholders in the explanation.
 
 ==================================================
 USER REQUEST
