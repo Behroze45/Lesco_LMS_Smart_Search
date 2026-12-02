@@ -9,11 +9,11 @@ from app.search.schemas import SearchPlan
 # Scope is intentionally limited to recognizable Pakistani CNICs and
 # mobile numbers. Extend only when actual LMS identifier formats are known.
 _SENSITIVE_IDENTIFIER_PATTERN = re.compile(
-    r"(?<!\\d)(?:"
-    r"\\d{5}-\\d{7}-\\d|\\d{13}"
-    r"|03\\d{2}[- ]?\\d{7}"
-    r"|\\+?92[- ]?3\\d{2}[- ]?\\d{7}"
-    r")(?!\\d)"
+    r"(?<!\d)(?:"
+    r"\d{5}-\d{7}-\d|\d{13}"
+    r"|03\d{2}[- ]?\d{7}"
+    r"|\+?92[- ]?3\d{2}[- ]?\d{7}"
+    r")(?!\d)"
 )
 
 
