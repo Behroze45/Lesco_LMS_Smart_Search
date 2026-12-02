@@ -42,7 +42,7 @@ class MaskedQuery:
 
 
 def mask_sensitive_identifiers(query: str) -> MaskedQuery:
-    """Replace supported Pakistani mobile/CNIC formats with typed tokens."""
+    """Replace recognized contact, CNIC and advocate-enrollment identifiers with typed tokens."""
     normalized_query = query.translate(_DIGIT_TRANSLATION)
     replacements: dict[str, SensitiveIdentifier] = {}
 
