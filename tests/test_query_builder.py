@@ -145,6 +145,14 @@ class TestQueryBuilder(unittest.TestCase):
                         field="case_number",
                     ),
                 ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="case_number",
+                        operator="starts_with",
+                        value="LESCO-",
+                    ),
+                ],
             )
         )
 
@@ -388,6 +396,14 @@ class TestQueryBuilder(unittest.TestCase):
                         field="contact",
                     ),
                 ],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="enrollment_number",
+                        operator="starts_with",
+                        value="ADV-",
+                    ),
+                ],
             ),
             self.make_table(
                 title="Civil Cases",
@@ -497,6 +513,14 @@ class TestQueryBuilder(unittest.TestCase):
                         field="name",
                     ),
                 ],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="enrollment_number",
+                        operator="starts_with",
+                        value="ADV-",
+                    ),
+                ],
                 limit=2,
             )
         )
@@ -522,6 +546,14 @@ class TestQueryBuilder(unittest.TestCase):
                     FieldReference(
                         entity="case",
                         field="next_hearing",
+                    ),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="case_number",
+                        operator="starts_with",
+                        value="LESCO-",
                     ),
                 ],
                 sort_by=[
