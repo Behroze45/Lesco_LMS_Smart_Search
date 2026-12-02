@@ -17,6 +17,11 @@ class IdentifierRoute:
 IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     # The current development schema has advocate.contact.
     "PHONE": IdentifierRoute(entity="advocate", field="contact"),
+    # Confirmed by the current development schema/seed; verify against Oracle later.
+    "ADVOCATE_ENROLLMENT": IdentifierRoute(
+        entity="advocate",
+        field="enrollment_number",
+    ),
     # CNIC is detected and masked, but the current schema has no confirmed
     # CNIC field. Do not guess a field or map it to an unrelated identifier.
 }
