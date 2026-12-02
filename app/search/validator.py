@@ -36,6 +36,7 @@ FILTERABLE_FIELDS = {
     "advocate": {
         "name",
         "enrollment_number",
+        "contact",
     },
     "consumer": ALLOWED_FIELDS["consumer"],
 }
