@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC"]
+IdentifierKind = Literal["PHONE", "CNIC", "ADVOCATE_ENROLLMENT"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -46,11 +46,24 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     replacements: dict[str, SensitiveIdentifier] = {}
 
     def replace_match(match: re.Match[str]) -> str:
-        kind = "CNIC" if match.group("CNIC") is not None else "PHONE"
+        if match.group("CNIC") is not None:
+            kind = "CNIC"
+        elif match.group("PHONE") is not None:
+            kind = "PHONE"
+        else:
+            kind = "ADVOCATE_ENROLLMENT"
+
         token = f"__{kind}_{sum(item.kind == kind for item in replacements.values()) + 1}__"
+        original_value = match.group(0)
+        # Enrollment identifiers are stored canonically in uppercase.
+        db_value = (
+            original_value.upper()
+            if kind == "ADVOCATE_ENROLLMENT"
+            else original_value
+        )
         replacements[token] = SensitiveIdentifier(
             kind=kind,
-            value=match.group(0),
+            value=db_value,
         )
         return token
 
