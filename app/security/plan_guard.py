@@ -22,9 +22,15 @@ def validate_sensitive_identifier_usage(
     all_tokens = _TOKEN_PATTERN.findall(serialized_plan)
 
     # Reject invented, duplicated, missing, or misplaced placeholder tokens.
-    if set(all_tokens) != expected_tokens or len(all_tokens) != len(expected_tokens):
+    if set(all_tokens) - expected_tokens or len(all_tokens) != len(set(all_tokens)):
         raise ValueError(
-            "The search plan did not preserve each sensitive identifier exactly once. "
+            "The search plan contains an invented or duplicated sensitive identifier. "
+            "Please rephrase your search."
+        )
+
+    if expected_tokens - set(all_tokens):
+        raise ValueError(
+            "I could not safely map every sensitive identifier to one search condition. "
             "Please rephrase your search."
         )
 
