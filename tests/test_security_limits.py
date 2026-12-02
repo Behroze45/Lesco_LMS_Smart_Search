@@ -94,6 +94,13 @@ class TestSearchPlanLimits(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unfiltered searches"):
             validate_search_plan(self.make_plan(self.make_table()))
 
+    def test_requested_limit_of_one_hundred_thousand_is_rejected_by_schema(self):
+        with self.assertRaises(ValidationError):
+            self.make_table(
+                filters=[self.make_status_filter()],
+                limit=100000,
+            )
+
     def test_filtered_result_table_is_allowed(self):
         validate_search_plan(
             self.make_plan(
