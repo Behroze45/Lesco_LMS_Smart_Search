@@ -123,10 +123,13 @@ Create ONE case result table with BOTH filters:
 - case.status equals Decided.
 
 H. One person identified in two ways:
-User: "ADV-001 wale advocate ki info do aur 03001234567 wale lawyer ki bhi info do"
+User: "enrollment identifier wale advocate ki info do aur phone number wale
+lawyer ki bhi info do"
 If both identifiers are being used to look up the same requested record type/person,
 create ONE advocate result table. The application may consolidate the exact
 identifier matches into an OR group after Python verifies their identifier types.
+Do not put real identifier examples in this prompt; the user's actual identifiers
+must appear only as masked placeholders in the USER REQUEST section.
 
 Distinguish requests by meaning, not merely by entity or conjunction words:
 - Repeated request/action verbs such as "show this case and also show decided cases"
