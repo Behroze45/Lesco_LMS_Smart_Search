@@ -33,6 +33,27 @@ class TestInputLimits(unittest.TestCase):
     def test_newline_and_tab_are_allowed(self):
         validate_user_query("find cases\nstatus pending\t")
 
+    def test_sql_tautology_injection_is_rejected_before_llm(self):
+        query = "Show advocates with name Ahmed Ali' OR '1'='1"
+        with self.assertRaisesRegex(ValueError, "injection pattern"):
+            validate_user_query(query)
+
+    def test_common_sql_injection_variants_are_rejected(self):
+        malicious_queries = [
+            "show advocates OR 1=1",
+            "show advocates UNION SELECT password",
+            "show advocates; DROP TABLE advocates",
+            "show advocates -- comment",
+            "show advocates /* injected */",
+        ]
+        for query in malicious_queries:
+            with self.subTest(query=query):
+                with self.assertRaisesRegex(ValueError, "injection pattern"):
+                    validate_user_query(query)
+
+    def test_normal_apostrophe_in_name_is_allowed(self):
+        validate_user_query("Find advocate named O'Brien")
+
 
 class TestPromptInjectionBoundary(unittest.TestCase):
     def test_user_text_is_json_encoded_in_prompt(self):
@@ -61,6 +82,25 @@ class TestSearchPlanLimits(unittest.TestCase):
             explanation="Security limit test",
         )
 
+    def make_status_filter(self):
+        return FilterCondition(
+            entity="case",
+            field="status",
+            operator="equals",
+            value="Pending",
+        )
+
+    def test_unfiltered_result_table_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unfiltered searches"):
+            validate_search_plan(self.make_plan(self.make_table()))
+
+    def test_filtered_result_table_is_allowed(self):
+        validate_search_plan(
+            self.make_plan(
+                self.make_table(filters=[self.make_status_filter()])
+            )
+        )
+
     def test_more_than_twenty_columns_is_rejected(self):
         columns = [
             FieldReference(entity="case", field=field)
@@ -74,12 +114,7 @@ class TestSearchPlanLimits(unittest.TestCase):
 
     def test_more_than_twenty_filters_is_rejected(self):
         filters = [
-            FilterCondition(
-                entity="case",
-                field="status",
-                operator="equals",
-                value="Pending",
-            )
+            self.make_status_filter()
             for _ in range(21)
         ]
         with self.assertRaises(ValidationError):
@@ -101,12 +136,7 @@ class TestSearchPlanLimits(unittest.TestCase):
         tables = []
         for index in range(3):
             filters = [
-                FilterCondition(
-                    entity="case",
-                    field="status",
-                    operator="equals",
-                    value="Pending",
-                )
+                self.make_status_filter()
                 for _ in range(17)
             ]
             tables.append(self.make_table(title=f"Cases {index}", filters=filters))
