@@ -10,24 +10,23 @@ from app.security.input_guard import (
     mask_sensitive_identifiers,
     restore_sensitive_identifiers,
 )
+from app.security.plan_guard import validate_sensitive_identifier_usage
 
 
 class TestSensitiveIdentifierMasking(unittest.TestCase):
-    def make_plan(self, value):
+    def make_plan(self, value, field="contact", operator="equals", entity="advocate"):
         return SearchPlan(
             operation="search",
             result_tables=[
                 ResultTablePlan(
                     title="Advocates",
                     base_entity="advocate",
-                    columns=[
-                        FieldReference(entity="advocate", field="name"),
-                    ],
+                    columns=[FieldReference(entity="advocate", field="name")],
                     filters=[
                         FilterCondition(
-                            entity="advocate",
-                            field="contact",
-                            operator="equals",
+                            entity=entity,
+                            field=field,
+                            operator=operator,
                             value=value,
                         ),
                     ],
@@ -36,67 +35,80 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             explanation="Matching advocate",
         )
 
-    def test_masks_pakistani_mobile_number(self):
+    def test_masks_pakistani_mobile_number_with_typed_token(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number 03245886954"
         )
         self.assertNotIn("03245886954", result.text)
-        self.assertEqual(
-            result.replacements,
-            {"__SENSITIVE_1__": "03245886954"},
-        )
+        self.assertIn("__PHONE_1__", result.text)
+        self.assertEqual(result.replacements["__PHONE_1__"].value, "03245886954")
+        self.assertEqual(result.replacements["__PHONE_1__"].kind, "PHONE")
 
     def test_masks_international_mobile_number(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number +92-324-5886954"
         )
         self.assertNotIn("+92-324-5886954", result.text)
-        self.assertEqual(
-            list(result.replacements.values()),
-            ["+92-324-5886954"],
-        )
+        self.assertIn("__PHONE_1__", result.text)
 
     def test_masks_cnic_with_and_without_hyphens(self):
         for cnic in ("35202-1234567-1", "3520212345671"):
             with self.subTest(cnic=cnic):
                 result = mask_sensitive_identifiers(f"Search {cnic}")
                 self.assertNotIn(cnic, result.text)
-                self.assertEqual(
-                    list(result.replacements.values()),
-                    [cnic],
-                )
+                self.assertIn("__CNIC_1__", result.text)
 
-    def test_restores_original_value_in_filter(self):
-        masked = mask_sensitive_identifiers(
-            "Find advocate with number 03245886954"
-        )
-        plan = self.make_plan("__SENSITIVE_1__")
+    def test_normalizes_urdu_digits_before_masking(self):
+        result = mask_sensitive_identifiers("number ۰۳۰۰۱۲۳۴۵۶۷")
+        self.assertIn("__PHONE_1__", result.text)
+        self.assertNotIn("۰۳۰۰۱۲۳۴۵۶۷", result.text)
+        self.assertEqual(result.replacements["__PHONE_1__"].value, "03001234567")
+
+    def test_restores_original_value_only_after_plan_guard(self):
+        masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
+        plan = self.make_plan("__PHONE_1__")
+        validate_sensitive_identifier_usage(plan, masked.replacements)
         restore_sensitive_identifiers(plan, masked.replacements)
-        self.assertEqual(
-            plan.result_tables[0].filters[0].value,
-            "03245886954",
-        )
+        self.assertEqual(plan.result_tables[0].filters[0].value, "03001234567")
 
-    def test_restores_values_inside_in_list(self):
+    def test_restores_multiple_values_inside_in_list(self):
         masked = mask_sensitive_identifiers(
             "Find numbers 03245886954 and 03001234567"
         )
         plan = self.make_plan(
-            ["__SENSITIVE_1__", "__SENSITIVE_2__"]
+            ["__PHONE_1__", "__PHONE_2__"],
+            operator="in",
         )
+        validate_sensitive_identifier_usage(plan, masked.replacements)
         restore_sensitive_identifiers(plan, masked.replacements)
         self.assertEqual(
             plan.result_tables[0].filters[0].value,
-            ["03245886954", "03001234567"],
+            ["03001234567", "03001234567"],
         )
 
-    def test_fails_closed_if_model_drops_identifier(self):
-        masked = mask_sensitive_identifiers(
-            "Find advocate with number 03245886954"
-        )
+    def test_rejects_identifier_in_wrong_field(self):
+        masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
+        plan = self.make_plan("__PHONE_1__", field="name")
+        with self.assertRaisesRegex(ValueError, "must use the verified field"):
+            validate_sensitive_identifier_usage(plan, masked.replacements)
+
+    def test_rejects_missing_identifier(self):
+        masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
         plan = self.make_plan("Ahmed Ali")
-        with self.assertRaisesRegex(ValueError, "could not safely interpret"):
-            restore_sensitive_identifiers(plan, masked.replacements)
+        with self.assertRaisesRegex(ValueError, "could not safely map"):
+            validate_sensitive_identifier_usage(plan, masked.replacements)
+
+    def test_rejects_cnic_without_verified_schema_field(self):
+        masked = mask_sensitive_identifiers("Search CNIC 35202-1234567-1")
+        plan = self.make_plan("__CNIC_1__")
+        with self.assertRaisesRegex(ValueError, "not configured"):
+            validate_sensitive_identifier_usage(plan, masked.replacements)
+
+    def test_rejects_token_embedded_in_other_text(self):
+        masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
+        plan = self.make_plan("__PHONE_1__ extra")
+        with self.assertRaisesRegex(ValueError, "altered or combined"):
+            validate_sensitive_identifier_usage(plan, masked.replacements)
 
 
 if __name__ == "__main__":
