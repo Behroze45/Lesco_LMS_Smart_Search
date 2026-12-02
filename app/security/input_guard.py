@@ -1,4 +1,4 @@
-"""Mask sensitive identifiers before sending user text to the LLM."""
+""""Mask sensitive identifiers and reject malformed search input before LLM use."""
 
 from dataclasses import dataclass
 import re
@@ -16,12 +16,29 @@ _DIGIT_TRANSLATION = str.maketrans(
 
 _IDENTIFIER_PATTERN = re.compile(
     r"(?<![A-Za-z0-9])(?:"
-    r"(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
-    r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
-    r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
-    r"|(?P<ADVOCATE_ENROLLMENT>ADV-\d+)"
+    r"(?P<CNIC>\\d{5}[- ]?\\d{7}[- ]?\\d|\\d{13})"
+    r"|(?P<PHONE>03\\d{2}[- ]?\\d{7}"
+    r"|\\+?92[- ]?3\\d{2}[- ]?\\d{7})"
+    r"|(?P<ADVOCATE_ENROLLMENT>ADV-\\d+)"
     r")(?![A-Za-z0-9])",
     re.IGNORECASE,
+)
+
+# This product accepts natural-language search, not SQL fragments. Detect
+# common tautology, UNION, statement-stacking and SQL-comment payloads before
+# the query reaches the LLM. A plain apostrophe is deliberately not rejected.
+_SQL_INJECTION_PATTERNS = (
+    re.compile(
+        r"['\\\"]\\s*OR\\s+['\\\"]?\\s*\\d+['\\\"]?\\s*=\\s*['\\\"]?\\s*\\d+",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\\bOR\\s+\\d+\\s*=\\s*\\d+", re.IGNORECASE),
+    re.compile(r"\\bUNION\\s+(?:ALL\\s+)?SELECT\\b", re.IGNORECASE),
+    re.compile(
+        r";\\s*(?:DROP|DELETE|UPDATE|INSERT|ALTER|TRUNCATE|CREATE)\\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"--|/\\*|\\*/", re.IGNORECASE),
 )
 
 
@@ -45,15 +62,21 @@ MAX_QUERY_LENGTH = 2000
 
 
 def validate_user_query(query: str) -> None:
-    """Reject oversized input and non-printing control characters."""
+    """Reject oversized, malformed, or SQL-injection-like input before LLM use."""
     if not isinstance(query, str):
         raise TypeError("Search query must be text.")
     if len(query) > MAX_QUERY_LENGTH:
         raise ValueError(
             f"Search query is too long. Maximum length is {MAX_QUERY_LENGTH} characters."
         )
-    if any(ord(char) < 32 and char not in "\n\r\t" for char in query):
+    if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in query):
         raise ValueError("Search query contains unsupported control characters.")
+
+    if any(pattern.search(query) for pattern in _SQL_INJECTION_PATTERNS):
+        raise ValueError(
+            "Search request contains SQL syntax or an injection pattern and was rejected. "
+            "Please describe the records you want to find in natural language."
+        )
 
 
 def mask_sensitive_identifiers(query: str) -> MaskedQuery:
@@ -97,8 +120,6 @@ def restore_sensitive_identifiers(
 
     def restore_value(value):
         if isinstance(value, str):
-            # Only exact token values are restored; embedded or altered tokens
-            # are rejected by validate_sensitive_identifier_usage first.
             return replacements[value].value if value in replacements else value
 
         if isinstance(value, list):
