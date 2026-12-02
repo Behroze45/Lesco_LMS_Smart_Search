@@ -174,7 +174,7 @@ def validate_filter_value(
         values = value
         if len(values) > MAX_IN_VALUES:
             raise ValueError(
-                f\"The 'in' operator supports at most {MAX_IN_VALUES} values.\"
+                f"The 'in' operator supports at most {MAX_IN_VALUES} values."
             )
     else:
         if isinstance(value, list):
@@ -201,6 +201,10 @@ def validate_filter_value(
             if not isinstance(item, str):
                 raise TypeError(
                     "Text filters require string values"
+                )
+            if len(item) > MAX_TEXT_VALUE_LENGTH:
+                raise ValueError(
+                    f"Text filter values cannot exceed {MAX_TEXT_VALUE_LENGTH} characters."
                 )
 
 
@@ -305,7 +309,7 @@ def validate_search_plan(plan: SearchPlan) -> None:
     )
     if total_filters > MAX_FILTERS_PER_PLAN:
         raise ValueError(
-            f\"A search plan cannot contain more than {MAX_FILTERS_PER_PLAN} filter conditions.\"
+            f"A search plan cannot contain more than {MAX_FILTERS_PER_PLAN} filter conditions."
         )
 
     for table in plan.result_tables:
