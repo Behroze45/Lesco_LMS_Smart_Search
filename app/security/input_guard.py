@@ -52,7 +52,7 @@ def validate_user_query(query: str) -> None:
         raise ValueError(
             f"Search query is too long. Maximum length is {MAX_QUERY_LENGTH} characters."
         )
-    if any(ord(char) < 32 and char not in "\\n\\t" for char in query):
+    if any(ord(char) < 32 and char not in "\n\t" for char in query):
         raise ValueError("Search query contains unsupported control characters.")
 
 
