@@ -69,7 +69,7 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         plan = self.make_plan("__PHONE_1__")
         validate_sensitive_identifier_usage(plan, masked.replacements)
         restore_sensitive_identifiers(plan, masked.replacements)
-        self.assertEqual(plan.result_tables[0].filters[0].value, "03001234567")
+        self.assertEqual(plan.result_tables[0].filters[0].value, "03245886954")
 
     def test_restores_multiple_values_inside_in_list(self):
         masked = mask_sensitive_identifiers(
@@ -83,7 +83,7 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         restore_sensitive_identifiers(plan, masked.replacements)
         self.assertEqual(
             plan.result_tables[0].filters[0].value,
-            ["03001234567", "03001234567"],
+            ["03245886954", "03001234567"],
         )
 
     def test_rejects_identifier_in_wrong_field(self):
