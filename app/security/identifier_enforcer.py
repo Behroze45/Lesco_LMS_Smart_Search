@@ -35,11 +35,11 @@ def enforce_identifier_routes(
     plan: SearchPlan,
     replacements: dict[str, SensitiveIdentifier],
 ) -> SearchPlan:
-    """Create one independent, exact-match result table per detected identifier.
+    """Route identifiers deterministically and consolidate same-entity matches.
 
-    Identifier routing is deterministic: the LLM cannot combine separate
-    identifiers into one AND query or omit a filter and accidentally return
-    every record for that entity.
+    Identifier conditions are placed in one OR group per entity. Ordinary
+    filters remain AND conditions, so identifiers are independently matched
+    without broadening unrelated parts of the search plan.
     """
     if not replacements:
         return plan
@@ -50,8 +50,6 @@ def enforce_identifier_routes(
     }
     routed_entities = {route.entity for route in routes.values()}
 
-    # Keep a copy of the model's entity-specific presentation choices before
-    # removing any identifier-dependent or ambiguous unfiltered tables.
     templates: dict[str, ResultTablePlan] = {}
     for table in plan.result_tables:
         if table.base_entity in routed_entities and table.base_entity not in templates:
@@ -59,31 +57,29 @@ def enforce_identifier_routes(
 
     retained_tables: list[ResultTablePlan] = []
     for table in plan.result_tables:
-        had_identifier_filter = any(
-            _condition_contains_identifier_token(condition)
-            for condition in table.filters
-        )
+        if table.base_entity in routed_entities:
+            continue
+
+        # Keep unrelated tables, but never allow identifier placeholders to
+        # leak into a retained table's filters.
         table.filters = [
-            condition
-            for condition in table.filters
+            condition for condition in table.filters
             if not _condition_contains_identifier_token(condition)
         ]
-
-        # A table that relied on a masked identifier must not survive after
-        # that filter is removed. Also suppress unfiltered model-generated
-        # tables for entities being searched by identifier; otherwise they
-        # can expose every record alongside the exact-match result.
-        if table.base_entity in routed_entities and not table.filters:
-            continue
-        if had_identifier_filter and not table.filters:
-            continue
-
+        table.any_of = [
+            condition for condition in table.any_of
+            if not _condition_contains_identifier_token(condition)
+        ]
         retained_tables.append(table)
 
     identifier_tables: list[ResultTablePlan] = []
-    for token, identifier in replacements.items():
-        route = routes[token]
-        template = templates.get(route.entity)
+    for entity in sorted(routed_entities):
+        entity_items = [
+            (token, identifier, routes[token])
+            for token, identifier in replacements.items()
+            if routes[token].entity == entity
+        ]
+        template = templates.get(entity)
 
         if template is not None:
             columns = [
@@ -95,47 +91,72 @@ def enforce_identifier_routes(
                 for condition in template.sort_by
             ]
             limit = template.limit
+            ordinary_filters = [
+                condition.model_copy(deep=True)
+                for condition in template.filters
+                if not _condition_contains_identifier_token(condition)
+            ]
         else:
-            default_fields = _DEFAULT_COLUMNS.get(route.entity)
+            default_fields = _DEFAULT_COLUMNS.get(entity)
             if not default_fields:
                 raise ValueError(
-                    f"No safe default columns are configured for {route.entity}."
+                    f"No safe default columns are configured for {entity}."
                 )
             columns = [
-                FieldReference(entity=route.entity, field=field)
+                FieldReference(entity=entity, field=field)
                 for field in default_fields
             ]
             sort_by = []
             limit = 100
+            ordinary_filters = []
+
+        identifier_conditions = [
+            FilterCondition(
+                entity=entity,
+                field=route.field,
+                operator="equals",
+                value=identifier.value,
+            )
+            for _, identifier, route in entity_items
+        ]
+
+        identifier_labels = {
+            _identifier_label(identifier.kind)
+            for _, identifier, _ in entity_items
+        }
+        title_suffix = (
+            next(iter(identifier_labels))
+            if len(identifier_labels) == 1
+            else "Multiple Identifiers"
+        )
 
         identifier_tables.append(
             ResultTablePlan(
-                title=f"{route.entity.title()} Details — {_identifier_label(identifier.kind)}",
-                base_entity=route.entity,
+                title=f"{entity.title()} Details — {title_suffix}",
+                base_entity=entity,
                 columns=columns,
-                filters=[
-                    FilterCondition(
-                        entity=route.entity,
-                        field=route.field,
-                        operator="equals",
-                        value=identifier.value,
-                    )
-                ],
+                filters=ordinary_filters,
+                any_of=identifier_conditions if len(identifier_conditions) > 1 else [],
+                # A single identifier remains a normal exact-match filter.
                 sort_by=sort_by,
                 limit=limit,
             )
         )
 
+        if len(identifier_conditions) == 1:
+            identifier_tables[-1].filters.append(identifier_conditions[0])
+
     if len(retained_tables) + len(identifier_tables) > 5:
         raise ValueError(
-            "Too many result tables after separating identifier searches. "
+            "Too many result tables after consolidating identifier searches. "
             "Please split the request into smaller searches."
         )
 
     plan.result_tables = retained_tables + identifier_tables
     plan.explanation = (
-        "Each supplied identifier is searched independently using its verified database field."
+        "Identifier matches are combined into one result table per record type."
     )
+
     for table in plan.result_tables:
         if _TOKEN_PATTERN.search(table.title):
             table.title = f"{table.base_entity.title()} Details"
