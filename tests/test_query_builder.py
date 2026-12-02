@@ -260,6 +260,79 @@ class TestQueryBuilder(unittest.TestCase):
         self.assertEqual(rows[0]["Advocate Name"], "Ahmed Ali")
         self.assertEqual(rows[0]["Contact"], "03001234567")
 
+    def test_multiple_identifiers_match_one_advocate_once(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocate Details",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="enrollment_number"),
+                    FieldReference(entity="advocate", field="contact"),
+                ],
+            )
+        )
+        plan.result_tables[0].any_of = [
+            FilterCondition(
+                entity="advocate",
+                field="enrollment_number",
+                operator="equals",
+                value="ADV-001",
+            ),
+            FilterCondition(
+                entity="advocate",
+                field="contact",
+                operator="equals",
+                value="03001234567",
+            ),
+        ]
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        # Both identifiers resolve to Ahmed, but the record appears once.
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Advocate Name"], "Ahmed Ali")
+        self.assertEqual(rows[0]["Enrollment Number"], "ADV-001")
+
+    def test_multiple_identifiers_can_match_different_advocates(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocate Details",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="enrollment_number"),
+                    FieldReference(entity="advocate", field="contact"),
+                ],
+            )
+        )
+        plan.result_tables[0].any_of = [
+            FilterCondition(
+                entity="advocate",
+                field="enrollment_number",
+                operator="equals",
+                value="ADV-001",
+            ),
+            FilterCondition(
+                entity="advocate",
+                field="contact",
+                operator="equals",
+                value="03021234567",
+            ),
+        ]
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(
+            {row["Advocate Name"] for row in rows},
+            {"Ahmed Ali", "Sara Khan"},
+        )
+
     def test_numeric_consumer_filter(self):
         plan = self.make_plan(
             self.make_table(
