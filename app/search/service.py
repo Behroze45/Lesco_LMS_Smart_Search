@@ -6,11 +6,8 @@ from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
-from app.security.input_guard import (
-    mask_sensitive_identifiers,
-    restore_sensitive_identifiers,
-)
-from app.security.plan_guard import validate_sensitive_identifier_usage
+from app.security.input_guard import mask_sensitive_identifiers
+from app.security.identifier_enforcer import enforce_identifier_routes
 from app.search.validator import validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
 
@@ -49,11 +46,10 @@ def run_search(
         show_metrics=show_llm_metrics,
     )
 
-    # Parse the model output, validate identifier routing while values are
-    # still opaque, then restore values for deterministic DB execution.
+    # Parse the model output, then replace LLM-authored identifier filters
+    # with deterministic Python filters from the verified identifier registry.
     plan = SearchPlan.model_validate_json(llm_response)
-    validate_sensitive_identifier_usage(plan, masked_query.replacements)
-    plan = restore_sensitive_identifiers(plan, masked_query.replacements)
+    plan = enforce_identifier_routes(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
