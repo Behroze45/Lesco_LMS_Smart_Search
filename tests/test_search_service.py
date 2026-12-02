@@ -11,6 +11,15 @@ from app.search.service import run_search
 
 
 class TestSearchServiceMasking(unittest.TestCase):
+    def test_sql_injection_like_input_is_rejected_before_ollama(self):
+        query = "Show advocates with name Ahmed Ali' OR '1'='1"
+
+        with patch("app.search.service.ask_ollama") as ollama:
+            with self.assertRaisesRegex(ValueError, "injection pattern"):
+                run_search(query)
+
+        ollama.assert_not_called()
+
     def test_enrollment_identifier_is_routed_by_python(self):
         query = "adv-002 is number ka advocate ki complete detail dikhao"
         llm_plan = SearchPlan(
