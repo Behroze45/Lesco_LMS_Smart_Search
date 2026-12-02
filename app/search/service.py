@@ -6,7 +6,10 @@ from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
-from app.security.input_guard import mask_sensitive_identifiers
+from app.security.input_guard import (
+    mask_sensitive_identifiers,
+    validate_user_query,
+)
 from app.security.identifier_enforcer import enforce_identifier_routes
 from app.search.validator import validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
@@ -34,6 +37,9 @@ def run_search(
 
     if not cleaned_query:
         raise ValueError("Please enter a search query.")
+
+    # Reject oversized or malformed input before spending time on an LLM call.
+    validate_user_query(cleaned_query)
 
     started_at = perf_counter()
 
