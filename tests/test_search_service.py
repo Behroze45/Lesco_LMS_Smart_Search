@@ -61,6 +61,83 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertEqual(filters[0].operator, "equals")
         self.assertEqual(filters[0].value, "ADV-002")
 
+    def test_multiple_identifiers_create_independent_exact_searches(self):
+        query = (
+            "adv-001 is number ka advocate ki info do or "
+            "03001234567 is no. k lawer ki bhi info do"
+        )
+        llm_plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate Information",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(entity="advocate", field="enrollment_number"),
+                        FieldReference(entity="advocate", field="contact"),
+                    ],
+                    # Simulate Qwen combining both identifiers with AND.
+                    filters=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="enrollment_number",
+                            operator="equals",
+                            value="__ADVOCATE_ENROLLMENT_1__",
+                        ),
+                        FilterCondition(
+                            entity="advocate",
+                            field="contact",
+                            operator="equals",
+                            value="__PHONE_1__",
+                        ),
+                    ],
+                ),
+                ResultTablePlan(
+                    title="Lawyer Contact Information",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(entity="advocate", field="contact"),
+                    ],
+                    # Simulate Qwen's extra unfiltered table.
+                    filters=[],
+                ),
+            ],
+            explanation="Showing the requested advocate information.",
+        )
+
+        captured = {}
+
+        def fake_ollama(prompt, show_metrics=False):
+            captured["prompt"] = prompt
+            return llm_plan.model_dump_json()
+
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama", side_effect=fake_ollama),
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.execute_search_plan", return_value=[]),
+        ):
+            execution = run_search(query)
+
+        self.assertNotIn("adv-001", captured["prompt"].lower())
+        self.assertNotIn("03001234567", captured["prompt"])
+        self.assertEqual(len(execution.plan.result_tables), 2)
+
+        filters = [table.filters for table in execution.plan.result_tables]
+        self.assertEqual(
+            [
+                (item[0].field, item[0].operator, item[0].value)
+                for item in filters
+            ],
+            [
+                ("enrollment_number", "equals", "ADV-001"),
+                ("contact", "equals", "03001234567"),
+            ],
+        )
+        self.assertTrue(all(len(item) == 1 for item in filters))
+
     def test_original_phone_is_not_sent_to_ollama(self):
         query = "03001234567 is number ka advocate batao"
 
