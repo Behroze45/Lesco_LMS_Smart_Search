@@ -123,20 +123,21 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         self.assertNotIn("adv-001", captured["prompt"].lower())
         self.assertNotIn("03001234567", captured["prompt"])
-        self.assertEqual(len(execution.plan.result_tables), 2)
+        self.assertEqual(len(execution.plan.result_tables), 1)
 
-        filters = [table.filters for table in execution.plan.result_tables]
+        table = execution.plan.result_tables[0]
+        self.assertEqual(table.base_entity, "advocate")
+        self.assertEqual(len(table.filters), 0)
         self.assertEqual(
             [
-                (item[0].field, item[0].operator, item[0].value)
-                for item in filters
+                (item.field, item.operator, item.value)
+                for item in table.any_of
             ],
             [
                 ("enrollment_number", "equals", "ADV-001"),
                 ("contact", "equals", "03001234567"),
             ],
         )
-        self.assertTrue(all(len(item) == 1 for item in filters))
 
     def test_original_phone_is_not_sent_to_ollama(self):
         query = "03001234567 is number ka advocate batao"
