@@ -6,32 +6,29 @@ from app.search.schemas import SearchPlan
 from app.security.identifier_registry import get_identifier_route
 from app.security.input_guard import SensitiveIdentifier
 
-_TOKEN_PATTERN = re.compile(r"__(PHONE|CNIC)_\d+__")
-
-
-def _tokens_in_value(value) -> list[str]:
-    if isinstance(value, str):
-        return _TOKEN_PATTERN.findall(value) and [
-            match.group(0) for match in _TOKEN_PATTERN.finditer(value)
-        ] or []
-    if isinstance(value, list):
-        return [
-            token
-            for item in value
-            for token in _tokens_in_value(item)
-        ]
-    return []
+_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC)_\d+__")
 
 
 def validate_sensitive_identifier_usage(
     plan: SearchPlan,
     replacements: dict[str, SensitiveIdentifier],
 ) -> None:
-    """Fail closed unless every token is an exact filter value on its mapped field."""
+    """Fail closed unless every token is used once as a mapped filter value."""
     if not replacements:
         return
 
-    occurrences: dict[str, list[tuple[str, str, str, object]]] = {
+    expected_tokens = set(replacements)
+    serialized_plan = plan.model_dump_json()
+    all_tokens = _TOKEN_PATTERN.findall(serialized_plan)
+
+    # Reject invented, duplicated, missing, or misplaced placeholder tokens.
+    if set(all_tokens) != expected_tokens or len(all_tokens) != len(expected_tokens):
+        raise ValueError(
+            "The search plan did not preserve each sensitive identifier exactly once. "
+            "Please rephrase your search."
+        )
+
+    occurrences: dict[str, list[tuple[str, str, str]]] = {
         token: [] for token in replacements
     }
 
@@ -39,17 +36,16 @@ def validate_sensitive_identifier_usage(
         for condition in table.filters:
             values = condition.value if isinstance(condition.value, list) else [condition.value]
             for value in values:
-                if isinstance(value, str) and value in replacements:
+                if isinstance(value, str) and value in expected_tokens:
                     occurrences[value].append((
                         condition.entity,
                         condition.field,
                         condition.operator,
-                        value,
                     ))
                 elif isinstance(value, str) and _TOKEN_PATTERN.search(value):
                     raise ValueError(
                         "A sensitive identifier was altered or combined with other text. "
-                        "Please rephrase the search."
+                        "Please rephrase your search."
                     )
 
     for token, identifier in replacements.items():
@@ -62,7 +58,7 @@ def validate_sensitive_identifier_usage(
                 "Please rephrase your search."
             )
 
-        entity, field, operator, _ = matches[0]
+        entity, field, operator = matches[0]
         if (entity, field) != (route.entity, route.field):
             raise ValueError(
                 f"{identifier.kind} searches must use the verified field "
@@ -75,7 +71,3 @@ def validate_sensitive_identifier_usage(
                 f"{identifier.kind} searches require exact matching "
                 "using equals or in."
             )
-
-    # No token may leak into explanatory text or any other plan property.
-    if _TOKEN_PATTERN.search(plan.explanation):
-        raise ValueError("Sensitive identifier placeholders cannot appear in the explanation.")
