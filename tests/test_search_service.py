@@ -139,6 +139,84 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
         )
 
+    def test_separate_case_requests_remain_separate_tables(self):
+        query = (
+            "LESCO-2025-001 case dekhao aur "
+            "wo case dekhao jo decided hain"
+        )
+        llm_plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Specific Case",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(entity="case", field="case_number"),
+                        FieldReference(entity="case", field="status"),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="case_number",
+                            operator="equals",
+                            value="LESCO-2025-001",
+                        ),
+                    ],
+                ),
+                ResultTablePlan(
+                    title="Decided Cases",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(entity="case", field="case_number"),
+                        FieldReference(entity="case", field="status"),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="status",
+                            operator="equals",
+                            value="Decided",
+                        ),
+                    ],
+                ),
+            ],
+            explanation=(
+                "Showing the requested case and the separate Decided cases."
+            ),
+        )
+
+        captured = {}
+
+        def fake_ollama(prompt, show_metrics=False):
+            captured["prompt"] = prompt
+            return llm_plan.model_dump_json()
+
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama", side_effect=fake_ollama),
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch(
+                "app.search.service.execute_search_plan",
+                return_value=[],
+            ) as execute,
+        ):
+            execution = run_search(query)
+
+        self.assertIn("TWO case result tables", captured["prompt"])
+        self.assertEqual(len(execution.plan.result_tables), 2)
+        first, second = execution.plan.result_tables
+        self.assertEqual(
+            [(item.field, item.value) for item in first.filters],
+            [("case_number", "LESCO-2025-001")],
+        )
+        self.assertEqual(
+            [(item.field, item.value) for item in second.filters],
+            [("status", "Decided")],
+        )
+        execute.assert_called_once()
+        passed_plan = execute.call_args.args[1]
+        self.assertEqual(len(passed_plan.result_tables), 2)
+
     def test_original_phone_is_not_sent_to_ollama(self):
         query = "03001234567 is number ka advocate batao"
 
