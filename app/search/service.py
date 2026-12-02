@@ -10,6 +10,7 @@ from app.security.input_guard import (
     mask_sensitive_identifiers,
     restore_sensitive_identifiers,
 )
+from app.security.plan_guard import validate_sensitive_identifier_usage
 from app.search.validator import validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
 
@@ -39,26 +40,24 @@ def run_search(
 
     started_at = perf_counter()
 
-    # Mask recognizable sensitive identifiers before the prompt reaches the LLM.
-    # The original values remain in request-scoped Python memory only.
+    # Sensitive identifiers are removed before prompt construction.
+    # Original values stay in request-scoped Python memory only.
     masked_query = mask_sensitive_identifiers(cleaned_query)
-
-    # The LLM only creates a structured plan; it never receives database rows
-    # or the original values of identifiers masked above.
     prompt = build_prompt(masked_query.text)
     llm_response = ask_ollama(
         prompt,
         show_metrics=show_llm_metrics,
     )
 
-    # Parse, normalize and validate before opening a database session.
+    # Parse the model output, validate identifier routing while values are
+    # still opaque, then restore values for deterministic DB execution.
     plan = SearchPlan.model_validate_json(llm_response)
+    validate_sensitive_identifier_usage(plan, masked_query.replacements)
     plan = restore_sensitive_identifiers(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
     db = SessionLocal()
-
     try:
         results = execute_search_plan(db, plan)
     finally:
