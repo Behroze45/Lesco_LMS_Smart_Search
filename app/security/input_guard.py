@@ -41,6 +41,21 @@ class MaskedQuery:
     replacements: dict[str, SensitiveIdentifier]
 
 
+MAX_QUERY_LENGTH = 2000
+
+
+def validate_user_query(query: str) -> None:
+    """Reject oversized input and non-printing control characters."""
+    if not isinstance(query, str):
+        raise TypeError("Search query must be text.")
+    if len(query) > MAX_QUERY_LENGTH:
+        raise ValueError(
+            f"Search query is too long. Maximum length is {MAX_QUERY_LENGTH} characters."
+        )
+    if any(ord(char) < 32 and char not in "\\n\\t" for char in query):
+        raise ValueError("Search query contains unsupported control characters.")
+
+
 def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     """Replace recognized contact, CNIC and advocate-enrollment identifiers with typed tokens."""
     normalized_query = query.translate(_DIGIT_TRANSLATION)
@@ -102,5 +117,6 @@ __all__ = [
     "MaskedQuery",
     "SensitiveIdentifier",
     "mask_sensitive_identifiers",
+    "validate_user_query",
     "restore_sensitive_identifiers",
 ]
