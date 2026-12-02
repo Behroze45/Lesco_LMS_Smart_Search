@@ -332,6 +332,17 @@ Strict requirements:
 - Do not add text outside JSON.
 
 ==================================================
+SENSITIVE IDENTIFIER PLACEHOLDERS
+==================================================
+
+The application may replace Pakistani mobile numbers and CNICs in the
+user request with opaque tokens such as __SENSITIVE_1__.
+Treat each token as an exact literal search value.
+Copy the token unchanged into the relevant filter value.
+Never guess, rewrite, split, or omit a token.
+Do not put tokens in the explanation.
+
+==================================================
 USER REQUEST
 ==================================================
 
