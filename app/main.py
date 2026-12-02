@@ -1,17 +1,7 @@
-
-import httpx
-from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
-from sqlalchemy.exc import SQLAlchemyError
 
-from app.database.connection import SessionLocal
-from app.llm.ollama_client import ask_ollama
-from app.llm.prompt import build_prompt
-from app.search.query_builder import execute_search_plan
-from app.search.schemas import SearchPlan
-from app.search.validator import validate_search_plan
-from app.search.value_normalizer import normalize_search_plan
+from app.search.service import run_search
 
 console = Console()
 
@@ -69,64 +59,35 @@ def display_results(results):
 
 
 def process_query(user_query):
-    db = SessionLocal()
-
     try:
-        console.print(
-            "\n[cyan]Understanding your request...[/cyan]"
-        )
+        console.print("\n[cyan]Understanding your request...[/cyan]")
 
-        # 1. Ask the LLM to generate a structured plan.
-        prompt = build_prompt(user_query)
-        llm_response = ask_ollama(prompt)
+        execution = run_search(user_query)
 
-        # 2. Parse the plan.
-        plan = SearchPlan.model_validate_json(llm_response)
-
-        # 3. Normalize recognized multilingual values.
-        plan = normalize_search_plan(plan)
-
-        console.print(
-            "\n[bold cyan]Generated Search Plan:[/bold cyan]"
-        )
-        console.print_json(plan.model_dump_json(indent=2))
+        console.print("\n[bold cyan]Generated Search Plan:[/bold cyan]")
+        console.print_json(execution.plan.model_dump_json(indent=2))
 
         console.print("\n[bold]AI Interpretation:[/bold]")
-        console.print(plan.explanation)
+        console.print(execution.plan.explanation)
 
-        # 4. Validate every result table independently.
-        validate_search_plan(plan)
-
-        # 5. Execute bounded, independent queries.
         with console.status(
-            "[cyan]Searching LMS database...[/cyan]",
+            "[cyan]Displaying LMS search results...[/cyan]",
             spinner="dots",
         ):
-            results = execute_search_plan(db, plan)
+            display_results(execution.results)
 
-        # 6. Display results exactly once.
-        display_results(results)
-
-    except (
-        ValueError,
-        TypeError,
-        ValidationError,
-        httpx.HTTPError,
-        SQLAlchemyError,
-    ) as error:
-        console.print()
         console.print(
-            f"[bold red]Search Error:[/bold red] {error}"
+            f"\n[dim]Total search time: "
+            f"{execution.elapsed_seconds:.2f} seconds[/dim]"
         )
 
-    finally:
-        db.close()
+    except Exception as error:
+        console.print()
+        console.print(f"[bold red]Search Error:[/bold red] {error}")
 
 
 def main():
-    console.print(
-        "[bold cyan]LESCO Smart Search[/bold cyan]"
-    )
+    console.print("[bold cyan]LESCO Smart Search[/bold cyan]")
     console.print(
         "[dim]Natural Language Search for Legal Management System[/dim]"
     )
