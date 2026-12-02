@@ -11,6 +11,56 @@ from app.search.service import run_search
 
 
 class TestSearchServiceMasking(unittest.TestCase):
+    def test_enrollment_identifier_is_routed_by_python(self):
+        query = "adv-002 is number ka advocate ki complete detail dikhao"
+        llm_plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate details",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(entity="advocate", field="enrollment_number"),
+                        FieldReference(entity="advocate", field="contact"),
+                    ],
+                    # Simulate an incorrect LLM field choice. Python must replace it.
+                    filters=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="equals",
+                            value="__ADVOCATE_ENROLLMENT_1__",
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Showing the advocate.",
+        )
+
+        captured = {}
+
+        def fake_ollama(prompt, show_metrics=False):
+            captured["prompt"] = prompt
+            return llm_plan.model_dump_json()
+
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama", side_effect=fake_ollama),
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.execute_search_plan", return_value=[]),
+        ):
+            execution = run_search(query)
+
+        self.assertNotIn("adv-002", captured["prompt"].lower())
+        self.assertIn("__ADVOCATE_ENROLLMENT_1__", captured["prompt"])
+        filters = execution.plan.result_tables[0].filters
+        self.assertEqual(len(filters), 1)
+        self.assertEqual(filters[0].entity, "advocate")
+        self.assertEqual(filters[0].field, "enrollment_number")
+        self.assertEqual(filters[0].operator, "equals")
+        self.assertEqual(filters[0].value, "ADV-002")
+
     def test_original_phone_is_not_sent_to_ollama(self):
         query = "03001234567 is number ka advocate batao"
 
