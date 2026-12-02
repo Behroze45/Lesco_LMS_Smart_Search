@@ -62,7 +62,10 @@ def process_query(user_query):
     try:
         console.print("\n[cyan]Understanding your request...[/cyan]")
 
-        execution = run_search(user_query)
+        execution = run_search(
+            user_query,
+            show_llm_metrics=True,
+        )
 
         console.print("\n[bold cyan]Generated Search Plan:[/bold cyan]")
         console.print_json(execution.plan.model_dump_json(indent=2))
@@ -70,11 +73,7 @@ def process_query(user_query):
         console.print("\n[bold]AI Interpretation:[/bold]")
         console.print(execution.plan.explanation)
 
-        with console.status(
-            "[cyan]Displaying LMS search results...[/cyan]",
-            spinner="dots",
-        ):
-            display_results(execution.results)
+        display_results(execution.results)
 
         console.print(
             f"\n[dim]Total search time: "
