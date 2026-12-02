@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from app.search.schemas import (
     FieldReference,
@@ -43,7 +43,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             captured["prompt"] = prompt
             return plan.model_dump_json()
 
-        fake_db = object()
+        fake_db = MagicMock()
 
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
