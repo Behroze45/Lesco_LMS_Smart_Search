@@ -2,19 +2,35 @@
 
 from dataclasses import dataclass
 import re
+from typing import Literal
 
 from app.search.schemas import SearchPlan
 
+IdentifierKind = Literal["PHONE", "CNIC"]
 
-# Scope is intentionally limited to recognizable Pakistani CNICs and
-# mobile numbers. Extend only when actual LMS identifier formats are known.
-_SENSITIVE_IDENTIFIER_PATTERN = re.compile(
+# Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
+_DIGIT_TRANSLATION = str.maketrans(
+    "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹",
+    "01234567890123456789",
+)
+
+_IDENTIFIER_PATTERN = re.compile(
     r"(?<!\d)(?:"
-    r"\d{5}-\d{7}-\d|\d{13}"
-    r"|03\d{2}[- ]?\d{7}"
-    r"|\+?92[- ]?3\d{2}[- ]?\d{7}"
+    r"(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
+    r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
+    r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
     r")(?!\d)"
 )
+
+_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC)_\d+__")
+
+
+@dataclass(frozen=True, slots=True)
+class SensitiveIdentifier:
+    """A detected identifier retained only in request-scoped Python memory."""
+
+    kind: IdentifierKind
+    value: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,44 +38,40 @@ class MaskedQuery:
     """LLM-safe query text and request-scoped identifier replacements."""
 
     text: str
-    replacements: dict[str, str]
+    replacements: dict[str, SensitiveIdentifier]
 
 
 def mask_sensitive_identifiers(query: str) -> MaskedQuery:
-    """Replace recognizable CNIC/mobile values with opaque placeholders."""
-    replacements: dict[str, str] = {}
+    """Replace supported Pakistani mobile/CNIC formats with typed tokens."""
+    normalized_query = query.translate(_DIGIT_TRANSLATION)
+    replacements: dict[str, SensitiveIdentifier] = {}
 
     def replace_match(match: re.Match[str]) -> str:
-        token = f"__SENSITIVE_{len(replacements) + 1}__"
-        replacements[token] = match.group(0)
+        kind = "CNIC" if match.group("CNIC") is not None else "PHONE"
+        token = f"__{kind}_{sum(item.kind == kind for item in replacements.values()) + 1}__"
+        replacements[token] = SensitiveIdentifier(
+            kind=kind,
+            value=match.group(0),
+        )
         return token
 
-    masked_text = _SENSITIVE_IDENTIFIER_PATTERN.sub(replace_match, query)
+    masked_text = _IDENTIFIER_PATTERN.sub(replace_match, normalized_query)
     return MaskedQuery(text=masked_text, replacements=replacements)
 
 
 def restore_sensitive_identifiers(
     plan: SearchPlan,
-    replacements: dict[str, str],
+    replacements: dict[str, SensitiveIdentifier],
 ) -> SearchPlan:
-    """Restore original values only in validated-plan filter values.
-
-    Every masked identifier must be represented in at least one filter value.
-    If the model drops or changes a placeholder, fail closed rather than run
-    a potentially incorrect search.
-    """
+    """Restore original values only after plan_guard validates their routing."""
     if not replacements:
         return plan
 
-    used_tokens: set[str] = set()
-
     def restore_value(value):
         if isinstance(value, str):
-            for token, original in replacements.items():
-                if token in value:
-                    used_tokens.add(token)
-                    value = value.replace(token, original)
-            return value
+            # Only exact token values are restored; embedded or altered tokens
+            # are rejected by validate_sensitive_identifier_usage first.
+            return replacements[value].value if value in replacements else value
 
         if isinstance(value, list):
             return [restore_value(item) for item in value]
@@ -70,13 +82,12 @@ def restore_sensitive_identifiers(
         for condition in table.filters:
             condition.value = restore_value(condition.value)
 
-    missing_tokens = set(replacements) - used_tokens
-    if missing_tokens:
-        raise ValueError(
-            "I could not safely interpret one or more sensitive identifiers. "
-            "Please rephrase your search and try again."
-        )
-
-    # The explanation is user-facing; do not expose internal placeholders.
-    plan.explanation = restore_value(plan.explanation)
     return plan
+
+
+__all__ = [
+    "MaskedQuery",
+    "SensitiveIdentifier",
+    "mask_sensitive_identifiers",
+    "restore_sensitive_identifiers",
+]
