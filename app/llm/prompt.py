@@ -351,6 +351,7 @@ Required structure:
           "value": "Civil"
         }}
       ],
+      "any_of": [],
       "sort_by": [],
       "limit": 100
     }}
