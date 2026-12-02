@@ -249,7 +249,7 @@ def validate_result_table(table: ResultTablePlan) -> None:
                 f"in a {base_entity} result table"
             )
 
-    for condition in table.filters:
+    for condition in [*table.filters, *table.any_of]:
         if not entities_are_related(
             base_entity,
             condition.entity,
@@ -260,6 +260,9 @@ def validate_result_table(table: ResultTablePlan) -> None:
             )
 
         validate_filter_condition(condition)
+
+    if table.any_of and len(table.any_of) < 2:
+        raise ValueError("The any_of group requires at least two conditions")
 
     for sort in table.sort_by:
         validate_field(
