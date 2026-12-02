@@ -6,6 +6,10 @@ from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
+from app.security.input_guard import (
+    mask_sensitive_identifiers,
+    restore_sensitive_identifiers,
+)
 from app.search.validator import validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
 
@@ -35,8 +39,13 @@ def run_search(
 
     started_at = perf_counter()
 
-    # The LLM only creates a structured plan; it never receives database rows.
-    prompt = build_prompt(cleaned_query)
+    # Mask recognizable sensitive identifiers before the prompt reaches the LLM.
+    # The original values remain in request-scoped Python memory only.
+    masked_query = mask_sensitive_identifiers(cleaned_query)
+
+    # The LLM only creates a structured plan; it never receives database rows
+    # or the original values of identifiers masked above.
+    prompt = build_prompt(masked_query.text)
     llm_response = ask_ollama(
         prompt,
         show_metrics=show_llm_metrics,
@@ -44,6 +53,7 @@ def run_search(
 
     # Parse, normalize and validate before opening a database session.
     plan = SearchPlan.model_validate_json(llm_response)
+    plan = restore_sensitive_identifiers(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
