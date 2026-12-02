@@ -15,13 +15,14 @@ _DIGIT_TRANSLATION = str.maketrans(
 )
 
 _IDENTIFIER_PATTERN = re.compile(
-    r"(?<!\d)(?:"
+    r"(?<![A-Za-z0-9])(?:"
     r"(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
     r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
     r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
-    r")(?!\d)"
+    r"|(?P<ADVOCATE_ENROLLMENT>ADV-\d+)"
+    r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
 )
-
 
 
 @dataclass(frozen=True, slots=True)
