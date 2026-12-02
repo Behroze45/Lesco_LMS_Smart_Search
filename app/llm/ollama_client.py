@@ -1,4 +1,3 @@
-
 import httpx
 from rich.console import Console
 
@@ -8,7 +7,7 @@ MODEL = "qwen3.5:4b"
 console = Console()
 
 
-def ask_ollama(prompt: str) -> str:
+def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
     payload = {
         "model": MODEL,
         "messages": [
@@ -34,9 +33,8 @@ def ask_ollama(prompt: str) -> str:
         pool=10.0,
     )
 
-    console.print(
-        "[dim]Waiting for Qwen 3.5 4B...[/dim]"
-    )
+    if show_metrics:
+        console.print("[dim]Waiting for Qwen 3.5 4B...[/dim]")
 
     with httpx.Client(timeout=timeout) as client:
         response = client.post(
@@ -50,13 +48,14 @@ def ask_ollama(prompt: str) -> str:
     message = result.get("message", {})
     content = message.get("content", "").strip()
 
-    console.print(
-        f"[dim]LLM completed in "
-        f"{result.get('total_duration', 0) / 1_000_000_000:.2f}s"
-        f" | Prompt tokens: {result.get('prompt_eval_count', 0)}"
-        f" | Generated tokens: {result.get('eval_count', 0)}"
-        f" | Finish reason: {result.get('done_reason', 'unknown')}[/dim]"
-    )
+    if show_metrics:
+        console.print(
+            f"[dim]LLM completed in "
+            f"{result.get('total_duration', 0) / 1_000_000_000:.2f}s"
+            f" | Prompt tokens: {result.get('prompt_eval_count', 0)}"
+            f" | Generated tokens: {result.get('eval_count', 0)}"
+            f" | Finish reason: {result.get('done_reason', 'unknown')}[/dim]"
+        )
 
     if not content:
         raise ValueError(
