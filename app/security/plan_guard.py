@@ -6,7 +6,9 @@ from app.search.schemas import SearchPlan
 from app.security.identifier_registry import get_identifier_route
 from app.security.input_guard import SensitiveIdentifier
 
-_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC)_\d+__")
+_TOKEN_PATTERN = re.compile(
+    r"__(?:PHONE|CNIC|ADVOCATE_ENROLLMENT)_\d+__"
+)
 
 
 def validate_sensitive_identifier_usage(
