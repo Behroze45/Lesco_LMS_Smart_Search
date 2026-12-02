@@ -49,4 +49,7 @@ def enforce_identifier_routes(plan: SearchPlan, replacements: dict[str, Sensitiv
         ))
 
     plan.explanation = "Showing records matching the supplied identifier."
+    for table in plan.result_tables:
+        if _TOKEN_PATTERN.search(table.title):
+            table.title = f"{table.base_entity.title()} Details"
     return plan
