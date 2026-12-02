@@ -65,14 +65,14 @@ class SortCondition(StrictBaseModel):
 class ResultTablePlan(StrictBaseModel):
     title: str
     base_entity: EntityType
-    columns: list[FieldReference]
+    columns: list[FieldReference] = Field(max_length=20)
 
     # Every result table owns its own query conditions.
-    filters: list[FilterCondition] = Field(default_factory=list)
+    filters: list[FilterCondition] = Field(default_factory=list, max_length=20)
     # Conditions in any_of are ORed together; filters remain ANDed.
-    any_of: list[FilterCondition] = Field(default_factory=list)
-    sort_by: list[SortCondition] = Field(default_factory=list)
-    limit: int = Field(default=100, ge=1, le=500)
+    any_of: list[FilterCondition] = Field(default_factory=list, max_length=20)
+    sort_by: list[SortCondition] = Field(default_factory=list, max_length=5)
+    limit: StrictInt = Field(default=100, ge=1, le=500)
 
     @model_validator(mode="after")
     def validate_columns(self):
