@@ -1,10 +1,6 @@
 from dataclasses import dataclass
 from time import perf_counter
 
-import httpx
-from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
-
 from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
@@ -23,7 +19,10 @@ class SearchExecution:
     elapsed_seconds: float
 
 
-def run_search(user_query: str) -> SearchExecution:
+def run_search(
+    user_query: str,
+    show_llm_metrics: bool = False,
+) -> SearchExecution:
     """Interpret, validate and execute a user query.
 
     Both the CLI and Streamlit interface call this function so that
@@ -38,7 +37,10 @@ def run_search(user_query: str) -> SearchExecution:
 
     # The LLM only creates a structured plan; it never receives database rows.
     prompt = build_prompt(cleaned_query)
-    llm_response = ask_ollama(prompt, show_metrics=False)
+    llm_response = ask_ollama(
+        prompt,
+        show_metrics=show_llm_metrics,
+    )
 
     # Parse, normalize and validate before opening a database session.
     plan = SearchPlan.model_validate_json(llm_response)
