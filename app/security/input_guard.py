@@ -4,8 +4,6 @@ from dataclasses import dataclass
 import re
 from typing import Literal
 
-from app.search.schemas import SearchPlan
-
 IdentifierKind = Literal["PHONE", "CNIC"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
@@ -22,7 +20,6 @@ _IDENTIFIER_PATTERN = re.compile(
     r")(?!\d)"
 )
 
-_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC)_\d+__")
 
 
 @dataclass(frozen=True, slots=True)
