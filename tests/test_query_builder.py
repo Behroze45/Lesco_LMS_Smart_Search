@@ -232,6 +232,34 @@ class TestQueryBuilder(unittest.TestCase):
                 "Ahmed Ali",
             )
 
+    def test_advocate_contact_exact_filter(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocate by Contact",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="contact"),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="contact",
+                        operator="equals",
+                        value="03001234567",
+                    ),
+                ],
+            )
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Advocate Name"], "Ahmed Ali")
+        self.assertEqual(rows[0]["Contact"], "03001234567")
+
     def test_numeric_consumer_filter(self):
         plan = self.make_plan(
             self.make_table(
