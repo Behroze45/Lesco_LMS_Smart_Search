@@ -52,23 +52,27 @@ The SearchPlan contains:
 - result_tables
 - explanation
 
-Each result table is an INDEPENDENT query.
+Each result table is an INDEPENDENT user-requested search.
+Create one result table for each distinct search request, even when
+two requests use the same base_entity.
 
 Every result table contains:
 - title
 - base_entity
 - columns
 - filters
+- any_of
 - sort_by
 - limit
 
 IMPORTANT:
-Filters, sorting and limits belong ONLY to their
-individual result table.
-
-NEVER apply one table's filters to another table.
-
-The base_entity determines what each row represents.
+- filters are AND conditions within ONE result table.
+- any_of is an OR group within ONE result table.
+- Separate result_tables are independent requests and are executed
+  independently.
+- NEVER combine filters from separate requests into one table.
+- NEVER turn two separately requested searches into one AND query.
+- The base_entity determines what each row represents.
 
 Examples:
 
@@ -100,7 +104,37 @@ E. Show cases handled by Ahmed Ali:
 - base_entity = case.
 - Filter advocate.name equals Ahmed Ali.
 
-Do not merge independent datasets into one table.
+F. Two separate searches in one sentence:
+User: "LESCO-2025-001 case dekhao aur wo cases bhi dekhao jo decided hain"
+Meaning:
+1. Show the specific case LESCO-2025-001.
+2. Separately show all Decided cases.
+Create TWO case result tables:
+- Table 1: case.case_number equals LESCO-2025-001.
+- Table 2: case.status equals Decided.
+Do NOT put both filters in one table. The word "aur/or" here joins
+two requested search actions, not two restrictions on the same records.
+
+G. One search with two restrictions:
+User: "LESCO-2025-001 wala case dekhao jo decided hai"
+Meaning: Find that one case only if it has Decided status.
+Create ONE case result table with BOTH filters:
+- case.case_number equals LESCO-2025-001.
+- case.status equals Decided.
+
+H. One person identified in two ways:
+User: "ADV-001 wale advocate ki info do aur 03001234567 wale lawyer ki bhi info do"
+If both identifiers are being used to look up the same requested record type/person,
+create ONE advocate result table. The application may consolidate the exact
+identifier matches into an OR group after Python verifies their identifier types.
+
+Distinguish requests by meaning, not merely by entity or conjunction words:
+- Repeated request/action verbs such as "show this case and also show decided cases"
+  usually indicate separate searches.
+- Descriptive restrictions such as "show this case which is decided"
+  usually belong to one search.
+- When the user explicitly asks for separate datasets, create separate tables.
+- Do not merge independent datasets into one table.
 
 ==================================================
 3. UNDERSTAND USER INTENT
@@ -327,8 +361,11 @@ Required structure:
 Strict requirements:
 - Include operation = search.
 - Include result_tables.
-- Each table must include all six required properties:
-  title, base_entity, columns, filters, sort_by, limit.
+- Each table must include all seven properties:
+  title, base_entity, columns, filters, any_of, sort_by, limit.
+- Use any_of as an empty array when no OR group is needed.
+- filters and any_of are not interchangeable: filters are ANDed;
+  conditions in any_of are ORed.
 - Every filter must include entity, field, operator, value.
 - Every sort condition must include entity, field, direction.
 - Use null for empty-value operators.
