@@ -5,7 +5,7 @@ from app.search.schemas import FilterCondition, FieldReference, ResultTablePlan,
 from app.security.identifier_registry import get_identifier_route
 from app.security.input_guard import SensitiveIdentifier
 
-_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC|ADVOCATE_ENROLLMENT)_\\d+__")
+_TOKEN_PATTERN = re.compile(r"__(?:PHONE|CNIC|ADVOCATE_ENROLLMENT)_\d+__")
 _DEFAULT_COLUMNS = {"advocate": ["name", "enrollment_number", "contact"]}
 
 
