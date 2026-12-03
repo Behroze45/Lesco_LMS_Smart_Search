@@ -243,14 +243,6 @@ def validate_filter_condition(
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
 
-    # The initial product scope is filtered retrieval, not unrestricted
-    # browsing. Every table must carry at least one validated condition.
-    if not table.filters and not table.any_of:
-        raise ValueError(
-            "Unfiltered searches are not supported. "
-            "Add a specific search condition."
-        )
-
     if not 1 <= table.limit <= 500:
         raise ValueError("Result limit must be between 1 and 500")
 
