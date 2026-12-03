@@ -56,9 +56,9 @@ def _fallback_clarification(user_query: str) -> str:
 def _is_missing_value_request(user_query: str) -> bool:
     """Recognize LMS retrieval requests for records containing NULL values."""
     normalized = user_query.casefold()
-    missing_term = re.search(r"\\b(null|missing|absent)\\b", normalized)
+    missing_term = re.search(r"\b(null|missing|absent)\\b", normalized)
     record_context = re.search(
-        r"\\b(records?|fields?|values?)\\b",
+        r"\b(records?|fields?|values?)\\b",
         normalized,
     )
     return bool(missing_term and record_context)
@@ -66,7 +66,7 @@ def _is_missing_value_request(user_query: str) -> bool:
 
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
-    if re.search(r"[\\u0600-\\u06ff]", user_query):
+    if re.search(r"[\u0600-\u06ff]", user_query):
         return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، یا کیسز؟"
     lowered = user_query.casefold()
     if any(
