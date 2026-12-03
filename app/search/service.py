@@ -5,7 +5,7 @@ from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.query_builder import execute_search_plan
-from app.search.schemas import SearchPlan
+from app.search.schemas import IntentResponse, SearchPlan
 from app.security.input_guard import (
     mask_sensitive_identifiers,
     validate_user_query,
@@ -17,44 +17,58 @@ from app.search.value_normalizer import normalize_search_plan
 
 @dataclass(slots=True)
 class SearchExecution:
-    """Output from one complete natural-language search."""
+    """Outcome from one conversational LMS search turn."""
 
-    plan: SearchPlan
+    action: str
+    plan: SearchPlan | None
     results: list[dict]
     elapsed_seconds: float
+    clarification_question: str | None = None
 
 
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
 ) -> SearchExecution:
-    """Interpret, validate and execute a user query.
-
-    Both the CLI and Streamlit interface call this function so that
-    search behaviour and safety checks remain identical.
-    """
+    """Classify, clarify or execute a natural-language LMS search."""
     cleaned_query = user_query.strip()
-
     if not cleaned_query:
         raise ValueError("Please enter a search query.")
 
-    # Reject oversized or malformed input before spending time on an LLM call.
+    # Reject malformed or oversized input before an LLM call.
     validate_user_query(cleaned_query)
-
     started_at = perf_counter()
 
-    # Sensitive identifiers are removed before prompt construction.
-    # Original values stay in request-scoped Python memory only.
+    # Sensitive identifiers are masked before any prompt reaches Ollama.
     masked_query = mask_sensitive_identifiers(cleaned_query)
     prompt = build_prompt(masked_query.text)
-    llm_response = ask_ollama(
-        prompt,
-        show_metrics=show_llm_metrics,
-    )
+    llm_response = ask_ollama(prompt, show_metrics=show_llm_metrics)
 
-    # Parse the model output, then replace LLM-authored identifier filters
-    # with deterministic Python filters from the verified identifier registry.
-    plan = SearchPlan.model_validate_json(llm_response)
+    # The model can propose an outcome, but Python validates its exact shape.
+    outcome = IntentResponse.model_validate_json(llm_response)
+
+    if outcome.action == "clarify":
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=outcome.clarification_question,
+        )
+
+    if outcome.action == "reject":
+        return SearchExecution(
+            action="reject",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+        )
+
+    plan = outcome.search_plan
+    if plan is None:
+        raise ValueError("The search planner did not provide a search plan.")
+
+    # Python owns identifier routing and all final plan validation.
     plan = enforce_identifier_routes(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
@@ -66,6 +80,7 @@ def run_search(
         db.close()
 
     return SearchExecution(
+        action="search",
         plan=plan,
         results=results,
         elapsed_seconds=perf_counter() - started_at,
