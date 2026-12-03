@@ -2,7 +2,11 @@
 import json
 
 
-def build_prompt(user_query: str, clarified_entity: str | None = None) -> str:
+def build_prompt(
+    user_query: str,
+    clarified_entity: str | None = None,
+    response_language: str | None = None,
+) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
     prompt = f"""
 You are the natural-language query planner for an
@@ -584,6 +588,21 @@ For REJECT:
 The search_plan above is illustrative only. Build the actual plan from the user's
 request. For clarify and reject, do not include a search_plan.
 """
+    if response_language is not None:
+        language_labels = {
+            "english": "English",
+            "roman_urdu": "Roman Urdu",
+            "urdu": "Urdu script",
+        }
+        if response_language not in language_labels:
+            raise ValueError("Unsupported clarification response language")
+        prompt += (
+            "\\n\\nTRUSTED APPLICATION CONTEXT — RESPONSE LANGUAGE\\n"
+            f"The original user request was classified as {language_labels[response_language]}. "
+            f"If you return CLARIFY, the clarification_question MUST be written in "
+            f"{language_labels[response_language]}. Do not switch languages. "
+            "Preserve the user's names and identifiers exactly."
+        )
     if clarified_entity is not None:
         if clarified_entity not in {"advocate", "case", "consumer"}:
             raise ValueError("Unsupported clarified LMS entity")
