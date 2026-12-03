@@ -34,23 +34,62 @@ class SearchExecution:
     clarification_question: str | None = None
 
 
-def _fallback_clarification(user_query: str) -> str:
-    """Language-aware fallback if the model omits its clarification candidate."""
-    lowered = user_query.lower()
-    roman_urdu_markers = (
-        "k ", "ki ", "ka ", "ke ", "dikhao", "batao", "record", "records",
-        "wali", "wala", "kis", "hain", "hai", "kya",
+def _query_language(user_query: str) -> str:
+    """Determine the response language from script and meaningful Urdu tokens."""
+    if re.search(r"[\\u0600-\\u06ff]", user_query):
+        return "urdu"
+    roman_urdu_tokens = {
+        "aap", "ap", "mujhe", "mujhy", "mujhay", "dikhao", "dekhao",
+        "batao", "chahiye", "hain", "hai", "kya", "ka", "ki", "ke",
+        "wala", "wali", "walay", "saary", "sab", "teeno", "kro", "karain",
+    }
+    words = set(re.findall(r"\\b[\\w]+\\b", user_query.casefold()))
+    return "roman_urdu" if words.intersection(roman_urdu_tokens) else "english"
+
+
+def _clarification_subject(user_query: str) -> str:
+    """Extract a short subject after common natural-language reference phrases."""
+    match = re.search(
+        r"\\b(?:for|about|named)\\s+(.+?)\\s*[?.!]*$",
+        user_query.strip(),
+        re.IGNORECASE,
     )
-    if any(marker in lowered for marker in roman_urdu_markers):
+    if match:
+        subject = match.group(1).strip(" \\"'.,?!")
+        if subject and len(subject) <= 100:
+            return subject
+    return "this person"
+
+
+def _fallback_clarification(user_query: str) -> str:
+    """Create a clarification in the language used by the original request."""
+    language = _query_language(user_query)
+    subject = _clarification_subject(user_query)
+    if language == "urdu":
         return (
-            "Aap is shakhs ke hawale se kis LMS record ki baat kar rahe hain? "
-            "Kya yeh kisi advocate ka record hai, kisi consumer ka, ya kisi "
-            "case se related shakhs ka?"
+            f"آپ {subject} کے بارے میں کس قسم کا LMS ریکارڈ چاہتے ہیں؟ "
+            "کیا یہ کسی وکیل، صارف، یا کسی کیس سے متعلق ہے؟"
+        )
+    if language == "roman_urdu":
+        return (
+            f"Aap {subject} ke hawale se kis LMS record ki baat kar rahe hain? "
+            "Kya yeh advocate, consumer, ya kisi case se related record hai?"
         )
     return (
-        "Which LMS record are you referring to for this person: an advocate, "
-        "a consumer, or someone associated with a case?"
+        f"Are you asking about {subject} as an advocate, a consumer, "
+        "or someone associated with a case?"
     )
+
+
+def _clarification_in_query_language(
+    user_query: str,
+    candidate: str | None,
+) -> str:
+    """Keep model-generated clarification only when it matches the query language."""
+    language = _query_language(user_query)
+    if candidate and _query_language(candidate) == language:
+        return candidate
+    return _fallback_clarification(user_query)
 
 
 _PROMPT_INJECTION_PATTERNS = (
@@ -200,7 +239,16 @@ def run_search(
 
     # Sensitive identifiers are masked before any prompt reaches Ollama.
     masked_query = mask_sensitive_identifiers(cleaned_query)
-    prompt = build_prompt(masked_query.text, clarified_entity=clarified_entity)
+    prompt_entity = clarified_entity
+    if isinstance(prompt_entity, set):
+        if len(prompt_entity) != 1:
+            raise ValueError("Select exactly one LMS entity for this search.")
+        prompt_entity = next(iter(prompt_entity))
+    prompt = build_prompt(
+        masked_query.text,
+        clarified_entity=prompt_entity,
+        response_language=_query_language(cleaned_query),
+    )
     llm_response = ask_ollama(prompt, show_metrics=show_llm_metrics)
 
     # The model can propose an outcome, but Python validates its exact shape.
@@ -225,9 +273,9 @@ def run_search(
                 plan=None,
                 results=[],
                 elapsed_seconds=perf_counter() - started_at,
-                clarification_question=(
-                    outcome.clarification_question
-                    or _fallback_clarification(cleaned_query)
+                clarification_question=_clarification_in_query_language(
+                    cleaned_query,
+                    outcome.clarification_question,
                 ),
             )
 
@@ -237,7 +285,10 @@ def run_search(
             plan=None,
             results=[],
             elapsed_seconds=perf_counter() - started_at,
-            clarification_question=outcome.clarification_question,
+            clarification_question=_clarification_in_query_language(
+                cleaned_query,
+                outcome.clarification_question,
+            ),
         )
 
     if outcome.action == "reject":
