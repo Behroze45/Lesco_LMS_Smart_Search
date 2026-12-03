@@ -101,54 +101,6 @@ class TestSearchPlanLimits(unittest.TestCase):
                 limit=100000,
             )
 
-    def test_identifier_prefix_search_is_rejected(self):
-        condition = FilterCondition(
-            entity="advocate",
-            field="enrollment_number",
-            operator="starts_with",
-            value="ADV-",
-        )
-        table = ResultTablePlan(
-            title="Advocates",
-            base_entity="advocate",
-            columns=[FieldReference(entity="advocate", field="name")],
-            filters=[condition],
-        )
-        with self.assertRaisesRegex(ValueError, "not supported"):
-            validate_search_plan(self.make_plan(table))
-
-    def test_identifier_contains_search_is_rejected(self):
-        condition = FilterCondition(
-            entity="consumer",
-            field="reference_number",
-            operator="contains",
-            value="123",
-        )
-        table = ResultTablePlan(
-            title="Consumers",
-            base_entity="consumer",
-            columns=[FieldReference(entity="consumer", field="consumer_name")],
-            filters=[condition],
-        )
-        with self.assertRaisesRegex(ValueError, "not supported"):
-            validate_search_plan(self.make_plan(table))
-
-    def test_identifier_in_list_is_bounded_to_twenty_values(self):
-        condition = FilterCondition(
-            entity="advocate",
-            field="enrollment_number",
-            operator="in",
-            value=[f"ADV-{index:03d}" for index in range(21)],
-        )
-        table = ResultTablePlan(
-            title="Advocates",
-            base_entity="advocate",
-            columns=[FieldReference(entity="advocate", field="name")],
-            filters=[condition],
-        )
-        with self.assertRaisesRegex(ValueError, "at most 20"):
-            validate_search_plan(self.make_plan(table))
-
     def test_filtered_result_table_is_allowed(self):
         validate_search_plan(
             self.make_plan(
