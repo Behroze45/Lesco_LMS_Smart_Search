@@ -99,5 +99,66 @@ class TestClarifiedEntitySelection(unittest.TestCase):
         execute.assert_called_once()
 
 
+class TestClarifiedEntityEnforcement(unittest.TestCase):
+    def make_plan(self, entity):
+        field = {
+            "advocate": "name",
+            "consumer": "consumer_name",
+            "case": "case_number",
+        }[entity]
+        return SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title=f"{entity.title()} records",
+                    base_entity=entity,
+                    columns=[FieldReference(entity=entity, field=field)],
+                    filters=[],
+                    any_of=[],
+                    sort_by=[],
+                    limit=100,
+                )
+            ],
+            explanation=f"Showing {entity} records.",
+        )
+
+    def test_model_cannot_switch_entity_after_user_selected_advocate(self):
+        response = json.dumps({
+            "action": "search",
+            "search_plan": self.make_plan("consumer").model_dump(),
+            "clarification_question": None,
+        })
+        with (
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            with self.assertRaisesRegex(ValueError, "did not follow your selected"):
+                run_search(
+                    "show me records for Ahmed Ali",
+                    clarified_entity="advocate",
+                )
+        session_local.assert_not_called()
+
+    def test_model_cannot_add_an_unselected_entity_table(self):
+        advocate_plan = self.make_plan("advocate")
+        consumer_plan = self.make_plan("consumer")
+        advocate_plan.result_tables.extend(consumer_plan.result_tables)
+        response = json.dumps({
+            "action": "search",
+            "search_plan": advocate_plan.model_dump(),
+            "clarification_question": None,
+        })
+        with (
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            with self.assertRaisesRegex(ValueError, "did not follow your selected"):
+                run_search(
+                    "show me records for Ahmed Ali",
+                    clarified_entity="advocate",
+                )
+        session_local.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
