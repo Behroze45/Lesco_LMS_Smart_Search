@@ -357,5 +357,51 @@ class TestSearchServiceMasking(unittest.TestCase):
         )
 
 
+    def test_ambiguous_search_uses_contextual_roman_urdu_clarification(self):
+        response = json.dumps({
+            "action": "search",
+            "search_plan": {
+                "operation": "search",
+                "result_tables": [{
+                    "title": "Ahmed Ali",
+                    "base_entity": "advocate",
+                    "columns": [{"entity": "advocate", "field": "name"}],
+                    "filters": [{
+                        "entity": "advocate",
+                        "field": "name",
+                        "operator": "equals",
+                        "value": "Ahmed Ali",
+                    }],
+                    "any_of": [],
+                    "sort_by": [],
+                    "limit": 100,
+                }],
+            },
+            "clarification_question": (
+                "Aap Ahmed Ali ke hawale se kis record ki baat kar rahe hain? "
+                "Kya woh advocate hain, consumer hain, ya kisi case se related hain?"
+            ),
+        })
+        with (
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            outcome = run_search("ahmed ali k records dekhao")
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIn("Ahmed Ali", outcome.clarification_question)
+        self.assertIn("advocate", outcome.clarification_question)
+        self.assertIn("consumer", outcome.clarification_question)
+        session_local.assert_not_called()
+
+    def test_roman_urdu_fallback_is_not_fixed_english(self):
+        from app.search.service import _fallback_clarification
+
+        question = _fallback_clarification("ahmed ali k records dekhao")
+        self.assertIn("Aap", question)
+        self.assertIn("advocate", question)
+        self.assertIn("consumer", question)
+
+
 if __name__ == "__main__":
     unittest.main()
