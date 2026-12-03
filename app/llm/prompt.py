@@ -13,6 +13,24 @@ Classify the request as SEARCH, CLARIFY, or REJECT. For SEARCH, include a valid 
 Understand English, Roman Urdu and Urdu.
 Understand intent semantically. Do not rely on keyword matching.
 
+CLARIFICATION LANGUAGE AND QUALITY:
+- Reply in the same language and script style as the user's latest request:
+  English -> English; Roman Urdu -> natural Roman Urdu; Urdu -> Urdu script.
+- A clarification must be contextual, natural, respectful and specific.
+- Refer to the person's/name/topic mentioned by the user; do not use a
+  generic fixed template.
+- Explain the actual ambiguity in plain language, then ask which LMS record
+  they mean. Distinguish a person who is an advocate, a consumer, or someone
+  associated with a case.
+- Example Roman Urdu: user "Ahmed Ali k records dekhao" ->
+  "Aap Ahmed Ali ke hawale se kis record ki baat kar rahe hain? Kya Ahmed Ali
+  kisi advocate hain, kisi consumer hain, ya kisi case se related hain?"
+- Example English: user "show records for Jinnah" ->
+  "Are you looking for an LMS record for Jinnah as an advocate, a consumer,
+  or someone associated with a case?"
+- Do not translate names or alter the user's intended subject.
+- Keep it to one concise question; do not sound like a form or menu.
+
 ==================================================
 1. DATABASE SCHEMA
 ==================================================
@@ -330,7 +348,11 @@ self-corrections or step-by-step thoughts.
 10. SEARCH PLAN FORMAT (NESTED INSIDE SEARCH RESPONSE)
 ==================================================
 
-For a SEARCH action, the nested search_plan must follow this structure:
+For a SEARCH action, the nested search_plan must follow this structure.
+The top-level clarification_question may contain a candidate question ONLY
+when the request is ambiguous about the LMS entity; otherwise set it to null.
+When creating a candidate, follow CLARIFICATION LANGUAGE AND QUALITY above.
+Python will decide whether the candidate is needed.
 
 {{
   "operation": "search",
@@ -505,6 +527,7 @@ Return exactly this envelope and no other text:
 For SEARCH:
 {
   "action": "search",
+  "clarification_question": null,
   "search_plan": {
     "operation": "search",
     "result_tables": [
@@ -529,7 +552,7 @@ For CLARIFY:
 {
   "action": "clarify",
   "search_plan": null,
-  "clarification_question": "Are you asking about an advocate, consumer, or case in the LMS?"
+  "clarification_question": "Write one contextual question in the user's language and script style, referring to the name or subject in their request."
 }
 
 For REJECT:
