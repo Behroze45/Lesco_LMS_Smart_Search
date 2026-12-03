@@ -29,6 +29,7 @@ class SearchExecution:
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
+    clarified_entity: str | None = None,
 ) -> SearchExecution:
     """Classify, clarify or execute a natural-language LMS search."""
     cleaned_query = user_query.strip()
@@ -41,7 +42,7 @@ def run_search(
 
     # Sensitive identifiers are masked before any prompt reaches Ollama.
     masked_query = mask_sensitive_identifiers(cleaned_query)
-    prompt = build_prompt(masked_query.text)
+    prompt = build_prompt(masked_query.text, clarified_entity=clarified_entity)
     llm_response = ask_ollama(prompt, show_metrics=show_llm_metrics)
 
     # The model can propose an outcome, but Python validates its exact shape.
