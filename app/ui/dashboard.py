@@ -12,7 +12,7 @@ import streamlit as st
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.search.service import run_search
+from app.search.service import is_missing_value_request, run_search
 
 st.set_page_config(
     page_title="LESCO Smart Search",
@@ -178,6 +178,9 @@ def render_sidebar():
 
 def render_results(execution):
     plan = execution.plan
+    if execution.action != "search" or plan is None:
+        st.error("The search result is incomplete. Please submit the query again.")
+        return
 
     st.markdown('<div class="section-label">AI interpretation</div>', unsafe_allow_html=True)
     st.info(plan.explanation)
@@ -235,6 +238,74 @@ def render_results(execution):
         st.json(plan.model_dump())
 
 
+def render_clarification(execution, pending_query):
+    st.markdown('<div class="section-label">One clarification needed</div>', unsafe_allow_html=True)
+    st.warning(execution.clarification_question or "Please select the LMS record type.")
+
+    is_missing_query = is_missing_value_request(pending_query)
+    with st.form("clarification_form"):
+        if is_missing_query:
+            selected_entities = st.multiselect(
+                "Which record types should be checked?",
+                options=["advocate", "consumer", "case"],
+                format_func=str.title,
+                key="clarification_entities",
+                help="Select one or more. Select all three to search every supported record type.",
+            )
+            selected_entity = None
+        else:
+            selected_entity = st.selectbox(
+                "Which LMS record type do you mean?",
+                options=["advocate", "consumer", "case"],
+                format_func=str.title,
+                index=None,
+                placeholder="Select a record type",
+                key="clarification_entity",
+            )
+            selected_entities = []
+
+        continue_search = st.form_submit_button(
+            "Continue search",
+            type="primary",
+            use_container_width=True,
+        )
+
+    if continue_search:
+        if is_missing_query and not selected_entities:
+            st.warning("Please select at least one record type.")
+        elif not is_missing_query and selected_entity is None:
+            st.warning("Please select a record type.")
+        else:
+            clarified_entity = (
+                set(selected_entities) if is_missing_query else selected_entity
+            )
+            try:
+                with st.spinner("Searching the selected LMS records..."):
+                    next_execution = run_search(
+                        pending_query,
+                        clarified_entity=clarified_entity,
+                    )
+                st.session_state["search_execution"] = next_execution
+                if next_execution.action != "clarify":
+                    st.session_state.pop("pending_query", None)
+                st.rerun()
+            except (
+                httpx.HTTPError,
+                ValidationError,
+                SQLAlchemyError,
+                ValueError,
+                TypeError,
+            ) as error:
+                st.session_state["search_error"] = str(error)
+
+    if st.button("Cancel clarification", key="cancel_clarification"):
+        st.session_state.pop("pending_query", None)
+        st.session_state.pop("search_execution", None)
+        st.session_state.pop("clarification_entity", None)
+        st.session_state.pop("clarification_entities", None)
+        st.rerun()
+
+
 def main():
     render_sidebar()
 
@@ -268,22 +339,32 @@ def main():
             st.warning("Please enter a search query.")
             st.session_state.pop("search_execution", None)
             st.session_state.pop("search_error", None)
+            st.session_state.pop("pending_query", None)
         else:
             st.session_state.pop("search_execution", None)
             st.session_state.pop("search_error", None)
+            st.session_state.pop("pending_query", None)
+            st.session_state.pop("clarification_entity", None)
+            st.session_state.pop("clarification_entities", None)
 
             try:
                 with st.spinner(
                     "Understanding your request and searching LMS records..."
                 ):
-                    st.session_state["search_execution"] = run_search(
-                        user_query
-                    )
+                    execution = run_search(user_query)
+                    st.session_state["search_execution"] = execution
                     st.session_state["last_search_query"] = user_query.strip()
+                    if execution.action == "clarify":
+                        st.session_state["pending_query"] = user_query.strip()
 
-            except (httpx.HTTPError, ValidationError, SQLAlchemyError, ValueError, TypeError) as error:
+            except (
+                httpx.HTTPError,
+                ValidationError,
+                SQLAlchemyError,
+                ValueError,
+                TypeError,
+            ) as error:
                 st.session_state["search_error"] = str(error)
-
 
     if st.session_state.get("search_error"):
         st.error(st.session_state["search_error"])
@@ -291,10 +372,27 @@ def main():
     execution = st.session_state.get("search_execution")
     if execution is not None:
         st.caption(f"Query: {st.session_state.get('last_search_query', '')}")
-        render_results(execution)
-        st.caption(
-            f"Completed in {execution.elapsed_seconds:.2f} seconds."
-        )
+
+        if execution.action == "clarify":
+            pending_query = st.session_state.get("pending_query")
+            if pending_query:
+                render_clarification(execution, pending_query)
+            else:
+                st.warning(
+                    execution.clarification_question
+                    or "Please clarify which LMS records you want to search."
+                )
+        elif execution.action == "reject":
+            st.warning(
+                "I can only help search records in the LESCO Legal Management "
+                "System. Please ask about an advocate, case, consumer, or "
+                "another LMS record."
+            )
+        else:
+            render_results(execution)
+            st.caption(
+                f"Completed in {execution.elapsed_seconds:.2f} seconds."
+            )
 
 
 if __name__ == "__main__":
