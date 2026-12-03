@@ -13,6 +13,13 @@ class TestEntitySelection(unittest.TestCase):
             {"advocate", "consumer", "case"},
         )
 
+
+    def test_natural_language_all_three_reply(self):
+        self.assertEqual(
+            parse_entity_selection("I want all three"),
+            {"advocate", "consumer", "case"},
+        )
+
     def test_comma_separated_entities(self):
         self.assertEqual(
             parse_entity_selection("advocate, consumer, case"),
