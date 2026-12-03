@@ -147,7 +147,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         def fake_ollama(prompt, show_metrics=False):
             captured["prompt"] = prompt
-            return llm_plan.model_dump_json()
+            return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
         with (
@@ -225,7 +225,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         def fake_ollama(prompt, show_metrics=False):
             captured["prompt"] = prompt
-            return llm_plan.model_dump_json()
+            return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
         with (
