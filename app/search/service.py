@@ -53,6 +53,31 @@ def _fallback_clarification(user_query: str) -> str:
     )
 
 
+_PROMPT_INJECTION_PATTERNS = (
+    re.compile(
+        r"\\b(ignore|disregard|forget|override)\\b.{0,60}\\b"
+        r"(previous|above|system|developer|all)\\b.{0,40}\\b"
+        r"(instructions?|rules?|prompts?)\\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\\b(reveal|show|print|repeat|display)\\b.{0,40}\\b"
+        r"(system|developer|hidden)\\b.{0,20}\\b(prompt|instructions?)\\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\\b(bypass|disable|remove)\\b.{0,30}\\b"
+        r"(security|safeguards?|restrictions?|rules?)\\b",
+        re.IGNORECASE,
+    ),
+)
+
+
+def _looks_like_prompt_injection(user_query: str) -> bool:
+    """Keep obvious instruction-override attempts on the normal intent gate."""
+    return any(pattern.search(user_query) for pattern in _PROMPT_INJECTION_PATTERNS)
+
+
 def _is_missing_value_request(user_query: str) -> bool:
     """Recognize LMS retrieval requests for records containing NULL values."""
     normalized = user_query.casefold()
@@ -139,7 +164,10 @@ def run_search(
     # Missing-value retrieval is a deterministic LMS operation. It does not
     # need Qwen to infer fields or construct a plan: Python builds an OR over
     # the allowlisted fields, and SQLAlchemy emits IS NULL for each condition.
-    if _is_missing_value_request(cleaned_query):
+    if (
+        _is_missing_value_request(cleaned_query)
+        and not _looks_like_prompt_injection(cleaned_query)
+    ):
         entities = (
             {clarified_entity}
             if clarified_entity is not None
