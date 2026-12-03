@@ -78,7 +78,7 @@ def _looks_like_prompt_injection(user_query: str) -> bool:
     return any(pattern.search(user_query) for pattern in _PROMPT_INJECTION_PATTERNS)
 
 
-def _is_missing_value_request(user_query: str) -> bool:
+def is_missing_value_request(user_query: str) -> bool:
     """Recognize LMS retrieval requests for records containing NULL values."""
     normalized = user_query.casefold()
     missing_term = re.search(r"\b(null|missing|absent)\b", normalized)
@@ -165,7 +165,7 @@ def run_search(
     # need Qwen to infer fields or construct a plan: Python builds an OR over
     # the allowlisted fields, and SQLAlchemy emits IS NULL for each condition.
     if (
-        _is_missing_value_request(cleaned_query)
+        is_missing_value_request(cleaned_query)
         and not _looks_like_prompt_injection(cleaned_query)
     ):
         if isinstance(clarified_entity, str):
