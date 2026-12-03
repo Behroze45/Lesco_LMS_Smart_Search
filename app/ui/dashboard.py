@@ -301,8 +301,6 @@ def render_clarification(execution, pending_query):
     if st.button("Cancel clarification", key="cancel_clarification"):
         st.session_state.pop("pending_query", None)
         st.session_state.pop("search_execution", None)
-        st.session_state.pop("clarification_entity", None)
-        st.session_state.pop("clarification_entities", None)
         st.rerun()
 
 
