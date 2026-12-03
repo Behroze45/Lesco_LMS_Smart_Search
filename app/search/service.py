@@ -150,7 +150,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
-    clarified_entity: str | None = None,
+    clarified_entity: str | set[str] | None = None,
 ) -> SearchExecution:
     """Classify, clarify or execute a natural-language LMS search."""
     cleaned_query = user_query.strip()
@@ -168,11 +168,12 @@ def run_search(
         _is_missing_value_request(cleaned_query)
         and not _looks_like_prompt_injection(cleaned_query)
     ):
-        entities = (
-            {clarified_entity}
-            if clarified_entity is not None
-            else mentioned_entity_types(cleaned_query)
-        )
+        if isinstance(clarified_entity, str):
+            entities = {clarified_entity}
+        elif clarified_entity is not None:
+            entities = set(clarified_entity)
+        else:
+            entities = mentioned_entity_types(cleaned_query)
         if not entities:
             return SearchExecution(
                 action="clarify",
