@@ -73,6 +73,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         prompt_builder.assert_called_once_with(
             "show me records for Ahmed Ali",
             clarified_entity="advocate",
+            response_language="english",
         )
         self.assertEqual(outcome.action, "search")
         self.assertEqual(outcome.plan.result_tables[0].base_entity, "advocate")
