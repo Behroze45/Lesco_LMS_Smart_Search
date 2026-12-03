@@ -129,6 +129,7 @@ class TestQueryBuilder(unittest.TestCase):
         base_entity,
         columns,
         filters=None,
+        any_of=None,
         sort_by=None,
         limit=100,
     ):
@@ -137,6 +138,7 @@ class TestQueryBuilder(unittest.TestCase):
             base_entity=base_entity,
             columns=columns,
             filters=filters or [],
+            any_of=any_of or [],
             sort_by=sort_by or [],
             limit=limit,
         )
@@ -720,6 +722,105 @@ class TestQueryBuilder(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             validate_search_plan(plan)
+
+
+    def test_any_null_field_filter_uses_or_semantics(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocates with NULL fields",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="enrollment_number"),
+                    FieldReference(entity="advocate", field="contact"),
+                ],
+                any_of=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="name",
+                        operator="is_null",
+                        value=None,
+                    ),
+                    FilterCondition(
+                        entity="advocate",
+                        field="enrollment_number",
+                        operator="is_null",
+                        value=None,
+                    ),
+                    FilterCondition(
+                        entity="advocate",
+                        field="contact",
+                        operator="is_null",
+                        value=None,
+                    ),
+                ],
+            )
+        )
+
+        validate_search_plan(plan)
+        rows = execute_search_plan(self.db, plan)[0]["table"].rows
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["Enrollment Number"], "ADV-005")
+        self.assertEqual(rows[0]["Contact"], "")
+
+    def test_is_null_works_for_numeric_and_date_fields(self):
+        self.db.add(
+            Consumer(
+                reference_number="99999999999999",
+                consumer_name="Missing Amount Consumer",
+                billing_status="Unpaid",
+                outstanding_amount=None,
+                meter_reading=100,
+            )
+        )
+        self.db.commit()
+
+        plan = self.make_plan(
+            self.make_table(
+                title="Consumers with NULL amount",
+                base_entity="consumer",
+                columns=[
+                    FieldReference(entity="consumer", field="reference_number"),
+                    FieldReference(entity="consumer", field="outstanding_amount"),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="consumer",
+                        field="outstanding_amount",
+                        operator="is_null",
+                        value=None,
+                    )
+                ],
+            ),
+            self.make_table(
+                title="Cases with NULL hearing date",
+                base_entity="case",
+                columns=[
+                    FieldReference(entity="case", field="case_number"),
+                    FieldReference(entity="case", field="next_hearing"),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="next_hearing",
+                        operator="is_null",
+                        value=None,
+                    )
+                ],
+            ),
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        self.assertEqual(
+            [row["Reference Number"] for row in results[0]["table"].rows],
+            ["99999999999999"],
+        )
+        self.assertEqual(
+            [row["Case Number"] for row in results[1]["table"].rows],
+            ["LESCO-2025-002"],
+        )
+
 
 
 if __name__ == "__main__":
