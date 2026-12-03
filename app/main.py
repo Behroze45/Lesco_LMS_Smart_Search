@@ -26,7 +26,7 @@ def display_result_table(title, result_table):
     if result_table.rows:
         console.print(table)
     else:
-        console.print("[yellow]No records found.[/yellow]")
+        console.print("[yellow]No matching LMS records were found for this search.[/yellow]")
 
     console.print(f"[dim]Records returned: {len(result_table.rows)}[/dim]")
 
@@ -43,10 +43,10 @@ def display_results(results):
     )
 
 
-def process_query(user_query):
+def process_query(user_query, clarified_entity=None):
     try:
         console.print("\n[cyan]Understanding your request...[/cyan]")
-        execution = run_search(user_query, show_llm_metrics=True)
+        execution = run_search(\n            user_query,\n            show_llm_metrics=True,\n            clarified_entity=clarified_entity,\n        )
 
         if execution.action == "clarify":
             console.print()
@@ -122,20 +122,36 @@ def main():
                     console.print("[dim]Previous clarification cancelled.[/dim]")
                     continue
 
-                combined_query = (
-                    "Original user request: "
-                    + pending_query
-                    + "\nUser's clarification: "
-                    + user_query
-                )
-                status = process_query(combined_query)
-
-                if status == "clarify":
+                entity_aliases = {
+                    "advocate": "advocate",
+                    "advocates": "advocate",
+                    "lawyer": "advocate",
+                    "lawyers": "advocate",
+                    "wakeel": "advocate",
+                    "wakil": "advocate",
+                    "consumer": "consumer",
+                    "consumers": "consumer",
+                    "customer": "consumer",
+                    "customers": "consumer",
+                    "case": "case",
+                    "cases": "case",
+                    "muqadma": "case",
+                    "muqadmay": "case",
+                }
+                clarified_entity = entity_aliases.get(user_query.lower().strip())
+                if clarified_entity is None:
                     console.print(
-                        "[yellow]I still need a clearer LMS record type. "
-                        "Please start a new search with 'new search'.[/yellow]"
+                        "[yellow]Please reply with advocate, consumer, or case. "
+                        "Your original search is still pending.[/yellow]"
                     )
-                pending_query = None
+                    continue
+
+                status = process_query(
+                    pending_query,
+                    clarified_entity=clarified_entity,
+                )
+                if status != "clarify":
+                    pending_query = None
                 continue
 
             status = process_query(user_query)
