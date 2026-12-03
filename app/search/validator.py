@@ -72,6 +72,8 @@ TEXT_OPERATORS = {
     "in",
     "is_empty",
     "is_not_empty",
+    "is_null",
+    "is_not_null",
 }
 
 NUMERIC_OPERATORS = {
@@ -153,7 +155,7 @@ def validate_filter_value(
 ) -> None:
     field_key = (entity, field)
 
-    if operator in {"is_empty", "is_not_empty"}:
+    if operator in {"is_empty", "is_not_empty", "is_null", "is_not_null"}:
         if value is not None:
             raise ValueError(
                 f"{operator} requires a null value"
