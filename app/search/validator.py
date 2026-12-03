@@ -31,6 +31,15 @@ ALLOWED_FIELDS = {
     },
 }
 
+IDENTIFIER_FIELDS = {
+    ("case", "case_number"),
+    ("advocate", "enrollment_number"),
+    ("advocate", "contact"),
+    ("consumer", "reference_number"),
+}
+
+MAX_IDENTIFIER_IN_VALUES = 20
+
 FILTERABLE_FIELDS = {
     "case": ALLOWED_FIELDS["case"],
     "advocate": {
@@ -172,6 +181,10 @@ def validate_filter_value(
             )
 
         values = value
+        if field_key in IDENTIFIER_FIELDS and len(values) > MAX_IDENTIFIER_IN_VALUES:
+            raise ValueError(
+                f"Identifier lookups support at most {MAX_IDENTIFIER_IN_VALUES} values."
+            )
         if len(values) > MAX_IN_VALUES:
             raise ValueError(
                 f"The 'in' operator supports at most {MAX_IN_VALUES} values."
@@ -219,7 +232,9 @@ def validate_filter_condition(
 
     field_key = (condition.entity, condition.field)
 
-    if field_key in NUMERIC_FIELDS:
+    if field_key in IDENTIFIER_FIELDS:
+        supported_operators = {"equals", "in"}
+    elif field_key in NUMERIC_FIELDS:
         supported_operators = NUMERIC_OPERATORS
     elif field_key in DATE_FIELDS:
         supported_operators = DATE_OPERATORS
