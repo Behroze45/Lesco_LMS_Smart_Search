@@ -167,6 +167,28 @@ class TestQueryBuilder(unittest.TestCase):
             },
         )
 
+    def test_unfiltered_advocate_search_returns_all_advocates(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="All Advocates",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="enrollment_number"),
+                ],
+            )
+        )
+
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(
+            {row["Advocate Name"] for row in rows},
+            {"Ahmed Ali", "Sara Khan", "Usman Khan"},
+        )
+
     def test_pending_cases_filter(self):
         plan = self.make_plan(
             self.make_table(
