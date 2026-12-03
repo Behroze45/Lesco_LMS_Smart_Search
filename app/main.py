@@ -7,6 +7,17 @@ from app.search.service import run_search
 console = Console()
 
 
+def format_cell_value(value):
+    """Render missing database values consistently without changing stored data."""
+    if value is None:
+        return "—"
+
+    if isinstance(value, str) and not value.strip():
+        return "—"
+
+    return str(value)
+
+
 def display_result_table(title, result_table):
     console.print()
     console.print(f"[bold cyan]{title}[/bold cyan]")
@@ -21,7 +32,12 @@ def display_result_table(title, result_table):
         table.add_column(column, overflow="fold", no_wrap=False)
 
     for row in result_table.rows:
-        table.add_row(*[row.get(column, "") for column in result_table.columns])
+        table.add_row(
+            *[
+                format_cell_value(row.get(column))
+                for column in result_table.columns
+            ]
+        )
 
     if result_table.rows:
         console.print(table)
