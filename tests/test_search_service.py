@@ -420,6 +420,20 @@ class TestSearchServiceMasking(unittest.TestCase):
         ollama.assert_not_called()
         session_local.assert_not_called()
 
+
+    def test_null_value_wording_is_treated_as_lms_search(self):
+        query = "mujhy wo record dekhao jinki koi value null h"
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            outcome = run_search(query)
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIn("NULL value", outcome.clarification_question)
+        ollama.assert_not_called()
+        session_local.assert_not_called()
+
     def test_clarified_null_search_checks_any_advocate_field(self):
         query = "mujhy saary null records dekhao"
         fake_db = MagicMock()
