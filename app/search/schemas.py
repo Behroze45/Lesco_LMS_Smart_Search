@@ -138,8 +138,10 @@ class IntentResponse(StrictBaseModel):
     @model_validator(mode="after")
     def validate_action_payload(self):
         if self.action == "search":
-            if self.search_plan is None or self.clarification_question is not None:
-                raise ValueError("Search action requires only a search_plan")
+            if self.search_plan is None:
+                raise ValueError("Search action requires a search_plan")
+            # A search response may also carry a contextual clarification
+            # candidate. Python decides whether clarification is required.
         elif self.action == "clarify":
             if self.search_plan is not None or not self.clarification_question:
                 raise ValueError("Clarify action requires a clarification question only")
