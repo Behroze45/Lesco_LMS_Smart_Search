@@ -135,6 +135,12 @@ def build_filter_expression(condition):
         condition.field,
     )
 
+    if operator == "is_null":
+        return column.is_(None)
+
+    if operator == "is_not_null":
+        return column.is_not(None)
+
     if operator == "is_empty":
         if field_type == "text":
             return or_(column.is_(None), column == "")
