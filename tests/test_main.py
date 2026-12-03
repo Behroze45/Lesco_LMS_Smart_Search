@@ -57,9 +57,14 @@ class TestProcessQueryErrorHandling(unittest.TestCase):
             self.assertEqual(process_query("show advocates"), "error")
 
     def test_unexpected_programming_errors_are_not_silently_swallowed(self):
-        with patch("app.main.run_search", side_effect=RuntimeError("unexpected bug")):
-            with self.assertRaisesRegex(RuntimeError, "unexpected bug"):
-                process_query("show advocates")
+        with (
+            patch(
+                "app.main.run_search",
+                side_effect=RuntimeError("unexpected bug"),
+            ),
+            self.assertRaisesRegex(RuntimeError, "unexpected bug"),
+        ):
+            process_query("show advocates")
 
 
 if __name__ == "__main__":
