@@ -6,9 +6,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import httpx
 import pandas as pd
 import streamlit as st
-import httpx
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -285,11 +285,6 @@ def main():
             except (httpx.HTTPError, ValidationError, SQLAlchemyError, ValueError, TypeError) as error:
                 st.session_state["search_error"] = str(error)
 
-            except Exception:
-                st.session_state["search_error"] = (
-                    "An unexpected error occurred while processing the search. "
-                    "Please check the application logs."
-                )
 
     if st.session_state.get("search_error"):
         st.error(st.session_state["search_error"])
