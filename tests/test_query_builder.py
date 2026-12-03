@@ -45,10 +45,17 @@ class TestQueryBuilder(unittest.TestCase):
             contact="03031234567",
         )
 
+        second_ahmed = Advocate(
+            name="Ahmed Ali",
+            enrollment_number="ADV-005",
+            contact=None,
+        )
+
         self.db.add_all([
             ahmed,
             sara,
             no_case_advocate,
+            second_ahmed,
         ])
         self.db.flush()
 
@@ -99,6 +106,13 @@ class TestQueryBuilder(unittest.TestCase):
                 billing_status="Paid",
                 outstanding_amount=0,
                 meter_reading=8430,
+            ),
+            Consumer(
+                reference_number="67890123456789",
+                consumer_name="Ahmed Ali",
+                billing_status="Unpaid",
+                outstanding_amount=12500,
+                meter_reading=11200,
             ),
         ])
 
@@ -183,11 +197,76 @@ class TestQueryBuilder(unittest.TestCase):
         results = execute_search_plan(self.db, plan)
         rows = results[0]["table"].rows
 
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 4)
         self.assertEqual(
             {row["Advocate Name"] for row in rows},
             {"Ahmed Ali", "Sara Khan", "Usman Khan"},
         )
+
+    def test_same_person_name_can_match_multiple_advocates(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Advocates named Ahmed Ali",
+                base_entity="advocate",
+                columns=[
+                    FieldReference(entity="advocate", field="name"),
+                    FieldReference(entity="advocate", field="enrollment_number"),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="name",
+                        operator="equals",
+                        value="Ahmed Ali",
+                    ),
+                ],
+            )
+        )
+        validate_search_plan(plan)
+        rows = execute_search_plan(self.db, plan)[0]["table"].rows
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(
+            {row["Enrollment Number"] for row in rows},
+            {"ADV-001", "ADV-005"},
+        )
+
+    def test_same_name_can_exist_in_advocate_and_consumer_entities(self):
+        advocate_plan = self.make_plan(
+            self.make_table(
+                title="Ahmed Ali Advocates",
+                base_entity="advocate",
+                columns=[FieldReference(entity="advocate", field="enrollment_number")],
+                filters=[
+                    FilterCondition(
+                        entity="advocate",
+                        field="name",
+                        operator="equals",
+                        value="Ahmed Ali",
+                    )
+                ],
+            )
+        )
+        consumer_plan = self.make_plan(
+            self.make_table(
+                title="Ahmed Ali Consumers",
+                base_entity="consumer",
+                columns=[FieldReference(entity="consumer", field="reference_number")],
+                filters=[
+                    FilterCondition(
+                        entity="consumer",
+                        field="consumer_name",
+                        operator="equals",
+                        value="Ahmed Ali",
+                    )
+                ],
+            )
+        )
+        validate_search_plan(advocate_plan)
+        validate_search_plan(consumer_plan)
+        advocate_rows = execute_search_plan(self.db, advocate_plan)[0]["table"].rows
+        consumer_rows = execute_search_plan(self.db, consumer_plan)[0]["table"].rows
+        self.assertEqual(len(advocate_rows), 2)
+        self.assertEqual(len(consumer_rows), 1)
 
     def test_pending_cases_filter(self):
         plan = self.make_plan(
