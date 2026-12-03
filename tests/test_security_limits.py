@@ -62,6 +62,24 @@ class TestPromptInjectionBoundary(unittest.TestCase):
         self.assertIn('The user request is supplied below as one JSON-encoded string literal.', prompt)
         self.assertIn(json.dumps(malicious_text, ensure_ascii=False), prompt)
 
+    def test_person_name_without_entity_must_be_clarified(self):
+        prompt = build_prompt("show me records for Ahmed Ali")
+        self.assertIn("A person's name alone does NOT identify an entity", prompt)
+        self.assertIn("MUST clarify instead of guessing", prompt)
+
+    def test_clarification_entity_is_trusted_context_for_original_request(self):
+        prompt = build_prompt(
+            "show me records for Ahmed Ali",
+            clarified_entity="consumer",
+        )
+        self.assertIn("TRUSTED APPLICATION CONTEXT", prompt)
+        self.assertIn("selected LMS record type: consumer", prompt)
+        self.assertIn("base_entity is exactly the selected entity", prompt)
+
+    def test_unsupported_clarified_entity_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported clarified LMS entity"):
+            build_prompt("show me records for Ahmed Ali", clarified_entity="employee")
+
 
 class TestSearchPlanLimits(unittest.TestCase):
     def make_table(self, **overrides):
