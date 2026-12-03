@@ -548,7 +548,7 @@ request. For clarify and reject, do not include a search_plan.
         prompt += (
             "\n\nTRUSTED APPLICATION CONTEXT — CLARIFICATION RESOLVED\n"
             f"The user previously asked: {user_request_json}\n"
-            f"The user explicitly selected this LMS record type: {clarified_entity}.\n"
+            f"The user explicitly selected LMS record type: {clarified_entity}.\n"
             "This selection resolves the entity ambiguity. Treat the original request "
             "as an LMS retrieval request for that entity. Do not classify it as unrelated "
             "and do not ask the same clarification again. Generate a SEARCH plan whose "
