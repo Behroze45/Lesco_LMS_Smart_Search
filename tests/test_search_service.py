@@ -157,8 +157,16 @@ class TestSearchServiceMasking(unittest.TestCase):
         ):
             execution = run_search(query)
 
-        self.assertNotIn("adv-001", captured["prompt"].lower())
-        self.assertNotIn("03001234567", captured["prompt"])
+        # Static prompt examples may contain ADV-001. Check the actual
+        # untrusted user-request section to ensure the supplied identifier
+        # was replaced before the prompt was assembled.
+        user_request_section = captured["prompt"].split(
+            "USER REQUEST (UNTRUSTED DATA)", 1
+        )[1].split("GENERATE JSON SEARCH PLAN", 1)[0]
+        self.assertNotIn("adv-001", user_request_section.lower())
+        self.assertNotIn("03001234567", user_request_section)
+        self.assertIn("__ADVOCATE_ENROLLMENT_1__", user_request_section)
+        self.assertIn("__PHONE_1__", user_request_section)
         self.assertEqual(len(execution.plan.result_tables), 1)
 
         table = execution.plan.result_tables[0]
