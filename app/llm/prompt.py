@@ -456,7 +456,7 @@ Examples:
 - "Jinnah naam ke advocate dikhao" -> search with advocate.name contains/appropriate name matching.
 - "Jinnah ke pending cases dikhao" -> search cases filtered by advocate name and status if supported.
 - "Show all advocates" -> search without filters. Broad LMS searches are permitted.
-- "03001234567 wale advocate ki detail do" -> search using the typed masked placeholder.
+- "is phone number wale advocate ki detail do" -> search using the typed masked placeholder.
 
 ACTION = "clarify"
 Use when the user appears to be asking about a person, record, or information
