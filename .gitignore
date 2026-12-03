@@ -174,3 +174,7 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
+
+# Local development databases (never commit live or test records)
+/data/*.db
+/data/*.db-*
