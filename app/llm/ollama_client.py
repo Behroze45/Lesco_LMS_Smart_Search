@@ -21,7 +21,8 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
         "format": "json",
         "options": {
             "temperature": 0,
-            "num_predict": 1200,
+            "num_ctx": 6144,
+            "num_predict": 700,
         },
         "keep_alive": "10m",
     }
@@ -55,6 +56,13 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
             f" | Prompt tokens: {result.get('prompt_eval_count', 0)}"
             f" | Generated tokens: {result.get('eval_count', 0)}"
             f" | Finish reason: {result.get('done_reason', 'unknown')}[/dim]"
+        )
+
+    if result.get("done_reason") == "length":
+        raise ValueError(
+            "Qwen response was truncated at the context/output limit. "
+            "No search was executed; please retry after reducing prompt size "
+            "or adjusting the local model context."
         )
 
     if not content:
