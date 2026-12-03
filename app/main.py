@@ -1,4 +1,5 @@
 from pydantic import ValidationError
+import re
 from rich.console import Console
 from rich.table import Table
 
@@ -142,8 +143,7 @@ def parse_entity_selection(answer):
     for entity, aliases in entity_aliases.items():
         for alias in aliases:
             # Match whole words, allowing comma/slash/and/or/space separators.
-            import re
-            if re.search(rf"(?<!\\w){re.escape(alias)}(?!\\w)", normalized):
+            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", normalized):
                 selected.add(entity)
                 break
     return selected or None
