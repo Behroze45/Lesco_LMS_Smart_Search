@@ -376,6 +376,7 @@ class TestSearchServiceMasking(unittest.TestCase):
                     "sort_by": [],
                     "limit": 100,
                 }],
+                "explanation": "Showing records matching Ahmed Ali.",
             },
             "clarification_question": (
                 "Aap Ahmed Ali ke hawale se kis record ki baat kar rahe hain? "
