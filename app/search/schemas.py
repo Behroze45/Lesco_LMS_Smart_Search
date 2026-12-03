@@ -126,3 +126,24 @@ class SearchResultTable(BaseModel):
                 )
 
         return self
+
+
+class IntentResponse(StrictBaseModel):
+    """Structured conversational outcome returned by the LMS intent planner."""
+
+    action: Literal["search", "clarify", "reject"]
+    search_plan: SearchPlan | None = None
+    clarification_question: StrictStr | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def validate_action_payload(self):
+        if self.action == "search":
+            if self.search_plan is None or self.clarification_question is not None:
+                raise ValueError("Search action requires only a search_plan")
+        elif self.action == "clarify":
+            if self.search_plan is not None or not self.clarification_question:
+                raise ValueError("Clarify action requires a clarification question only")
+        elif self.action == "reject":
+            if self.search_plan is not None or self.clarification_question is not None:
+                raise ValueError("Reject action cannot include a search plan or question")
+        return self
