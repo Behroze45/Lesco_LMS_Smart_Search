@@ -27,6 +27,25 @@ class SearchExecution:
     clarification_question: str | None = None
 
 
+def _fallback_clarification(user_query: str) -> str:
+    """Language-aware fallback if the model omits its clarification candidate."""
+    lowered = user_query.lower()
+    roman_urdu_markers = (
+        "k ", "ki ", "ka ", "ke ", "dikhao", "batao", "record", "records",
+        "wali", "wala", "kis", "hain", "hai", "kya",
+    )
+    if any(marker in lowered for marker in roman_urdu_markers):
+        return (
+            "Aap is shakhs ke hawale se kis LMS record ki baat kar rahe hain? "
+            "Kya yeh kisi advocate ka record hai, kisi consumer ka, ya kisi "
+            "case se related shakhs ka?"
+        )
+    return (
+        "Which LMS record are you referring to for this person: an advocate, "
+        "a consumer, or someone associated with a case?"
+    )
+
+
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
@@ -69,8 +88,8 @@ def run_search(
                 results=[],
                 elapsed_seconds=perf_counter() - started_at,
                 clarification_question=(
-                    "Which LMS record type are you looking for: "
-                    "an advocate, a consumer, or a case?"
+                    outcome.clarification_question
+                    or _fallback_clarification(cleaned_query)
                 ),
             )
 
