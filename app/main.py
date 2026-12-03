@@ -102,7 +102,6 @@ def main():
         "[dim]Natural Language Search for Legal Management System[/dim]"
     )
     pending_query = None
-    clarification_used = False
 
     while True:
         try:
@@ -120,7 +119,6 @@ def main():
             if pending_query is not None:
                 if user_query.lower() in {"cancel", "new search"}:
                     pending_query = None
-                    clarification_used = False
                     console.print("[dim]Previous clarification cancelled.[/dim]")
                     continue
 
@@ -138,13 +136,11 @@ def main():
                         "Please start a new search with 'new search'.[/yellow]"
                     )
                 pending_query = None
-                clarification_used = False
                 continue
 
             status = process_query(user_query)
             if status == "clarify":
                 pending_query = user_query
-                clarification_used = True
                 console.print(
                     "[dim]Reply to the question above, or type 'cancel' "
                     "to discard this request.[/dim]"
