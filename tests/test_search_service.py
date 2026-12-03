@@ -485,6 +485,33 @@ class TestSearchServiceMasking(unittest.TestCase):
         ollama.assert_not_called()
         execute.assert_called_once()
 
+
+    def test_clarified_null_search_supports_all_three_entities(self):
+        query = "mujhy saary null records dekhao"
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.execute_search_plan", return_value=[]) as execute,
+        ):
+            outcome = run_search(
+                query,
+                clarified_entity={"advocate", "consumer", "case"},
+            )
+
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(
+            {table.base_entity for table in outcome.plan.result_tables},
+            {"advocate", "consumer", "case"},
+        )
+        self.assertEqual(len(outcome.plan.result_tables), 3)
+        self.assertEqual(
+            sum(len(table.any_of) for table in outcome.plan.result_tables),
+            15,
+        )
+        ollama.assert_not_called()
+        execute.assert_called_once()
+
     def test_explicit_consumer_null_search_does_not_need_clarification(self):
         query = "show consumers with any NULL value"
         fake_db = MagicMock()
