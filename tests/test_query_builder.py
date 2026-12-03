@@ -134,10 +134,10 @@ class TestQueryBuilder(unittest.TestCase):
             explanation="Automated test",
         )
 
-    def test_case_number_prefix_search_is_rejected(self):
+    def test_case_number_prefix_search_is_allowed(self):
         plan = self.make_plan(
             self.make_table(
-                title="Cases",
+                title="All LESCO Cases",
                 base_entity="case",
                 columns=[
                     FieldReference(entity="case", field="case_number"),
@@ -153,8 +153,19 @@ class TestQueryBuilder(unittest.TestCase):
             )
         )
 
-        with self.assertRaisesRegex(ValueError, "not supported"):
-            validate_search_plan(plan)
+        validate_search_plan(plan)
+        results = execute_search_plan(self.db, plan)
+        rows = results[0]["table"].rows
+
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(
+            {row["Case Number"] for row in rows},
+            {
+                "LESCO-2025-001",
+                "LESCO-2025-002",
+                "LESCO-2025-003",
+            },
+        )
 
     def test_pending_cases_filter(self):
         plan = self.make_plan(
