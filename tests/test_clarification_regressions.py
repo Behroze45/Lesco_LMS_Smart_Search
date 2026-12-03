@@ -131,12 +131,12 @@ class TestClarifiedEntityEnforcement(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", return_value=response),
             patch("app.search.service.SessionLocal") as session_local,
+            self.assertRaisesRegex(ValueError, "did not follow your selected"),
         ):
-            with self.assertRaisesRegex(ValueError, "did not follow your selected"):
-                run_search(
-                    "show me records for Ahmed Ali",
-                    clarified_entity="advocate",
-                )
+            run_search(
+                "show me records for Ahmed Ali",
+                clarified_entity="advocate",
+            )
         session_local.assert_not_called()
 
     def test_model_cannot_add_an_unselected_entity_table(self):
