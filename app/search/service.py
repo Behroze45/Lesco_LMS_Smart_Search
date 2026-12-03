@@ -1,18 +1,25 @@
 from dataclasses import dataclass
 from time import perf_counter
+import re
 
 from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.entity_intent import mentioned_entity_types
 from app.search.query_builder import execute_search_plan
-from app.search.schemas import IntentResponse, SearchPlan
+from app.search.schemas import (
+    FieldReference,
+    FilterCondition,
+    IntentResponse,
+    ResultTablePlan,
+    SearchPlan,
+)
 from app.security.input_guard import (
     mask_sensitive_identifiers,
     validate_user_query,
 )
 from app.security.identifier_enforcer import enforce_identifier_routes
-from app.search.validator import validate_search_plan
+from app.search.validator import ALLOWED_FIELDS, validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
 
 
@@ -46,6 +53,75 @@ def _fallback_clarification(user_query: str) -> str:
     )
 
 
+def _is_missing_value_request(user_query: str) -> bool:
+    """Recognize LMS retrieval requests for records containing NULL values."""
+    normalized = user_query.casefold()
+    missing_term = re.search(r"\\b(null|missing|absent)\\b", normalized)
+    record_context = re.search(
+        r"\\b(records?|fields?|values?)\\b",
+        normalized,
+    )
+    return bool(missing_term and record_context)
+
+
+def _missing_value_clarification(user_query: str) -> str:
+    """Ask which LMS entity should be checked, matching the user's script."""
+    if re.search(r"[\\u0600-\\u06ff]", user_query):
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، یا کیسز؟"
+    lowered = user_query.casefold()
+    if any(
+        marker in lowered
+        for marker in ("mujhy", "mujhe", "dekhao", "dikhao", "k ", "ki ", "hain", "hai")
+    ):
+        return (
+            "Aap kis type ke LMS records dekhna chahte hain — advocates, "
+            "consumers, ya cases? Main un records ki list dikha dunga "
+            "jin ki kisi field mein NULL value hai."
+        )
+    return (
+        "Which LMS records should I check for NULL fields: advocates, "
+        "consumers, or cases?"
+    )
+
+
+def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
+    """Build a bounded OR search across every allowed field of each entity."""
+    result_tables = []
+
+    for entity in sorted(entities):
+        fields = sorted(ALLOWED_FIELDS[entity])
+        result_tables.append(
+            ResultTablePlan(
+                title=f"{entity.title()} with NULL values",
+                base_entity=entity,
+                columns=[
+                    FieldReference(entity=entity, field=field)
+                    for field in fields
+                ],
+                filters=[],
+                any_of=[
+                    FilterCondition(
+                        entity=entity,
+                        field=field,
+                        operator="is_null",
+                        value=None,
+                    )
+                    for field in fields
+                ],
+                sort_by=[],
+                limit=100,
+            )
+        )
+
+    return SearchPlan(
+        operation="search",
+        result_tables=result_tables,
+        explanation=(
+            "Showing LMS records where at least one field has a NULL value."
+        ),
+    )
+
+
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
@@ -56,9 +132,42 @@ def run_search(
     if not cleaned_query:
         raise ValueError("Please enter a search query.")
 
-    # Reject malformed or oversized input before an LLM call.
+    # Reject malformed or oversized input before any search processing.
     validate_user_query(cleaned_query)
     started_at = perf_counter()
+
+    # Missing-value retrieval is a deterministic LMS operation. It does not
+    # need Qwen to infer fields or construct a plan: Python builds an OR over
+    # the allowlisted fields, and SQLAlchemy emits IS NULL for each condition.
+    if _is_missing_value_request(cleaned_query):
+        entities = (
+            {clarified_entity}
+            if clarified_entity is not None
+            else mentioned_entity_types(cleaned_query)
+        )
+        if not entities:
+            return SearchExecution(
+                action="clarify",
+                plan=None,
+                results=[],
+                elapsed_seconds=perf_counter() - started_at,
+                clarification_question=_missing_value_clarification(cleaned_query),
+            )
+
+        plan = _build_missing_value_plan(entities)
+        validate_search_plan(plan)
+        db = SessionLocal()
+        try:
+            results = execute_search_plan(db, plan)
+        finally:
+            db.close()
+
+        return SearchExecution(
+            action="search",
+            plan=plan,
+            results=results,
+            elapsed_seconds=perf_counter() - started_at,
+        )
 
     # Sensitive identifiers are masked before any prompt reaches Ollama.
     masked_query = mask_sensitive_identifiers(cleaned_query)
