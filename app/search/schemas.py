@@ -147,7 +147,11 @@ class IntentResponse(StrictBaseModel):
         elif self.action == "clarify":
             if self.search_plan is not None or not self.clarification_question:
                 raise ValueError("Clarify action requires a clarification question only")
-        elif self.action == "reject":
-            if self.search_plan is not None or self.clarification_question is not None:
-                raise ValueError("Reject action cannot include a search plan or question")
+        elif self.action == "reject" and (
+            self.search_plan is not None
+            or self.clarification_question is not None
+        ):
+            raise ValueError(
+                "Reject action cannot include a search plan or question"
+            )
         return self
