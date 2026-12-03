@@ -1,6 +1,6 @@
+import re
 from dataclasses import dataclass
 from time import perf_counter
-import re
 
 from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
@@ -14,13 +14,13 @@ from app.search.schemas import (
     ResultTablePlan,
     SearchPlan,
 )
+from app.search.validator import ALLOWED_FIELDS, validate_search_plan
+from app.search.value_normalizer import normalize_search_plan
+from app.security.identifier_enforcer import enforce_identifier_routes
 from app.security.input_guard import (
     mask_sensitive_identifiers,
     validate_user_query,
 )
-from app.security.identifier_enforcer import enforce_identifier_routes
-from app.search.validator import ALLOWED_FIELDS, validate_search_plan
-from app.search.value_normalizer import normalize_search_plan
 
 
 @dataclass(slots=True)
