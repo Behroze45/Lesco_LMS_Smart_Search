@@ -10,8 +10,8 @@ from app.search.schemas import (
     SearchPlan,
     SortCondition,
 )
-from app.search.validator import validate_search_plan
 from app.llm.prompt import build_prompt
+from app.search.validator import validate_search_plan
 from app.security.input_guard import (
     MAX_QUERY_LENGTH,
     validate_user_query,
@@ -47,9 +47,11 @@ class TestInputLimits(unittest.TestCase):
             "show advocates /* injected */",
         ]
         for query in malicious_queries:
-            with self.subTest(query=query):
-                with self.assertRaisesRegex(ValueError, "injection pattern"):
-                    validate_user_query(query)
+            with (
+                self.subTest(query=query),
+                self.assertRaisesRegex(ValueError, "injection pattern"),
+            ):
+                validate_user_query(query)
 
     def test_normal_apostrophe_in_name_is_allowed(self):
         validate_user_query("Find advocate named O'Brien")
