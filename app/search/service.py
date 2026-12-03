@@ -4,6 +4,7 @@ from time import perf_counter
 from app.database.connection import SessionLocal
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
+from app.search.entity_intent import mentioned_entity_types
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import IntentResponse, SearchPlan
 from app.security.input_guard import (
@@ -47,6 +48,31 @@ def run_search(
 
     # The model can propose an outcome, but Python validates its exact shape.
     outcome = IntentResponse.model_validate_json(llm_response)
+
+    # A search plan must not be allowed to choose an entity merely because
+    # Qwen found a matching name in one table. Unless the user explicitly
+    # names an LMS record type (or supplies a typed advocate identifier),
+    # require clarification before any database query.
+    if outcome.action == "search" and clarified_entity is None:
+        explicit_entities = mentioned_entity_types(cleaned_query)
+        identifier_kinds = {
+            item.kind for item in masked_query.replacements.values()
+        }
+        has_typed_advocate_identifier = bool(
+            identifier_kinds.intersection({"PHONE", "ADVOCATE_ENROLLMENT"})
+        )
+
+        if not explicit_entities and not has_typed_advocate_identifier:
+            return SearchExecution(
+                action="clarify",
+                plan=None,
+                results=[],
+                elapsed_seconds=perf_counter() - started_at,
+                clarification_question=(
+                    "Which LMS record type are you looking for: "
+                    "an advocate, a consumer, or a case?"
+                ),
+            )
 
     if outcome.action == "clarify":
         return SearchExecution(
