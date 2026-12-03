@@ -61,6 +61,10 @@ def create_database():
             ("44556677889900", "Fatima Noor", "Overdue", 31800, 19300),
             ("55667788990011", "Zainab Ali", "Unpaid", 2200, 6540),
             ("66778899001122", "O'Brien Khan", "Paid", 0, 11900),
+            # Deliberate NULL values for consumer missing-data search tests.
+            ("77889900112233", "Ahmed Ali", None, None, None),
+            ("88990011223344", "Sara Khan", "Unpaid", 14500, None),
+            ("99001122334455", "Muhammad Usman", None, 0, 15420),
         ]
 
         for reference, name, status, amount, reading in consumer_specs:
