@@ -211,6 +211,9 @@ def render_results(execution):
                     result_table.rows,
                     columns=result_table.columns,
                 )
+                # Keep database values untouched; render NULL and blank text
+                # consistently in the web table and its CSV export.
+                frame = frame.fillna("—").replace(r"^\\s*$", "—", regex=True)
                 st.dataframe(
                     frame,
                     use_container_width=True,
