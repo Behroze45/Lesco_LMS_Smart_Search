@@ -131,7 +131,10 @@ def parse_entity_selection(answer):
         "saary",
         "all entities",
     }
-    if normalized in all_aliases:
+    if normalized in all_aliases or re.search(
+        r"\\b(all three|all 3|all of them|all entities|teeno|sabhi)\\b",
+        normalized,
+    ):
         return {"advocate", "consumer", "case"}
 
     entity_aliases = {
