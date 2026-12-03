@@ -46,7 +46,11 @@ def display_results(results):
 def process_query(user_query, clarified_entity=None):
     try:
         console.print("\n[cyan]Understanding your request...[/cyan]")
-        execution = run_search(\n            user_query,\n            show_llm_metrics=True,\n            clarified_entity=clarified_entity,\n        )
+        execution = run_search(
+            user_query,
+            show_llm_metrics=True,
+            clarified_entity=clarified_entity,
+        )
 
         if execution.action == "clarify":
             console.print()
