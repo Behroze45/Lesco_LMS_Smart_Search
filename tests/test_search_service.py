@@ -30,6 +30,53 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIn("advocate", outcome.clarification_question)
         session_local.assert_not_called()
 
+    def test_clarified_entity_is_passed_to_prompt_builder(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Ahmed Ali Advocates",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(entity="advocate", field="enrollment_number"),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="equals",
+                            value="Ahmed Ali",
+                        )
+                    ],
+                )
+            ],
+            explanation="Showing advocate records named Ahmed Ali.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.execute_search_plan", return_value=[]),
+        ):
+            outcome = run_search(
+                "show me records for Ahmed Ali",
+                clarified_entity="advocate",
+            )
+
+        prompt_builder.assert_called_once_with(
+            "show me records for Ahmed Ali",
+            clarified_entity="advocate",
+        )
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(outcome.plan.result_tables[0].base_entity, "advocate")
+
     def test_non_lms_request_is_rejected_without_database_access(self):
         response = json.dumps({
             "action": "reject",
