@@ -1,3 +1,4 @@
+from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
@@ -80,9 +81,28 @@ def process_query(user_query):
             f"{execution.elapsed_seconds:.2f} seconds[/dim]"
         )
 
-    except Exception as error:
+    except ValidationError:
+        console.print()
+        console.print(
+            "[bold yellow]I couldn't turn that request into a valid search.[/bold yellow]"
+        )
+        console.print(
+            "Please ask for specific LMS records, such as an advocate, "
+            "case number, or consumer reference number."
+        )
+
+    except ValueError as error:
+        # These are deliberate, user-facing input and security guard messages.
         console.print()
         console.print(f"[bold red]Search Error:[/bold red] {error}")
+
+    except Exception:
+        # Do not expose internal exception details to the end user.
+        console.print()
+        console.print(
+            "[bold red]An unexpected error occurred.[/bold red] "
+            "Please try again or contact the system administrator."
+        )
 
 
 def main():
