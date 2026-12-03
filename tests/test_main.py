@@ -1,6 +1,10 @@
 import unittest
+from unittest.mock import patch
 
-from app.main import parse_entity_selection
+import httpx
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.main import parse_entity_selection, process_query
 
 
 class TestEntitySelection(unittest.TestCase):
@@ -40,6 +44,22 @@ class TestEntitySelection(unittest.TestCase):
 
     def test_unrelated_reply_is_not_accepted(self):
         self.assertIsNone(parse_entity_selection("show me everything"))
+
+
+
+class TestProcessQueryErrorHandling(unittest.TestCase):
+    def test_ollama_http_errors_are_handled(self):
+        with patch("app.main.run_search", side_effect=httpx.HTTPError("Ollama unavailable")):
+            self.assertEqual(process_query("show advocates"), "error")
+
+    def test_database_errors_are_handled(self):
+        with patch("app.main.run_search", side_effect=SQLAlchemyError("database unavailable")):
+            self.assertEqual(process_query("show advocates"), "error")
+
+    def test_unexpected_programming_errors_are_not_silently_swallowed(self):
+        with patch("app.main.run_search", side_effect=RuntimeError("unexpected bug")):
+            with self.assertRaisesRegex(RuntimeError, "unexpected bug"):
+                process_query("show advocates")
 
 
 if __name__ == "__main__":
