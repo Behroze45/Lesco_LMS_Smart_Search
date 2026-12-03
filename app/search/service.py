@@ -222,6 +222,10 @@ def run_search(
                 clarification_question=_missing_value_clarification(cleaned_query),
             )
 
+        supported_entities = {"advocate", "consumer", "case"}
+        if not entities.issubset(supported_entities):
+            raise ValueError("Unsupported LMS entity selection.")
+
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan)
         db = SessionLocal()
@@ -302,6 +306,28 @@ def run_search(
     plan = outcome.search_plan
     if plan is None:
         raise ValueError("The search planner did not provide a search plan.")
+
+    # A clarification answer is an explicit user constraint. Do not let the
+    # model silently switch to another entity or add unrelated result tables.
+    if clarified_entity is not None:
+        selected_entities = (
+            {clarified_entity}
+            if isinstance(clarified_entity, str)
+            else set(clarified_entity)
+        )
+        if len(selected_entities) != 1:
+            raise ValueError("Select exactly one LMS entity for this search.")
+        selected_entity = next(iter(selected_entities))
+        if selected_entity not in {"advocate", "consumer", "case"}:
+            raise ValueError("Unsupported clarified LMS entity.")
+        if any(
+            table.base_entity != selected_entity
+            for table in plan.result_tables
+        ):
+            raise ValueError(
+                "The search plan did not follow your selected LMS record type. "
+                "Please try the clarification again."
+            )
 
     # Python owns identifier routing and all final plan validation.
     plan = enforce_identifier_routes(plan, masked_query.replacements)
