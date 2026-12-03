@@ -116,6 +116,39 @@ def process_query(user_query, clarified_entity=None):
     return "error"
 
 
+def parse_entity_selection(answer):
+    """Parse one, several, or all supported entity choices from a clarification."""
+    normalized = answer.casefold().strip()
+    all_aliases = {
+        "all",
+        "all three",
+        "all 3",
+        "teeno",
+        "teeno entities",
+        "sab",
+        "sabhi",
+        "saary",
+        "all entities",
+    }
+    if normalized in all_aliases:
+        return {"advocate", "consumer", "case"}
+
+    entity_aliases = {
+        "advocate": ("advocate", "advocates", "lawyer", "lawyers", "wakeel", "wakil", "vakeel"),
+        "consumer": ("consumer", "consumers", "customer", "customers"),
+        "case": ("case", "cases", "muqadma", "muqadmay", "muqadme"),
+    }
+    selected = set()
+    for entity, aliases in entity_aliases.items():
+        for alias in aliases:
+            # Match whole words, allowing comma/slash/and/or/space separators.
+            import re
+            if re.search(rf"(?<!\\w){re.escape(alias)}(?!\\w)", normalized):
+                selected.add(entity)
+                break
+    return selected or None
+
+
 def main():
     console.print("[bold cyan]LESCO Smart Search[/bold cyan]")
     console.print(
@@ -142,33 +175,17 @@ def main():
                     console.print("[dim]Previous clarification cancelled.[/dim]")
                     continue
 
-                entity_aliases = {
-                    "advocate": "advocate",
-                    "advocates": "advocate",
-                    "lawyer": "advocate",
-                    "lawyers": "advocate",
-                    "wakeel": "advocate",
-                    "wakil": "advocate",
-                    "consumer": "consumer",
-                    "consumers": "consumer",
-                    "customer": "consumer",
-                    "customers": "consumer",
-                    "case": "case",
-                    "cases": "case",
-                    "muqadma": "case",
-                    "muqadmay": "case",
-                }
-                clarified_entity = entity_aliases.get(user_query.lower().strip())
-                if clarified_entity is None:
+                clarified_entities = parse_entity_selection(user_query)
+                if clarified_entities is None:
                     console.print(
-                        "[yellow]Please reply with advocate, consumer, or case. "
-                        "Your original search is still pending.[/yellow]"
+                        "[yellow]Please specify advocates, consumers, cases, "
+                        "or all three. Your original search is still pending.[/yellow]"
                     )
                     continue
 
                 status = process_query(
                     pending_query,
-                    clarified_entity=clarified_entity,
+                    clarified_entity=clarified_entities,
                 )
                 if status != "clarify":
                     pending_query = None
