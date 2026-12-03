@@ -1,5 +1,8 @@
-from pydantic import ValidationError
 import re
+
+import httpx
+from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from rich.console import Console
 from rich.table import Table
 
@@ -108,12 +111,20 @@ def process_query(user_query, clarified_entity=None):
     except ValueError as error:
         console.print()
         console.print(f"[bold red]Search Error:[/bold red] {error}")
-    except Exception:
+    except httpx.HTTPError as error:
         console.print()
         console.print(
-            "[bold red]An unexpected error occurred.[/bold red] "
-            "Please try again or contact the system administrator."
+            "[bold red]Could not communicate with the local Ollama service.[/bold red] "
+            "Check that Ollama is running and try again."
         )
+        console.print(f"[dim]Technical details: {error}[/dim]")
+    except SQLAlchemyError as error:
+        console.print()
+        console.print(
+            "[bold red]The LMS search database could not complete the request.[/bold red] "
+            "Please contact the system administrator if the problem continues."
+        )
+        console.print(f"[dim]Technical details: {error}[/dim]")
     return "error"
 
 
