@@ -84,6 +84,8 @@ NUMERIC_OPERATORS = {
     "greater_or_equal",
     "less_or_equal",
     "in",
+    "is_null",
+    "is_not_null",
 }
 
 MAX_FILTERS_PER_PLAN = 50
@@ -101,6 +103,8 @@ DATE_OPERATORS = {
     "in",
     "is_empty",
     "is_not_empty",
+    "is_null",
+    "is_not_null",
 }
 
 
