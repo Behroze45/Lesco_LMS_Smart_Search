@@ -215,6 +215,8 @@ Supported operators:
 - in
 - is_empty
 - is_not_empty
+- is_null
+- is_not_null
 
 Rules:
 
@@ -224,10 +226,27 @@ Rules:
 - Partial text: contains.
 - Beginning of text: starts_with.
 - Numeric/date comparisons: appropriate comparison.
-- Empty value: is_empty or is_not_empty with null.
+- Database NULL: is_null or is_not_null with null.
+- Empty text: is_empty or is_not_empty with null. These are not the same as SQL NULL.
 
 Multiple filters within ONE table mean AND.
 Use in for alternatives on the same field.
+
+NULL / MISSING-VALUE REQUESTS:
+- A request to show LMS records with NULL or missing field values is a
+  valid LMS data-retrieval request. Never reject it as general knowledge.
+- If the entity is not specified, choose CLARIFY and ask whether the user
+  wants advocates, consumers, or cases. Match the user's language/script.
+- If the entity is specified and the user means ANY field may be NULL,
+  create one result table for that entity. Include its allowed fields as
+  columns and put an is_null condition for EVERY field in any_of (OR).
+  This returns records where at least one field is SQL NULL.
+- If the user names a particular field, apply is_null only to that field.
+- Use is_null for SQL NULL. Do not substitute is_empty: empty strings and
+  SQL NULL are distinct.
+- is_null and is_not_null must have value = null.
+- Do not create one AND filter per field for an "any field is NULL" request;
+  that would incorrectly require every field to be NULL.
 
 Examples:
 
