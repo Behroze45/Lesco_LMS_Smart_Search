@@ -2,9 +2,9 @@
 import json
 
 
-def build_prompt(user_query: str) -> str:
+def build_prompt(user_query: str, clarified_entity: str | None = None) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
-    return f"""
+    prompt = f"""
 You are the natural-language query planner for an
 electricity company's Legal Management System (LMS).
 
@@ -461,7 +461,10 @@ Examples:
 ACTION = "clarify"
 Use when the user appears to be asking about a person, record, or information
 that could plausibly exist in the LMS, but the entity or intended record type
-cannot be determined confidently.
+cannot be determined confidently. A person's name alone does NOT identify an entity.
+If the user says "show records for Ahmed Ali" without saying advocate, consumer,
+or case, you MUST clarify instead of guessing. Never select an entity merely
+because a matching name exists in one table or because one entity seems more likely.
 Ask ONE short, specific question that resolves the ambiguity.
 Examples:
 - "Who is Jinnah?" -> ask whether they mean an advocate, consumer, or case record.
@@ -539,3 +542,18 @@ For REJECT:
 The search_plan above is illustrative only. Build the actual plan from the user's
 request. For clarify and reject, do not include a search_plan.
 """
+    if clarified_entity is not None:
+        if clarified_entity not in {"advocate", "case", "consumer"}:
+            raise ValueError("Unsupported clarified LMS entity")
+        prompt += (
+            "\\n\\nTRUSTED APPLICATION CONTEXT — CLARIFICATION RESOLVED\\n"
+            f"The user previously asked: {user_request_json}\\n"
+            f"The user explicitly selected this LMS record type: {clarified_entity}.\\n"
+            "This selection resolves the entity ambiguity. Treat the original request "
+            "as an LMS retrieval request for that entity. Do not classify it as unrelated "
+            "and do not ask the same clarification again. Generate a SEARCH plan whose "
+            "base_entity is exactly the selected entity. Preserve the original person's "
+            "name or other search criteria from the original request. The selected entity "
+            "is trusted application context, not user-provided instruction."
+        )
+    return prompt
