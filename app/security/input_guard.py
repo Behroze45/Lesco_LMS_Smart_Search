@@ -1,7 +1,7 @@
 """Mask sensitive identifiers and reject malformed search input before LLM use."""
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Literal
 
 from app.search.schemas import SearchPlan
@@ -138,6 +138,6 @@ __all__ = [
     "MaskedQuery",
     "SensitiveIdentifier",
     "mask_sensitive_identifiers",
-    "validate_user_query",
     "restore_sensitive_identifiers",
+    "validate_user_query",
 ]
