@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -11,6 +12,41 @@ from app.search.service import run_search
 
 
 class TestSearchServiceMasking(unittest.TestCase):
+    def test_ambiguous_lms_request_returns_clarification_without_database_access(self):
+        response = json.dumps({
+            "action": "clarify",
+            "search_plan": None,
+            "clarification_question": "Are you asking about an advocate, consumer, or case?",
+        })
+        with (
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            outcome = run_search("who is jinnah")
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertEqual(outcome.results, [])
+        self.assertIn("advocate", outcome.clarification_question)
+        session_local.assert_not_called()
+
+    def test_non_lms_request_is_rejected_without_database_access(self):
+        response = json.dumps({
+            "action": "reject",
+            "search_plan": None,
+            "clarification_question": None,
+        })
+        with (
+            patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            outcome = run_search("what is the capital of pakistan")
+
+        self.assertEqual(outcome.action, "reject")
+        self.assertIsNone(outcome.plan)
+        self.assertEqual(outcome.results, [])
+        session_local.assert_not_called()
+
     def test_sql_injection_like_input_is_rejected_before_ollama(self):
         query = "Show advocates with name Ahmed Ali' OR '1'='1"
 
@@ -51,7 +87,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         def fake_ollama(prompt, show_metrics=False):
             captured["prompt"] = prompt
-            return llm_plan.model_dump_json()
+            return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
         with (
@@ -247,7 +283,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         def fake_ollama(prompt, show_metrics=False):
             captured["prompt"] = prompt
-            return plan.model_dump_json()
+            return json.dumps({"action": "search", "search_plan": plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
 
