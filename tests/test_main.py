@@ -15,10 +15,16 @@ class TestEntitySelection(unittest.TestCase):
 
 
     def test_natural_language_all_three_reply(self):
-        self.assertEqual(
-            parse_entity_selection("I want all three"),
-            {"advocate", "consumer", "case"},
-        )
+        expected = {"advocate", "consumer", "case"}
+        for answer in (
+            "I want all three",
+            "please show all three",
+            "I want all of them",
+            "show all 3",
+            "teeno dikhao",
+        ):
+            with self.subTest(answer=answer):
+                self.assertEqual(parse_entity_selection(answer), expected)
 
     def test_comma_separated_entities(self):
         self.assertEqual(
