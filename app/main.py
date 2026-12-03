@@ -3,7 +3,7 @@ import re
 from rich.console import Console
 from rich.table import Table
 
-from app.search.service import run_search
+from app.search.service import is_missing_value_request, run_search
 
 console = Console()
 
@@ -183,6 +183,16 @@ def main():
                     console.print(
                         "[yellow]Please specify advocates, consumers, cases, "
                         "or all three. Your original search is still pending.[/yellow]"
+                    )
+                    continue
+
+                if (
+                    len(clarified_entities) > 1
+                    and not is_missing_value_request(pending_query)
+                ):
+                    console.print(
+                        "[yellow]For this request, please select one record type: "
+                        "advocate, consumer, or case.[/yellow]"
                     )
                     continue
 
