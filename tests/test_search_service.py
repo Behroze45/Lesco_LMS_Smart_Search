@@ -404,5 +404,75 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIn("consumer", question)
 
 
+    def test_null_records_without_entity_ask_clarification(self):
+        query = "mujhy saary null records dekhao"
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+            patch("app.search.service.SessionLocal") as session_local,
+        ):
+            outcome = run_search(query)
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("advocates", outcome.clarification_question)
+        self.assertIn("consumers", outcome.clarification_question)
+        self.assertIn("cases", outcome.clarification_question)
+        ollama.assert_not_called()
+        session_local.assert_not_called()
+
+    def test_clarified_null_search_checks_any_advocate_field(self):
+        query = "mujhy saary null records dekhao"
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch(
+                "app.search.service.execute_search_plan",
+                return_value=[],
+            ) as execute,
+        ):
+            outcome = run_search(query, clarified_entity="advocate")
+
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(len(outcome.plan.result_tables), 1)
+        table = outcome.plan.result_tables[0]
+        self.assertEqual(table.base_entity, "advocate")
+        self.assertEqual(
+            {item.field for item in table.columns},
+            {"name", "enrollment_number", "contact"},
+        )
+        self.assertEqual(
+            {(item.field, item.operator, item.value) for item in table.any_of},
+            {
+                ("name", "is_null", None),
+                ("enrollment_number", "is_null", None),
+                ("contact", "is_null", None),
+            },
+        )
+        self.assertEqual(table.filters, [])
+        ollama.assert_not_called()
+        execute.assert_called_once()
+
+    def test_explicit_consumer_null_search_does_not_need_clarification(self):
+        query = "show consumers with any NULL value"
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.execute_search_plan", return_value=[]) as execute,
+        ):
+            outcome = run_search(query)
+
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(outcome.plan.result_tables[0].base_entity, "consumer")
+        self.assertEqual(len(outcome.plan.result_tables[0].any_of), 5)
+        self.assertTrue(
+            all(item.operator == "is_null" for item in outcome.plan.result_tables[0].any_of)
+        )
+        ollama.assert_not_called()
+        execute.assert_called_once()
+
+
+
 if __name__ == "__main__":
     unittest.main()
