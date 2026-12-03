@@ -3,6 +3,7 @@ import unittest
 
 from pydantic import ValidationError
 
+from app.llm.prompt import build_prompt
 from app.search.schemas import (
     FieldReference,
     FilterCondition,
@@ -10,7 +11,6 @@ from app.search.schemas import (
     SearchPlan,
     SortCondition,
 )
-from app.llm.prompt import build_prompt
 from app.search.validator import validate_search_plan
 from app.security.input_guard import (
     MAX_QUERY_LENGTH,

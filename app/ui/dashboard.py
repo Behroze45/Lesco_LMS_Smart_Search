@@ -14,7 +14,6 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.search.service import run_search
 
-
 st.set_page_config(
     page_title="LESCO Smart Search",
     page_icon="⚖️",
