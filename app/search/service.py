@@ -36,26 +36,26 @@ class SearchExecution:
 
 def _query_language(user_query: str) -> str:
     """Determine the response language from script and meaningful Urdu tokens."""
-    if re.search(r"[\\u0600-\\u06ff]", user_query):
+    if re.search(r"[\u0600-\u06ff]", user_query):
         return "urdu"
     roman_urdu_tokens = {
         "aap", "ap", "mujhe", "mujhy", "mujhay", "dikhao", "dekhao",
         "batao", "chahiye", "hain", "hai", "kya", "ka", "ki", "ke",
         "wala", "wali", "walay", "saary", "sab", "teeno", "kro", "karain",
     }
-    words = set(re.findall(r"\\b[\\w]+\\b", user_query.casefold()))
+    words = set(re.findall(r"\b[\w]+\b", user_query.casefold()))
     return "roman_urdu" if words.intersection(roman_urdu_tokens) else "english"
 
 
 def _clarification_subject(user_query: str) -> str:
     """Extract a short subject after common natural-language reference phrases."""
     match = re.search(
-        r"\\b(?:for|about|named)\\s+(.+?)\\s*[?.!]*$",
+        r"\b(?:for|about|named)\s+(.+?)\s*[?.!]*$",
         user_query.strip(),
         re.IGNORECASE,
     )
     if match:
-        subject = match.group(1).strip(" \\"'.,?!")
+        subject = match.group(1).strip(" \"'.,?!")
         if subject and len(subject) <= 100:
             return subject
     return "this person"
