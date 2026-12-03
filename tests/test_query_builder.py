@@ -134,16 +134,13 @@ class TestQueryBuilder(unittest.TestCase):
             explanation="Automated test",
         )
 
-    def test_all_cases(self):
+    def test_case_number_prefix_search_is_rejected(self):
         plan = self.make_plan(
             self.make_table(
                 title="Cases",
                 base_entity="case",
                 columns=[
-                    FieldReference(
-                        entity="case",
-                        field="case_number",
-                    ),
+                    FieldReference(entity="case", field="case_number"),
                 ],
                 filters=[
                     FilterCondition(
@@ -156,13 +153,8 @@ class TestQueryBuilder(unittest.TestCase):
             )
         )
 
-        validate_search_plan(plan)
-        results = execute_search_plan(self.db, plan)
-
-        self.assertEqual(
-            len(results[0]["table"].rows),
-            3,
-        )
+        with self.assertRaisesRegex(ValueError, "not supported"):
+            validate_search_plan(plan)
 
     def test_pending_cases_filter(self):
         plan = self.make_plan(
@@ -380,7 +372,7 @@ class TestQueryBuilder(unittest.TestCase):
     def test_independent_result_tables(self):
         plan = self.make_plan(
             self.make_table(
-                title="All Advocates",
+                title="Khan Advocates",
                 base_entity="advocate",
                 columns=[
                     FieldReference(
@@ -399,9 +391,9 @@ class TestQueryBuilder(unittest.TestCase):
                 filters=[
                     FilterCondition(
                         entity="advocate",
-                        field="enrollment_number",
-                        operator="starts_with",
-                        value="ADV-",
+                        field="name",
+                        operator="contains",
+                        value="Khan",
                     ),
                 ],
             ),
@@ -439,9 +431,9 @@ class TestQueryBuilder(unittest.TestCase):
         advocate_rows = results[0]["table"].rows
         civil_case_rows = results[1]["table"].rows
 
-        # All three advocates must be returned, including
-        # the advocate who has no cases.
-        self.assertEqual(len(advocate_rows), 3)
+        # The advocate search remains independent of the case search.
+        # Usman has no cases but must still be included by his name match.
+        self.assertEqual(len(advocate_rows), 2)
 
         advocate_names = {
             row["Advocate Name"]
@@ -450,7 +442,7 @@ class TestQueryBuilder(unittest.TestCase):
 
         self.assertEqual(
             advocate_names,
-            {"Ahmed Ali", "Sara Khan", "Usman Khan"},
+            {"Sara Khan", "Usman Khan"},
         )
 
         # The Civil filter applies only to the case table.
@@ -516,9 +508,9 @@ class TestQueryBuilder(unittest.TestCase):
                 filters=[
                     FilterCondition(
                         entity="advocate",
-                        field="enrollment_number",
-                        operator="starts_with",
-                        value="ADV-",
+                        field="name",
+                        operator="contains",
+                        value="a",
                     ),
                 ],
                 limit=2,
@@ -551,9 +543,9 @@ class TestQueryBuilder(unittest.TestCase):
                 filters=[
                     FilterCondition(
                         entity="case",
-                        field="case_number",
-                        operator="starts_with",
-                        value="LESCO-",
+                        field="status",
+                        operator="equals",
+                        value="Pending",
                     ),
                 ],
                 sort_by=[
