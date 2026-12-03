@@ -597,7 +597,7 @@ request. For clarify and reject, do not include a search_plan.
         if response_language not in language_labels:
             raise ValueError("Unsupported clarification response language")
         prompt += (
-            "\\n\\nTRUSTED APPLICATION CONTEXT — RESPONSE LANGUAGE\\n"
+            "\n\nTRUSTED APPLICATION CONTEXT — RESPONSE LANGUAGE\n"
             f"The original user request was classified as {language_labels[response_language]}. "
             f"If you return CLARIFY, the clarification_question MUST be written in "
             f"{language_labels[response_language]}. Do not switch languages. "
