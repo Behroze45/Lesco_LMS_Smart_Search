@@ -1,14 +1,13 @@
 """Contracts for Smart Search data-access implementations."""
 
-from contextlib import AbstractContextManager
 from typing import Protocol
 
-from sqlalchemy.orm import Session
+from app.search.schemas import SearchPlan
 
 
 class DataAccess(Protocol):
-    """Minimal unit-of-work contract used by the search application."""
+    """Search-level contract independent of the underlying data source."""
 
-    def session_scope(self) -> AbstractContextManager[Session]:
-        """Return a context manager that always closes its database session."""
+    def execute_search(self, plan: SearchPlan) -> list[dict]:
+        """Execute a validated plan and return normalized result tables."""
         ...
