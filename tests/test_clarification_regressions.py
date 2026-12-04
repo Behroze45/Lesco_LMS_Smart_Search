@@ -77,6 +77,7 @@ class TestClarifiedEntitySelection(unittest.TestCase):
             "clarification_question": None,
         })
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
