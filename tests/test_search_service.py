@@ -59,6 +59,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             "clarification_question": None,
         })
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
             patch("app.search.service.ask_ollama", return_value=response),
@@ -139,6 +140,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
@@ -198,6 +200,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
@@ -283,6 +286,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             return json.dumps({"action": "search", "search_plan": llm_plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
@@ -337,6 +341,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             return json.dumps({"action": "search", "search_plan": plan.model_dump(), "clarification_question": None})
 
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
 
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
@@ -450,6 +455,7 @@ class TestSearchServiceMasking(unittest.TestCase):
     def test_clarified_null_search_checks_any_advocate_field(self):
         query = "mujhy saary null records dekhao"
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
@@ -480,6 +486,7 @@ class TestSearchServiceMasking(unittest.TestCase):
     def test_clarified_null_search_supports_all_three_entities(self):
         query = "mujhy saary null records dekhao"
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
@@ -505,6 +512,7 @@ class TestSearchServiceMasking(unittest.TestCase):
     def test_explicit_consumer_null_search_does_not_need_clarification(self):
         query = "show consumers with any NULL value"
         fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
