@@ -7,7 +7,6 @@ from app.data_access.sqlalchemy_adapter import get_data_access
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.entity_intent import mentioned_entity_types
-from app.search.query_builder import execute_search_plan
 from app.search.schemas import (
     FieldReference,
     FilterCondition,
@@ -229,8 +228,7 @@ def run_search(
 
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan)
-        with get_data_access().session_scope() as db:
-            results = execute_search_plan(db, plan)
+        results = get_data_access().execute_search(plan)
 
         return SearchExecution(
             action="search",
@@ -332,8 +330,7 @@ def run_search(
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
-    with get_data_access().session_scope() as db:
-        results = execute_search_plan(db, plan)
+    results = get_data_access().execute_search(plan)
 
     return SearchExecution(
         action="search",
