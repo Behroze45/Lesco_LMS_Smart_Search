@@ -6,6 +6,8 @@ from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
 from app.search.service import (
     _clarification_in_query_language,
     _query_language,
+)
+from app.search.service import (
     run_search as _run_search,
 )
 
