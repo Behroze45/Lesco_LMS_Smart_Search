@@ -20,7 +20,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("who is jinnah")
 
@@ -62,7 +62,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             outcome = run_search(
@@ -86,7 +86,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("what is the capital of pakistan")
 
@@ -142,7 +142,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
@@ -202,7 +202,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
@@ -288,7 +288,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch(
                 "app.search.service.execute_search_plan",
                 return_value=[],
@@ -347,7 +347,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
@@ -388,7 +388,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("ahmed ali k records dekhao")
 
@@ -417,7 +417,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response) as ollama,
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -429,7 +429,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         query = "mujhy saary null records dekhao"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -446,7 +446,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         query = "mujhy wo record dekhao jinki koi value null h"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -460,7 +460,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch(
                 "app.search.service.execute_search_plan",
                 return_value=[],
@@ -494,7 +494,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search(
@@ -520,7 +520,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search(query)
