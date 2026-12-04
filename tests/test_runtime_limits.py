@@ -72,3 +72,20 @@ def test_validator_enforces_configured_row_and_table_limits():
 
         with pytest.raises(ValueError, match="between 1 and 2"):
             validate_search_plan(make_plan(table_count=3))
+
+
+def test_planner_prompt_uses_configured_limits():
+    from app.llm.prompt import build_prompt
+
+    configured = SimpleNamespace(
+        query_default_limit=30,
+        query_max_limit=60,
+        query_max_tables=3,
+    )
+    with patch("app.llm.prompt.settings", configured):
+        prompt = build_prompt("show advocates")
+
+    assert "Default limit: 30." in prompt
+    assert "Maximum limit: 60." in prompt
+    assert "Maximum 3 result tables." in prompt
+    assert '"limit": 30' in prompt
