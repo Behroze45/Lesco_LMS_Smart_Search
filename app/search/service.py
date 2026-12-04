@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from time import perf_counter
 
 from app.core.config import settings
-from app.data_access.provider import get_data_access
+from app.data_access.interfaces import DataAccess
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.entity_intent import mentioned_entity_types
@@ -190,6 +190,8 @@ def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
     clarified_entity: str | set[str] | None = None,
+    *,
+    data_access: DataAccess,
 ) -> SearchExecution:
     """Classify, clarify or execute a natural-language LMS search."""
     cleaned_query = user_query.strip()
@@ -228,7 +230,7 @@ def run_search(
 
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan)
-        results = get_data_access().execute_search(plan)
+        results = data_access.execute_search(plan)
 
         return SearchExecution(
             action="search",
@@ -330,7 +332,7 @@ def run_search(
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
-    results = get_data_access().execute_search(plan)
+    results = data_access.execute_search(plan)
 
     return SearchExecution(
         action="search",
