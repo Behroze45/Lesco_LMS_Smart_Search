@@ -108,7 +108,7 @@ A. Show all advocates:
 - One advocate result table.
 - base_entity = advocate.
 - No filters.
-- Include all advocate fields if complete information is requested.
+- Include all approved user-facing advocate fields if complete information is requested.
 
 B. Show Civil cases:
 - One case result table.
