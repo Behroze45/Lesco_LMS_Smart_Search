@@ -12,10 +12,13 @@ existing CLI and Streamlit search flow.
   known relationships are centralized there.
 - Search validation and query field resolution now consume the registry
   instead of maintaining separate field allowlists.
-- Search execution uses a replaceable data-access adapter with a managed
-  session scope; the service no longer creates database sessions directly.
+- The search service depends on a search-level data-access contract
+  (`execute_search(plan)`), not on SQLAlchemy sessions or query-builder
+  functions. The SQLAlchemy adapter owns session lifecycle and ORM execution.
 - Query default limits, maximum rows, and maximum result tables are read from
   environment settings and enforced during validation and SQL execution.
+- A future LMS REST API or Oracle adapter can implement the same search-level
+  contract without changing conversational intent or validation logic.
 - Existing SQLite behavior remains the default.
 
 ## Important boundary
