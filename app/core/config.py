@@ -36,6 +36,10 @@ class Settings:
         max_limit = _positive_int("QUERY_MAX_LIMIT", 500)
         max_tables = _positive_int("QUERY_MAX_TABLES", 5)
 
+        if max_limit > 500:
+            raise ValueError("QUERY_MAX_LIMIT cannot exceed the hard ceiling of 500.")
+        if max_tables > 5:
+            raise ValueError("QUERY_MAX_TABLES cannot exceed the hard ceiling of 5.")
         if default_limit > max_limit:
             raise ValueError("QUERY_DEFAULT_LIMIT cannot exceed QUERY_MAX_LIMIT.")
 
