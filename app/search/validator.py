@@ -10,6 +10,12 @@ ALLOWED_FIELDS = {
     entity: set(definition.fields)
     for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
+DISPLAYABLE_FIELDS = {
+    entity: {
+        name for name, field in definition.fields.items() if field.displayable
+    }
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
+}
 FILTERABLE_FIELDS = {
     entity: {
         name for name, field in definition.fields.items() if field.filterable
@@ -61,7 +67,7 @@ def entities_are_related(entity_a: str, entity_b: str) -> bool:
 
 def validate_field(entity: str, field: str, purpose: str) -> None:
     definition = SCHEMA_REGISTRY.get_field(entity, field)
-    if purpose == "display":
+    if purpose == "display" and definition.displayable:
         return
     if purpose == "filter" and definition.filterable:
         return
