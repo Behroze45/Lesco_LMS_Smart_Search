@@ -1,4 +1,4 @@
-from app.schema_registry.registry import SCHEMA_REGISTRY
+from app.schema_registry.registry import FieldDefinition, SCHEMA_REGISTRY
 from app.search.validator import (
     ALLOWED_FIELDS,
     DISPLAYABLE_FIELDS,
@@ -95,3 +95,15 @@ def test_display_permissions_are_independent_from_filter_and_sort_permissions():
         pass
     else:
         raise AssertionError("Non-sortable contact field was accepted")
+
+
+def test_field_permissions_default_to_deny():
+    field = FieldDefinition(
+        name="internal_value",
+        label="Internal Value",
+        data_type="text",
+    )
+
+    assert not field.displayable
+    assert not field.filterable
+    assert not field.sortable
