@@ -26,9 +26,11 @@ def test_session_scope_closes_session_after_exception():
     session = FakeSession()
     adapter = SQLAlchemyDataAccess(session_factory=lambda: session)
 
-    with pytest.raises(RuntimeError, match="query failed"):
-        with adapter.session_scope() as yielded_session:
-            assert yielded_session is session
-            raise RuntimeError("query failed")
+    with (
+        pytest.raises(RuntimeError, match="query failed"),
+        adapter.session_scope() as yielded_session,
+    ):
+        assert yielded_session is session
+        raise RuntimeError("query failed")
 
     assert session.closed
