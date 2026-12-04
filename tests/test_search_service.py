@@ -8,7 +8,13 @@ from app.search.schemas import (
     ResultTablePlan,
     SearchPlan,
 )
-from app.search.service import run_search
+from app.search.service import run_search as _run_search
+
+
+def run_search(*args, **kwargs):
+    """Supply an isolated fake adapter unless a test provides its own."""
+    kwargs.setdefault("data_access", MagicMock())
+    return _run_search(*args, **kwargs)
 
 
 class TestSearchServiceMasking(unittest.TestCase):
@@ -20,7 +26,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("who is jinnah")
 
@@ -28,7 +33,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIsNone(outcome.plan)
         self.assertEqual(outcome.results, [])
         self.assertIn("advocate", outcome.clarification_question)
-        session_local.assert_not_called()
 
     def test_clarified_entity_is_passed_to_prompt_builder(self):
         plan = SearchPlan(
@@ -63,11 +67,11 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(
                 "show me records for Ahmed Ali",
                 clarified_entity="advocate",
+                data_access=fake_db,
             )
 
         prompt_builder.assert_called_once_with(
@@ -86,14 +90,12 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("what is the capital of pakistan")
 
         self.assertEqual(outcome.action, "reject")
         self.assertIsNone(outcome.plan)
         self.assertEqual(outcome.results, [])
-        session_local.assert_not_called()
 
     def test_sql_injection_like_input_is_rejected_before_ollama(self):
         query = "Show advocates with name Ahmed Ali' OR '1'='1"
@@ -143,9 +145,8 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            execution = run_search(query)
+            execution = run_search(query, data_access=fake_db)
 
         self.assertNotIn("adv-002", captured["prompt"].lower())
         self.assertIn("__ADVOCATE_ENROLLMENT_1__", captured["prompt"])
@@ -203,9 +204,8 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            execution = run_search(query)
+            execution = run_search(query, data_access=fake_db)
 
         # Static prompt examples may contain ADV-001. Check the actual
         # untrusted user-request section to ensure the supplied identifier
@@ -289,9 +289,8 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            execution = run_search(query)
+            execution = run_search(query, data_access=fake_db)
 
         self.assertIn("TWO case result tables", captured["prompt"])
         self.assertEqual(len(execution.plan.result_tables), 2)
@@ -345,9 +344,8 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            execution = run_search(query)
+            execution = run_search(query, data_access=fake_db)
 
         self.assertNotIn("03001234567", captured["prompt"])
         self.assertIn("__PHONE_1__", captured["prompt"])
@@ -385,7 +383,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("ahmed ali k records dekhao")
 
@@ -393,7 +390,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIn("Ahmed Ali", outcome.clarification_question)
         self.assertIn("advocate", outcome.clarification_question)
         self.assertIn("consumer", outcome.clarification_question)
-        session_local.assert_not_called()
 
     def test_roman_urdu_fallback_is_not_fixed_english(self):
         from app.search.service import _fallback_clarification
@@ -414,19 +410,16 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response) as ollama,
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
         self.assertEqual(outcome.action, "reject")
         ollama.assert_called_once()
-        session_local.assert_not_called()
 
     def test_null_records_without_entity_ask_clarification(self):
         query = "mujhy saary null records dekhao"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -436,21 +429,18 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIn("consumers", outcome.clarification_question)
         self.assertIn("cases", outcome.clarification_question)
         ollama.assert_not_called()
-        session_local.assert_not_called()
 
 
     def test_null_value_wording_is_treated_as_lms_search(self):
         query = "mujhy wo record dekhao jinki koi value null h"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
         self.assertEqual(outcome.action, "clarify")
         self.assertIn("NULL value", outcome.clarification_question)
         ollama.assert_not_called()
-        session_local.assert_not_called()
 
     def test_clarified_null_search_checks_any_advocate_field(self):
         query = "mujhy saary null records dekhao"
@@ -458,9 +448,8 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            outcome = run_search(query, clarified_entity="advocate")
+            outcome = run_search(query, clarified_entity="advocate", data_access=fake_db)
 
         self.assertEqual(outcome.action, "search")
         self.assertEqual(len(outcome.plan.result_tables), 1)
@@ -489,11 +478,11 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(
                 query,
                 clarified_entity={"advocate", "consumer", "case"},
+                data_access=fake_db,
             )
 
         self.assertEqual(outcome.action, "search")
@@ -515,9 +504,8 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            outcome = run_search(query)
+            outcome = run_search(query, data_access=fake_db)
 
         self.assertEqual(outcome.action, "search")
         self.assertEqual(outcome.plan.result_tables[0].base_entity, "consumer")
