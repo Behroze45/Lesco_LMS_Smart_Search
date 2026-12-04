@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from app.core.config import settings
 from app.schema_registry.registry import SCHEMA_REGISTRY
 from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
@@ -163,8 +164,10 @@ def validate_filter_condition(condition: FilterCondition) -> None:
 
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
-    if not 1 <= table.limit <= 500:
-        raise ValueError("Result limit must be between 1 and 500")
+    if not 1 <= table.limit <= settings.query_max_limit:
+        raise ValueError(
+            f"Result limit must be between 1 and {settings.query_max_limit}"
+        )
 
     for column in table.columns:
         validate_field(column.entity, column.field, "display")
@@ -197,8 +200,11 @@ def validate_result_table(table: ResultTablePlan) -> None:
 def validate_search_plan(plan: SearchPlan) -> None:
     if plan.operation != "search":
         raise ValueError("Unsupported search operation")
-    if not 1 <= len(plan.result_tables) <= 5:
-        raise ValueError("A search must contain between 1 and 5 result tables")
+    if not 1 <= len(plan.result_tables) <= settings.query_max_tables:
+        raise ValueError(
+            "A search must contain between 1 and "
+            f"{settings.query_max_tables} result tables"
+        )
 
     total_filters = sum(
         len(table.filters) + len(table.any_of)
