@@ -2,7 +2,8 @@ import re
 from dataclasses import dataclass
 from time import perf_counter
 
-from app.database.connection import SessionLocal
+from app.core.config import settings
+from app.data_access.sqlalchemy_adapter import get_data_access
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.entity_intent import mentioned_entity_types
@@ -173,7 +174,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
                     for field in fields
                 ],
                 sort_by=[],
-                limit=100,
+                limit=settings.query_default_limit,
             )
         )
 
@@ -228,11 +229,8 @@ def run_search(
 
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan)
-        db = SessionLocal()
-        try:
+        with get_data_access().session_scope() as db:
             results = execute_search_plan(db, plan)
-        finally:
-            db.close()
 
         return SearchExecution(
             action="search",
@@ -334,11 +332,8 @@ def run_search(
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
-    db = SessionLocal()
-    try:
+    with get_data_access().session_scope() as db:
         results = execute_search_plan(db, plan)
-    finally:
-        db.close()
 
     return SearchExecution(
         action="search",
