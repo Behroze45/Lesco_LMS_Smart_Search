@@ -12,11 +12,10 @@ import streamlit as st
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.data_access.provider import configure_data_access
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.service import is_missing_value_request, run_search
 
-configure_data_access(SQLAlchemyDataAccess())
+data_access = SQLAlchemyDataAccess()
 
 st.set_page_config(
     page_title="LESCO Smart Search",
@@ -291,6 +290,7 @@ def render_clarification(execution, pending_query):
                     next_execution = run_search(
                         pending_query,
                         clarified_entity=clarified_entity,
+                        data_access=data_access,
                     )
                 st.session_state["search_execution"] = next_execution
                 if next_execution.action != "clarify":
@@ -356,7 +356,7 @@ def main():
                 with st.spinner(
                     "Understanding your request and searching LMS records..."
                 ):
-                    execution = run_search(user_query)
+                    execution = run_search(user_query, data_access=data_access)
                     st.session_state["search_execution"] = execution
                     st.session_state["last_search_query"] = user_query.strip()
                     if execution.action == "clarify":
