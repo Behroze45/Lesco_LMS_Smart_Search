@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from time import perf_counter
 
 from app.core.config import settings
-from app.data_access.sqlalchemy_adapter import get_data_access
+from app.data_access.provider import get_data_access
 from app.llm.ollama_client import ask_ollama
 from app.llm.prompt import build_prompt
 from app.search.entity_intent import mentioned_entity_types
