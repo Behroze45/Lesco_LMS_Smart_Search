@@ -63,7 +63,6 @@ class TestSearchServiceMasking(unittest.TestCase):
             patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
             patch("app.search.service.ask_ollama", return_value=response),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             outcome = run_search(
                 "show me records for Ahmed Ali",
@@ -143,7 +142,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
 
@@ -203,7 +201,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
 
@@ -289,10 +286,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch(
-                "app.search.service.execute_search_plan",
-                return_value=[],
-            ) as execute,
         ):
             execution = run_search(query)
 
@@ -307,8 +300,8 @@ class TestSearchServiceMasking(unittest.TestCase):
             [(item.field, item.value) for item in second.filters],
             [("status", "Decided")],
         )
-        execute.assert_called_once()
-        passed_plan = execute.call_args.args[1]
+        fake_db.execute_search.assert_called_once()
+        passed_plan = fake_db.execute_search.call_args.args[0]
         self.assertEqual(len(passed_plan.result_tables), 2)
 
     def test_original_phone_is_not_sent_to_ollama(self):
@@ -348,7 +341,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]),
         ):
             execution = run_search(query)
 
@@ -461,10 +453,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch(
-                "app.search.service.execute_search_plan",
-                return_value=[],
-            ) as execute,
         ):
             outcome = run_search(query, clarified_entity="advocate")
 
@@ -486,7 +474,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         )
         self.assertEqual(table.filters, [])
         ollama.assert_not_called()
-        execute.assert_called_once()
+        fake_db.execute_search.assert_called_once()
 
 
     def test_clarified_null_search_supports_all_three_entities(self):
@@ -495,7 +483,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search(
                 query,
@@ -513,7 +500,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             15,
         )
         ollama.assert_not_called()
-        execute.assert_called_once()
+        fake_db.execute_search.assert_called_once()
 
     def test_explicit_consumer_null_search_does_not_need_clarification(self):
         query = "show consumers with any NULL value"
@@ -521,7 +508,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama") as ollama,
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search(query)
 
@@ -532,7 +518,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             all(item.operator == "is_null" for item in outcome.plan.result_tables[0].any_of)
         )
         ollama.assert_not_called()
-        execute.assert_called_once()
+        fake_db.execute_search.assert_called_once()
 
 
 
