@@ -85,10 +85,6 @@ class TestClarifiedEntitySelection(unittest.TestCase):
                 "app.search.service.get_data_access",
                 return_value=fake_db,
             ),
-            patch(
-                "app.search.service.execute_search_plan",
-                return_value=[],
-            ) as execute,
         ):
             execution = run_search(
                 "show me records for Ahmed Ali",
@@ -97,7 +93,7 @@ class TestClarifiedEntitySelection(unittest.TestCase):
 
         self.assertEqual(execution.action, "search")
         self.assertEqual(execution.plan.result_tables[0].base_entity, "advocate")
-        execute.assert_called_once()
+        fake_db.execute_search.assert_called_once()
 
 
 class TestClarifiedEntityEnforcement(unittest.TestCase):
