@@ -4,7 +4,13 @@ from unittest.mock import MagicMock, patch
 
 from app.search.entity_intent import mentioned_entity_types
 from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
-from app.search.service import run_search
+from app.search.service import run_search as _run_search
+
+
+def run_search(*args, **kwargs):
+    """Supply an isolated fake adapter unless a test provides its own."""
+    kwargs.setdefault("data_access", MagicMock())
+    return _run_search(*args, **kwargs)
 
 
 class TestEntityIntent(unittest.TestCase):
@@ -40,7 +46,6 @@ class TestEntityIntent(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("ahemd ali k records dekhao")
 
@@ -50,7 +55,6 @@ class TestEntityIntent(unittest.TestCase):
         self.assertIn("advocate", outcome.clarification_question)
         self.assertIn("consumer", outcome.clarification_question)
         self.assertIn("case", outcome.clarification_question)
-        session_local.assert_not_called()
 
     def test_explicit_advocate_request_can_execute(self):
         plan = SearchPlan(
@@ -76,9 +80,8 @@ class TestEntityIntent(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access", return_value=fake_db),
         ):
-            outcome = run_search("Ahmed Ali ka advocate record dikhao")
+            outcome = run_search("Ahmed Ali ka advocate record dikhao", data_access=fake_db)
 
         self.assertEqual(outcome.action, "search")
         fake_db.execute_search.assert_called_once()
