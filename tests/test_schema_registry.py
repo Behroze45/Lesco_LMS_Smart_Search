@@ -1,4 +1,4 @@
-from app.schema_registry.registry import FieldDefinition, SCHEMA_REGISTRY
+from app.schema_registry.registry import SCHEMA_REGISTRY, FieldDefinition
 from app.search.validator import (
     ALLOWED_FIELDS,
     DISPLAYABLE_FIELDS,
