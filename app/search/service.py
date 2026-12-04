@@ -14,7 +14,7 @@ from app.search.schemas import (
     ResultTablePlan,
     SearchPlan,
 )
-from app.search.validator import ALLOWED_FIELDS, validate_search_plan
+from app.search.validator import FILTERABLE_FIELDS, validate_search_plan
 from app.search.value_normalizer import normalize_search_plan
 from app.security.identifier_enforcer import enforce_identifier_routes
 from app.security.input_guard import (
@@ -153,7 +153,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     result_tables = []
 
     for entity in sorted(entities):
-        fields = sorted(ALLOWED_FIELDS[entity])
+        fields = sorted(FILTERABLE_FIELDS[entity])
         result_tables.append(
             ResultTablePlan(
                 title=f"{entity.title()} with NULL values",

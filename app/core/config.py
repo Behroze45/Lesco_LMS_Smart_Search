@@ -1,8 +1,7 @@
 """Typed application configuration loaded from environment variables."""
 
-from dataclasses import dataclass
 import os
-from pathlib import Path
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 

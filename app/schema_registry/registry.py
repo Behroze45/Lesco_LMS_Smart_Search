@@ -4,9 +4,9 @@ The current definitions describe the local development models only. Production
 LMS metadata must be reviewed against the approved Oracle schema before use.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Mapping
 
 from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, String, Text
 
@@ -148,8 +148,8 @@ SCHEMA_REGISTRY = SchemaRegistry(
 
 
 __all__ = [
+    "SCHEMA_REGISTRY",
     "EntityDefinition",
     "FieldDefinition",
-    "SCHEMA_REGISTRY",
     "SchemaRegistry",
 ]

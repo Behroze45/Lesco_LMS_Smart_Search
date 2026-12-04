@@ -1,7 +1,7 @@
 """SQLAlchemy-backed data-access adapter for the current development store."""
 
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Callable, Iterator
 
 from sqlalchemy.orm import Session
 
