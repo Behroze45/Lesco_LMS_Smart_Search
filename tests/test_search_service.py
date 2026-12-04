@@ -20,7 +20,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search("who is jinnah")
 
@@ -63,7 +63,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         with (
             patch("app.search.service.build_prompt", return_value="test prompt") as prompt_builder,
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(
                 "show me records for Ahmed Ali",
@@ -86,7 +86,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search("what is the capital of pakistan")
 
@@ -143,7 +143,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             execution = run_search(query)
 
@@ -203,7 +203,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             execution = run_search(query)
 
@@ -289,7 +289,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             execution = run_search(query)
 
@@ -345,7 +345,7 @@ class TestSearchServiceMasking(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", side_effect=fake_ollama),
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             execution = run_search(query)
 
@@ -385,7 +385,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search("ahmed ali k records dekhao")
 
@@ -414,7 +414,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response) as ollama,
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -426,7 +426,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         query = "mujhy saary null records dekhao"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -443,7 +443,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         query = "mujhy wo record dekhao jinki koi value null h"
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access") as session_local,
+            patch("app.data_access.provider.get_data_access") as session_local,
         ):
             outcome = run_search(query)
 
@@ -458,7 +458,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(query, clarified_entity="advocate")
 
@@ -489,7 +489,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(
                 query,
@@ -515,7 +515,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.ask_ollama") as ollama,
-            patch("app.search.service.get_data_access", return_value=fake_db),
+            patch("app.data_access.provider.get_data_access", return_value=fake_db),
         ):
             outcome = run_search(query)
 
