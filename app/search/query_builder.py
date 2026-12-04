@@ -3,17 +3,30 @@ from datetime import date
 from sqlalchemy import or_
 
 from app.core.config import settings
+from app.database.models import Advocate, Case, Consumer
 from app.schema_registry.registry import SCHEMA_REGISTRY
 from app.search.schemas import SearchPlan, SearchResultTable
 
+# This mapping belongs to the SQLAlchemy adapter, not the shared schema metadata.
+ENTITY_MODELS = {
+    "case": Case,
+    "advocate": Advocate,
+    "consumer": Consumer,
+}
+
 
 def get_model(entity: str):
-    return SCHEMA_REGISTRY.get_entity(entity).model
+    SCHEMA_REGISTRY.get_entity(entity)
+    try:
+        return ENTITY_MODELS[entity]
+    except KeyError:
+        raise ValueError(f"No SQLAlchemy model configured for entity: {entity}") from None
 
 
 def get_column(entity: str, field: str):
     definition = SCHEMA_REGISTRY.get_field(entity, field)
-    return getattr(SCHEMA_REGISTRY.get_entity(entity).model, definition.name)
+    model = get_model(entity)
+    return getattr(model, definition.name)
 
 
 def entity_field_type(entity: str, field: str) -> str:
