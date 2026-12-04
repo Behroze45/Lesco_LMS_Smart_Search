@@ -2,6 +2,7 @@ from datetime import date
 
 from sqlalchemy import or_
 
+from app.core.config import settings
 from app.schema_registry.registry import SCHEMA_REGISTRY
 from app.search.schemas import SearchPlan, SearchResultTable
 
@@ -146,7 +147,9 @@ def search_table_records(db, table_plan):
             column.desc() if sort.direction == "desc" else column.asc()
         )
 
-    query = query.distinct().limit(min(table_plan.limit, 500))
+    query = query.distinct().limit(
+        min(table_plan.limit, settings.query_max_limit)
+    )
     records = query.all()
     headers = make_column_headers(table_plan.columns)
     rows = [
