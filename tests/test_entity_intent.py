@@ -40,7 +40,7 @@ class TestEntityIntent(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
         ):
             outcome = run_search("ahemd ali k records dekhao")
 
@@ -75,7 +75,7 @@ class TestEntityIntent(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal", return_value=fake_db),
+            patch("app.search.service.get_data_access", return_value=fake_db),
             patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search("Ahmed Ali ka advocate record dikhao")
