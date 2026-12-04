@@ -6,11 +6,10 @@ from rich.console import Console
 from rich.table import Table
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.data_access.provider import configure_data_access
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.service import is_missing_value_request, run_search
 
-configure_data_access(SQLAlchemyDataAccess())
+data_access = SQLAlchemyDataAccess()
 
 console = Console()
 
@@ -74,6 +73,7 @@ def process_query(user_query, clarified_entity=None):
             user_query,
             show_llm_metrics=True,
             clarified_entity=clarified_entity,
+            data_access=data_access,
         )
 
         if execution.action == "clarify":
