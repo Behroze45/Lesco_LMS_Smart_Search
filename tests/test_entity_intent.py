@@ -77,12 +77,11 @@ class TestEntityIntent(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", return_value=response),
             patch("app.search.service.get_data_access", return_value=fake_db),
-            patch("app.search.service.execute_search_plan", return_value=[]) as execute,
         ):
             outcome = run_search("Ahmed Ali ka advocate record dikhao")
 
         self.assertEqual(outcome.action, "search")
-        execute.assert_called_once()
+        fake_db.execute_search.assert_called_once()
 
 
 if __name__ == "__main__":
