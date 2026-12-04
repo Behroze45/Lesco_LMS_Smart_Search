@@ -12,8 +12,10 @@ existing CLI and Streamlit search flow.
   known relationships are centralized there.
 - Search validation and query field resolution now consume the registry
   instead of maintaining separate field allowlists.
-- A small SQLAlchemy data-access adapter exposes a managed session scope for
-  future API/service integration.
+- Search execution uses a replaceable data-access adapter with a managed
+  session scope; the service no longer creates database sessions directly.
+- Query default limits, maximum rows, and maximum result tables are read from
+  environment settings and enforced during validation and SQL execution.
 - Existing SQLite behavior remains the default.
 
 ## Important boundary
