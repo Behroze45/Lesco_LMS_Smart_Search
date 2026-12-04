@@ -319,10 +319,13 @@ when the relationship is supported.
 
 Return only requested fields.
 
-If complete information is requested, include all
-available fields for that base entity.
+If complete information is requested, include all approved
+user-facing fields listed for that base entity. Never include
+internal primary-key or foreign-key columns.
 
-Field examples:
+User-facing field examples:
+
+Never include technical database keys such as id or advocate_id.
 
 - Case number: case.case_number
 - Case type: case.category
