@@ -81,7 +81,7 @@ class TestClarifiedEntitySelection(unittest.TestCase):
         with (
             patch("app.search.service.ask_ollama", return_value=response),
             patch(
-                "app.search.service.SessionLocal",
+                "app.search.service.get_data_access",
                 return_value=fake_db,
             ),
             patch(
@@ -130,7 +130,7 @@ class TestClarifiedEntityEnforcement(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
             self.assertRaisesRegex(ValueError, "did not follow your selected"),
         ):
             run_search(
@@ -150,7 +150,7 @@ class TestClarifiedEntityEnforcement(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.SessionLocal") as session_local,
+            patch("app.search.service.get_data_access") as session_local,
             self.assertRaisesRegex(ValueError, "did not follow your selected"),
         ):
             run_search(
