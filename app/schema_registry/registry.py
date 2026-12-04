@@ -18,6 +18,7 @@ class FieldDefinition:
     name: str
     label: str
     data_type: str
+    displayable: bool = False
     filterable: bool = True
     sortable: bool = True
 
@@ -83,6 +84,18 @@ _LABELS = {
     "meter_reading": "Meter Reading",
 }
 
+_DISPLAYABLE = {
+    "case": {
+        "case_number", "title", "category", "status", "court_name",
+        "filing_date", "next_hearing",
+    },
+    "advocate": {"name", "enrollment_number", "contact"},
+    "consumer": {
+        "reference_number", "consumer_name", "billing_status",
+        "outstanding_amount", "meter_reading",
+    },
+}
+
 _FILTERABLE = {
     "case": {
         "case_number", "title", "category", "status", "court_name",
@@ -131,6 +144,7 @@ def _entity_definition(name: str, model: type) -> EntityDefinition:
                 field_name.replace("_", " ").title(),
             ),
             data_type=_field_type(column.type),
+            displayable=field_name in _DISPLAYABLE.get(name, set()),
             filterable=field_name in _FILTERABLE.get(name, set()),
             sortable=field_name in _SORTABLE.get(name, set()),
         )
