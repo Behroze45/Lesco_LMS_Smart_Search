@@ -12,7 +12,11 @@ import streamlit as st
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.data_access.provider import configure_data_access
+from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.service import is_missing_value_request, run_search
+
+configure_data_access(SQLAlchemyDataAccess())
 
 st.set_page_config(
     page_title="LESCO Smart Search",
