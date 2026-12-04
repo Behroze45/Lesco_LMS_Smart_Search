@@ -8,8 +8,9 @@ existing CLI and Streamlit search flow.
 - Environment-backed settings for database URL, local model endpoint/name, and
   bounded result defaults.
 - A schema registry built from the current SQLAlchemy development models.
-  Entity fields, labels, inferred data types, filter/sort permissions, and
-  known relationships are centralized there.
+  Entity fields, labels, inferred data types, display/filter/sort permissions,
+  and known relationships are centralized there. Display permissions use an
+  explicit user-facing allowlist; internal primary and foreign keys are hidden.
 - Search validation and query field resolution now consume the registry
   instead of maintaining separate field allowlists.
 - The search service depends on a search-level data-access contract
