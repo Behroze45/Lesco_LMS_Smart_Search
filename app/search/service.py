@@ -204,7 +204,7 @@ def run_search(
 
     # Missing-value retrieval is a deterministic LMS operation. It does not
     # need Qwen to infer fields or construct a plan: Python builds an OR over
-    # the allowlisted fields, and the configured data-access adapter executes it.
+    # the allowlisted fields, and the injected data-access adapter executes it.
     if (
         is_missing_value_request(cleaned_query)
         and not _looks_like_prompt_injection(cleaned_query)
