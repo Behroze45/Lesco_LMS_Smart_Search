@@ -1,6 +1,8 @@
 
 import json
 
+from app.core.config import settings
+
 
 def build_prompt(
     user_query: str,
@@ -351,8 +353,8 @@ Date examples:
 - Latest hearing first: case.next_hearing desc.
 - Earliest hearing first: case.next_hearing asc.
 
-Default limit: 100.
-Maximum limit: 500.
+Default limit: {settings.query_default_limit}.
+Maximum limit: {settings.query_max_limit}.
 
 If the user asks for all records, do not invent a filter.
 The application still applies its bounded result limit.
@@ -403,7 +405,7 @@ Python will decide whether the candidate is needed.
       ],
       "any_of": [],
       "sort_by": [],
-      "limit": 100
+      "limit": {settings.query_default_limit}
     }}
   ],
   "explanation": "Showing Civil cases."
@@ -422,8 +424,8 @@ Strict requirements:
 - Use null for empty-value operators.
 - Use empty arrays when there are no filters or sorting.
 - Use only supported entities, fields and operators.
-- Maximum five result tables.
-- Maximum limit 500 per table.
+- Maximum {settings.query_max_tables} result tables.
+- Maximum limit {settings.query_max_limit} per table.
 - Do not generate SQL.
 - Do not return Markdown.
 - Do not add text outside JSON.
@@ -563,7 +565,7 @@ For SEARCH:
         "filters": [],
         "any_of": [],
         "sort_by": [],
-        "limit": 100
+        "limit": {settings.query_default_limit}
       }
     ],
     "explanation": "Showing the requested advocate information."
