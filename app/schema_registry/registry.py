@@ -19,8 +19,8 @@ class FieldDefinition:
     label: str
     data_type: str
     displayable: bool = False
-    filterable: bool = True
-    sortable: bool = True
+    filterable: bool = False
+    sortable: bool = False
 
 
 @dataclass(frozen=True, slots=True)
