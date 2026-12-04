@@ -1,16 +1,12 @@
-"""Central metadata registry for entities exposed to Smart Search.
+"""Technology-independent metadata for entities exposed to Smart Search.
 
-The current definitions describe the local development models only. Production
-LMS metadata must be reviewed against the approved Oracle schema before use.
+These definitions describe the local development schema only. Production LMS
+metadata must be reviewed against the approved LMS API or Oracle schema.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, String, Text
-
-from app.database.models import Advocate, Case, Consumer
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,7 +22,6 @@ class FieldDefinition:
 @dataclass(frozen=True, slots=True)
 class EntityDefinition:
     name: str
-    model: type
     fields: Mapping[str, FieldDefinition]
 
 
@@ -66,96 +61,66 @@ class SchemaRegistry:
         return first == second or frozenset({first, second}) in self._relationships
 
 
-_LABELS = {
-    "case_number": "Case Number",
-    "title": "Case Title",
-    "category": "Case Type",
-    "status": "Case Status",
-    "court_name": "Court Name",
-    "filing_date": "Filing Date",
-    "next_hearing": "Next Hearing Date",
-    "name": "Advocate Name",
-    "enrollment_number": "Enrollment Number",
-    "contact": "Contact",
-    "reference_number": "Reference Number",
-    "consumer_name": "Consumer Name",
-    "billing_status": "Billing Status",
-    "outstanding_amount": "Outstanding Amount",
-    "meter_reading": "Meter Reading",
-}
-
-_DISPLAYABLE = {
-    "case": {
-        "case_number", "title", "category", "status", "court_name",
-        "filing_date", "next_hearing",
-    },
-    "advocate": {"name", "enrollment_number", "contact"},
-    "consumer": {
-        "reference_number", "consumer_name", "billing_status",
-        "outstanding_amount", "meter_reading",
-    },
-}
-
-_FILTERABLE = {
-    "case": {
-        "case_number", "title", "category", "status", "court_name",
-        "filing_date", "next_hearing",
-    },
-    "advocate": {"name", "enrollment_number", "contact"},
-    "consumer": {
-        "reference_number", "consumer_name", "billing_status",
-        "outstanding_amount", "meter_reading",
-    },
-}
-
-_SORTABLE = {
-    "case": {
-        "case_number", "title", "category", "status", "court_name",
-        "filing_date", "next_hearing",
-    },
-    "advocate": {"name", "enrollment_number"},
-    "consumer": {
-        "reference_number", "consumer_name", "billing_status",
-        "outstanding_amount", "meter_reading",
-    },
-}
+def _field(
+    name: str,
+    label: str,
+    data_type: str,
+    *,
+    displayable: bool = False,
+    filterable: bool = False,
+    sortable: bool = False,
+) -> FieldDefinition:
+    return FieldDefinition(
+        name=name,
+        label=label,
+        data_type=data_type,
+        displayable=displayable,
+        filterable=filterable,
+        sortable=sortable,
+    )
 
 
-def _field_type(column_type) -> str:
-    if isinstance(column_type, (Date, DateTime)):
-        return "date"
-    if isinstance(column_type, (Integer, Numeric)):
-        return "numeric"
-    if isinstance(column_type, Boolean):
-        return "boolean"
-    if isinstance(column_type, (String, Text)):
-        return "text"
-    return "unknown"
+def _entity(name: str, fields: tuple[FieldDefinition, ...]) -> EntityDefinition:
+    return EntityDefinition(
+        name=name,
+        fields=MappingProxyType({field.name: field for field in fields}),
+    )
 
 
-def _entity_definition(name: str, model: type) -> EntityDefinition:
-    fields = {}
-    for column in model.__table__.columns:
-        field_name = column.name
-        fields[field_name] = FieldDefinition(
-            name=field_name,
-            label=_LABELS.get(
-                field_name,
-                field_name.replace("_", " ").title(),
-            ),
-            data_type=_field_type(column.type),
-            displayable=field_name in _DISPLAYABLE.get(name, set()),
-            filterable=field_name in _FILTERABLE.get(name, set()),
-            sortable=field_name in _SORTABLE.get(name, set()),
-        )
-    return EntityDefinition(name, model, MappingProxyType(fields))
+_ALL_CASE_FIELDS = (
+    _field("id", "ID", "numeric"),
+    _field("case_number", "Case Number", "text", displayable=True, filterable=True, sortable=True),
+    _field("title", "Case Title", "text", displayable=True, filterable=True, sortable=True),
+    _field("category", "Case Type", "text", displayable=True, filterable=True, sortable=True),
+    _field("status", "Case Status", "text", displayable=True, filterable=True, sortable=True),
+    _field("court_name", "Court Name", "text", displayable=True, filterable=True, sortable=True),
+    _field("filing_date", "Filing Date", "date", displayable=True, filterable=True, sortable=True),
+    _field("next_hearing", "Next Hearing Date", "date", displayable=True, filterable=True, sortable=True),
+    _field("advocate_id", "Advocate ID", "numeric"),
+)
+
+_ALL_ADVOCATE_FIELDS = (
+    _field("id", "ID", "numeric"),
+    _field("name", "Advocate Name", "text", displayable=True, filterable=True, sortable=True),
+    _field("enrollment_number", "Enrollment Number", "text", displayable=True, filterable=True, sortable=True),
+    _field("contact", "Contact", "text", displayable=True, filterable=True),
+)
+
+_ALL_CONSUMER_FIELDS = (
+    _field("id", "ID", "numeric"),
+    _field("reference_number", "Reference Number", "text", displayable=True, filterable=True, sortable=True),
+    _field("consumer_name", "Consumer Name", "text", displayable=True, filterable=True, sortable=True),
+    _field("billing_status", "Billing Status", "text", displayable=True, filterable=True, sortable=True),
+    _field("outstanding_amount", "Outstanding Amount", "numeric", displayable=True, filterable=True, sortable=True),
+    _field("meter_reading", "Meter Reading", "numeric", displayable=True, filterable=True, sortable=True),
+)
 
 
 SCHEMA_REGISTRY = SchemaRegistry(
     entities={
-        "case": _entity_definition("case", Case),
-        "advocate": _entity_definition("advocate", Advocate),
-        "consumer": _entity_definition("consumer", Consumer),
+        "case": _entity("case", _ALL_CASE_FIELDS),
+        "advocate": _entity("advocate", _ALL_ADVOCATE_FIELDS),
+        "consumer": _entity("consumer", _ALL_CONSUMER_FIELDS),
     },
     relationships={frozenset({"case", "advocate"})},
 )
