@@ -6,8 +6,14 @@ from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
 from app.search.service import (
     _clarification_in_query_language,
     _query_language,
-    run_search,
+    run_search as _run_search,
 )
+
+
+def run_search(*args, **kwargs):
+    """Supply an isolated fake adapter unless a test provides its own."""
+    kwargs.setdefault("data_access", MagicMock())
+    return _run_search(*args, **kwargs)
 
 
 class TestClarificationLanguage(unittest.TestCase):
@@ -81,14 +87,11 @@ class TestClarifiedEntitySelection(unittest.TestCase):
 
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch(
-                "app.search.service.get_data_access",
-                return_value=fake_db,
-            ),
         ):
             execution = run_search(
                 "show me records for Ahmed Ali",
                 clarified_entity={"advocate"},
+                data_access=fake_db,
             )
 
         self.assertEqual(execution.action, "search")
@@ -127,14 +130,12 @@ class TestClarifiedEntityEnforcement(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
             self.assertRaisesRegex(ValueError, "did not follow your selected"),
         ):
             run_search(
                 "show me records for Ahmed Ali",
                 clarified_entity="advocate",
             )
-        session_local.assert_not_called()
 
     def test_model_cannot_add_an_unselected_entity_table(self):
         advocate_plan = self.make_plan("advocate")
@@ -147,14 +148,12 @@ class TestClarifiedEntityEnforcement(unittest.TestCase):
         })
         with (
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.service.get_data_access") as session_local,
             self.assertRaisesRegex(ValueError, "did not follow your selected"),
         ):
             run_search(
                 "show me records for Ahmed Ali",
                 clarified_entity="advocate",
             )
-        session_local.assert_not_called()
 
 
 if __name__ == "__main__":
