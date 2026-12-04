@@ -12,6 +12,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.config import settings
+
 EntityType = Literal["case", "advocate", "consumer"]
 
 FilterOperator = Literal[
@@ -74,7 +76,7 @@ class ResultTablePlan(StrictBaseModel):
     # Conditions in any_of are ORed together; filters remain ANDed.
     any_of: list[FilterCondition] = Field(default_factory=list, max_length=20)
     sort_by: list[SortCondition] = Field(default_factory=list, max_length=5)
-    limit: StrictInt = Field(default=100, ge=1, le=500)
+    limit: StrictInt = Field(default=settings.query_default_limit, ge=1, le=500)
 
     @model_validator(mode="after")
     def validate_columns(self):
