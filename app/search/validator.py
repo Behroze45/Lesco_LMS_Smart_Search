@@ -1,91 +1,52 @@
+"""Validate planner output against the centrally registered LMS schema."""
 
 from datetime import date
 
-from app.search.schemas import (
-    FilterCondition,
-    ResultTablePlan,
-    SearchPlan,
-)
+from app.schema_registry.registry import SCHEMA_REGISTRY
+from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
 ALLOWED_FIELDS = {
-    "case": {
-        "case_number",
-        "title",
-        "category",
-        "status",
-        "court_name",
-        "filing_date",
-        "next_hearing",
-    },
-    "advocate": {
-        "name",
-        "enrollment_number",
-        "contact",
-    },
-    "consumer": {
-        "reference_number",
-        "consumer_name",
-        "billing_status",
-        "outstanding_amount",
-        "meter_reading",
-    },
+    entity: set(definition.fields)
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
-
 FILTERABLE_FIELDS = {
-    "case": ALLOWED_FIELDS["case"],
-    "advocate": {
-        "name",
-        "enrollment_number",
-        "contact",
-    },
-    "consumer": ALLOWED_FIELDS["consumer"],
+    entity: {
+        name for name, field in definition.fields.items() if field.filterable
+    }
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
-
 SORTABLE_FIELDS = {
-    "case": ALLOWED_FIELDS["case"],
-    "advocate": {
-        "name",
-        "enrollment_number",
-    },
-    "consumer": ALLOWED_FIELDS["consumer"],
+    entity: {
+        name for name, field in definition.fields.items() if field.sortable
+    }
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
-
-SUPPORTED_RELATIONSHIPS = {
-    frozenset({"case", "advocate"}),
-}
-
+SUPPORTED_RELATIONSHIPS = SCHEMA_REGISTRY.relationships
 NUMERIC_FIELDS = {
-    ("consumer", "outstanding_amount"),
-    ("consumer", "meter_reading"),
+    (entity, name)
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
+    for name, field in definition.fields.items()
+    if field.data_type == "numeric"
 }
-
 DATE_FIELDS = {
-    ("case", "filing_date"),
-    ("case", "next_hearing"),
+    (entity, name)
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
+    for name, field in definition.fields.items()
+    if field.data_type == "date"
 }
 
 TEXT_OPERATORS = {
-    "equals",
-    "not_equals",
-    "contains",
-    "starts_with",
-    "in",
-    "is_empty",
-    "is_not_empty",
-    "is_null",
-    "is_not_null",
+    "equals", "not_equals", "contains", "starts_with", "in",
+    "is_empty", "is_not_empty", "is_null", "is_not_null",
 }
-
 NUMERIC_OPERATORS = {
-    "equals",
-    "not_equals",
-    "greater_than",
-    "less_than",
-    "greater_or_equal",
-    "less_or_equal",
-    "in",
-    "is_null",
-    "is_not_null",
+    "equals", "not_equals", "greater_than", "less_than",
+    "greater_or_equal", "less_or_equal", "in", "is_null", "is_not_null",
+}
+DATE_OPERATORS = {
+    "equals", "not_equals", "greater_than", "less_than",
+    "greater_or_equal", "less_or_equal", "in", "is_empty",
+    "is_not_empty", "is_null", "is_not_null",
 }
 
 MAX_FILTERS_PER_PLAN = 50
@@ -93,43 +54,23 @@ MAX_IN_VALUES = 100
 MAX_TEXT_VALUE_LENGTH = 500
 
 
-DATE_OPERATORS = {
-    "equals",
-    "not_equals",
-    "greater_than",
-    "less_than",
-    "greater_or_equal",
-    "less_or_equal",
-    "in",
-    "is_empty",
-    "is_not_empty",
-    "is_null",
-    "is_not_null",
-}
-
-
 def entities_are_related(entity_a: str, entity_b: str) -> bool:
-    if entity_a == entity_b:
-        return True
-
-    return frozenset({entity_a, entity_b}) in SUPPORTED_RELATIONSHIPS
+    return SCHEMA_REGISTRY.are_related(entity_a, entity_b)
 
 
 def validate_field(entity: str, field: str, purpose: str) -> None:
+    definition = SCHEMA_REGISTRY.get_field(entity, field)
     if purpose == "display":
-        allowed = ALLOWED_FIELDS
-    elif purpose == "filter":
-        allowed = FILTERABLE_FIELDS
-    elif purpose == "sort":
-        allowed = SORTABLE_FIELDS
-    else:
+        return
+    if purpose == "filter" and definition.filterable:
+        return
+    if purpose == "sort" and definition.sortable:
+        return
+    if purpose not in {"filter", "sort", "display"}:
         raise ValueError("Invalid field validation purpose")
-
-    if field not in allowed.get(entity, set()):
-        raise ValueError(
-            f"Field '{field}' is not allowed for {purpose} "
-            f"on entity '{entity}'"
-        )
+    raise ValueError(
+        f"Field '{field}' is not allowed for {purpose} on entity '{entity}'"
+    )
 
 
 def validate_date_value(value: str) -> None:
@@ -139,7 +80,6 @@ def validate_date_value(value: str) -> None:
         raise ValueError(
             f"Invalid date '{value}'. Use YYYY-MM-DD format."
         ) from None
-
     if parsed.isoformat() != value:
         raise ValueError(
             f"Invalid date '{value}'. Use YYYY-MM-DD format."
@@ -151,32 +91,19 @@ def validate_numeric_value(value) -> None:
         raise TypeError("Numeric filters require a numeric value")
 
 
-def validate_filter_value(
-    entity: str,
-    field: str,
-    operator: str,
-    value,
-) -> None:
-    field_key = (entity, field)
+def validate_filter_value(entity: str, field: str, operator: str, value) -> None:
+    field_type = SCHEMA_REGISTRY.get_field(entity, field).data_type
 
     if operator in {"is_empty", "is_not_empty", "is_null", "is_not_null"}:
         if value is not None:
-            raise ValueError(
-                f"{operator} requires a null value"
-            )
+            raise ValueError(f"{operator} requires a null value")
         return
-
     if value is None:
-        raise ValueError(
-            f"Operator '{operator}' requires a value"
-        )
+        raise ValueError(f"Operator '{operator}' requires a value")
 
     if operator == "in":
         if not isinstance(value, list) or not value:
-            raise ValueError(
-                "The 'in' operator requires a non-empty list"
-            )
-
+            raise ValueError("The 'in' operator requires a non-empty list")
         values = value
         if len(values) > MAX_IN_VALUES:
             raise ValueError(
@@ -184,116 +111,83 @@ def validate_filter_value(
             )
     else:
         if isinstance(value, list):
-            raise ValueError(
-                f"Operator '{operator}' requires a single value"
-            )
-
+            raise ValueError(f"Operator '{operator}' requires a single value")
         values = [value]
 
-    if field_key in NUMERIC_FIELDS:
+    if field_type == "numeric":
         for item in values:
             validate_numeric_value(item)
-
-    elif field_key in DATE_FIELDS:
+    elif field_type == "date":
         for item in values:
             if not isinstance(item, str):
-                raise TypeError(
-                    "Date filters require YYYY-MM-DD strings"
-                )
+                raise TypeError("Date filters require YYYY-MM-DD strings")
             validate_date_value(item)
-
-    else:
+    elif field_type == "text":
         for item in values:
             if not isinstance(item, str):
-                raise TypeError(
-                    "Text filters require string values"
-                )
+                raise TypeError("Text filters require string values")
             if len(item) > MAX_TEXT_VALUE_LENGTH:
                 raise ValueError(
                     f"Text filter values cannot exceed {MAX_TEXT_VALUE_LENGTH} characters."
                 )
-
-
-def validate_filter_condition(
-    condition: FilterCondition,
-) -> None:
-    validate_field(
-        condition.entity,
-        condition.field,
-        "filter",
-    )
-
-    field_key = (condition.entity, condition.field)
-
-    if field_key in NUMERIC_FIELDS:
-        supported_operators = NUMERIC_OPERATORS
-    elif field_key in DATE_FIELDS:
-        supported_operators = DATE_OPERATORS
     else:
+        raise ValueError(f"Filtering is not configured for {entity}.{field}.")
+
+
+def validate_filter_condition(condition: FilterCondition) -> None:
+    validate_field(condition.entity, condition.field, "filter")
+    field_type = SCHEMA_REGISTRY.get_field(
+        condition.entity, condition.field
+    ).data_type
+
+    if field_type == "numeric":
+        supported_operators = NUMERIC_OPERATORS
+    elif field_type == "date":
+        supported_operators = DATE_OPERATORS
+    elif field_type == "text":
         supported_operators = TEXT_OPERATORS
+    else:
+        raise ValueError(
+            f"Filtering is not configured for {condition.entity}.{condition.field}."
+        )
 
     if condition.operator not in supported_operators:
         raise ValueError(
             f"Operator '{condition.operator}' is not supported "
             f"for {condition.entity}.{condition.field}"
         )
-
     validate_filter_value(
-        condition.entity,
-        condition.field,
-        condition.operator,
-        condition.value,
+        condition.entity, condition.field, condition.operator, condition.value
     )
 
 
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
-
     if not 1 <= table.limit <= 500:
         raise ValueError("Result limit must be between 1 and 500")
 
     for column in table.columns:
-        validate_field(
-            column.entity,
-            column.field,
-            "display",
-        )
-
-        if not entities_are_related(
-            base_entity,
-            column.entity,
-        ):
+        validate_field(column.entity, column.field, "display")
+        if not entities_are_related(base_entity, column.entity):
             raise ValueError(
                 f"Cannot display {column.entity}.{column.field} "
                 f"in a {base_entity} result table"
             )
 
     for condition in [*table.filters, *table.any_of]:
-        if not entities_are_related(
-            base_entity,
-            condition.entity,
-        ):
+        if not entities_are_related(base_entity, condition.entity):
             raise ValueError(
                 f"Cannot filter a {base_entity} result table "
                 f"using {condition.entity}.{condition.field}"
             )
-
         validate_filter_condition(condition)
 
     if table.any_of and len(table.any_of) < 2:
         raise ValueError("The any_of group requires at least two conditions")
 
     for sort in table.sort_by:
-        validate_field(
-            sort.entity,
-            sort.field,
-            "sort",
-        )
-
-        if not entities_are_related(
-            base_entity,
-            sort.entity,
-        ):
+        validate_field(sort.entity, sort.field, "sort")
+        if not entities_are_related(base_entity, sort.entity):
             raise ValueError(
                 f"Cannot sort a {base_entity} result table "
                 f"using {sort.entity}.{sort.field}"
@@ -303,11 +197,8 @@ def validate_result_table(table: ResultTablePlan) -> None:
 def validate_search_plan(plan: SearchPlan) -> None:
     if plan.operation != "search":
         raise ValueError("Unsupported search operation")
-
     if not 1 <= len(plan.result_tables) <= 5:
-        raise ValueError(
-            "A search must contain between 1 and 5 result tables"
-        )
+        raise ValueError("A search must contain between 1 and 5 result tables")
 
     total_filters = sum(
         len(table.filters) + len(table.any_of)
