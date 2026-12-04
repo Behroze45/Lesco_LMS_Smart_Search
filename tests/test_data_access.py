@@ -1,3 +1,5 @@
+from unittest.mock import MagicMock, patch
+
 import pytest
 
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
@@ -33,4 +35,23 @@ def test_session_scope_closes_session_after_exception():
         assert yielded_session is session
         raise RuntimeError("query failed")
 
+    assert session.closed
+
+
+def test_execute_search_delegates_to_query_builder_and_closes_session():
+    from app.search.schemas import SearchPlan
+
+    session = FakeSession()
+    adapter = SQLAlchemyDataAccess(session_factory=lambda: session)
+    plan = MagicMock(spec=SearchPlan)
+    expected_results = [{"title": "Advocates", "table": MagicMock()}]
+
+    with patch(
+        "app.data_access.sqlalchemy_adapter.execute_search_plan",
+        return_value=expected_results,
+    ) as execute_search_plan:
+        results = adapter.execute_search(plan)
+
+    assert results == expected_results
+    execute_search_plan.assert_called_once_with(session, plan)
     assert session.closed
