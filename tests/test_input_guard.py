@@ -61,6 +61,26 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         self.assertEqual(identifier.kind, "ADVOCATE_ENROLLMENT")
         self.assertEqual(identifier.value, "ADV-001")
 
+    def test_masks_numeric_id_when_explicitly_labelled_as_enrollment_number(self):
+        result = mask_sensitive_identifiers(
+            "Show advocates with enrollment number 12345"
+        )
+        self.assertNotIn("12345", result.text)
+        self.assertIn("__ADVOCATE_ENROLLMENT_1__", result.text)
+        identifier = result.replacements["__ADVOCATE_ENROLLMENT_1__"]
+        self.assertEqual(identifier.kind, "ADVOCATE_ENROLLMENT")
+        self.assertEqual(identifier.value, "12345")
+
+    def test_masks_numeric_id_with_enrollment_no_abbreviation(self):
+        result = mask_sensitive_identifiers("Find advocate enrolment no. 12345")
+        self.assertNotIn("12345", result.text)
+        self.assertIn("__ADVOCATE_ENROLLMENT_1__", result.text)
+
+    def test_does_not_treat_unlabelled_numeric_value_as_enrollment_id(self):
+        result = mask_sensitive_identifiers("Show records with value 12345")
+        self.assertEqual(result.text, "Show records with value 12345")
+        self.assertEqual(result.replacements, {})
+
     def test_routes_enrollment_number_to_exact_enrollment_field(self):
         masked = mask_sensitive_identifiers("adv-001 is number ka advocate detail dekhao")
         plan = self.make_plan(
