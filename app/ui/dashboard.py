@@ -17,7 +17,6 @@ from app.search.service import is_missing_value_request, run_search
 from app.security.authentication import authenticate
 from app.ui.persistence import (
     create_chat,
-    delete_chat,
     initialize_stores,
     list_chats,
     load_chat,
