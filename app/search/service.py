@@ -15,7 +15,6 @@ from app.search.schemas import (
     SearchPlan,
 )
 from app.search.validator import (
-    DISPLAYABLE_FIELDS,
     FILTERABLE_FIELDS,
     validate_search_plan,
 )
