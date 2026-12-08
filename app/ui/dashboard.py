@@ -249,6 +249,11 @@ def render_clarification(execution, pending_query):
     st.warning(execution.clarification_question or "Please select the LMS record type.")
 
     is_missing_query = is_missing_value_request(pending_query)
+    question_text = (execution.clarification_question or "").casefold()
+    entity_choice_relevant = any(
+        term in question_text
+        for term in ("advocate", "consumer", "case", "وکیل", "صارف", "کیس")
+    )
     with st.form("clarification_form"):
         if is_missing_query:
             selected_entities = st.multiselect(
@@ -260,18 +265,24 @@ def render_clarification(execution, pending_query):
             )
             selected_entity = None
         else:
-            selected_entity = st.selectbox(
-                "Choose a likely record type (optional)",
-                options=["advocate", "consumer", "case"],
-                format_func=str.title,
-                index=None,
-                placeholder="Select if one of these matches",
-                key="clarification_entity",
-            )
+            selected_entity = None
             selected_entities = []
+            if entity_choice_relevant:
+                selected_entity = st.selectbox(
+                    "Choose a likely record type (optional)",
+                    options=["advocate", "consumer", "case"],
+                    format_func=str.title,
+                    index=None,
+                    placeholder="Select if one of these matches",
+                    key="clarification_entity",
+                )
 
         clarification_text = st.text_area(
-            "Or explain what you mean in your own words (optional)",
+            (
+                "Or explain what you mean in your own words (optional)"
+                if entity_choice_relevant or is_missing_query
+                else "Your clarification"
+            ),
             placeholder=(
                 "e.g. Ahmed Ali is the advocate assigned to a case, "
                 "or I mean the case filed by Ahmed Ali..."
@@ -369,6 +380,7 @@ def main():
             st.session_state.pop("pending_query", None)
             st.session_state.pop("clarification_entity", None)
             st.session_state.pop("clarification_entities", None)
+            st.session_state.pop("clarification_free_text", None)
 
             try:
                 with st.spinner(
