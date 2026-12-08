@@ -96,8 +96,10 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
     payload = {
         "model": GROQ_MODEL,
         "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0,
+        "temperature": 0.7,
         "max_completion_tokens": 700,
+        "reasoning_effort": "none",
+        "reasoning_format": "hidden",
         "response_format": {"type": "json_object"},
         "stream": False,
     }
