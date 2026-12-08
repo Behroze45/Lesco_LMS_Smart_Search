@@ -192,13 +192,13 @@ def _build_civil_cases_with_advocates_plan() -> SearchPlan:
 
 def _is_civil_cases_with_advocates_request(user_query: str) -> bool:
     """Recognize an explicit Civil-case request that also asks for advocates."""
-    civil_category = re.search(r"\\b(?:civil|diwani)\\b|دیوانی", user_query, re.IGNORECASE)
+    civil_category = re.search(\n        r"\b(?:civil|diwani)\b|دیوانی", user_query, re.IGNORECASE\n    )
     case_entity = re.search(
-        r"\\b(?:cases?|muqadmay|muqadma)\\b|کیس(?:ز|وں)?",
+        r"\b(?:cases?|muqadmay|muqadma)\b|کیس(?:ز|وں)?",
         user_query,
         re.IGNORECASE,
     )
-    advocate_entity = bool(mentioned_entity_types(user_query).intersection({"advocate"}))
+    advocate_entity = bool(\n        mentioned_entity_types(user_query).intersection({"advocate"})\n    )
     advocate_entity = advocate_entity or bool(
         re.search(r"وکیل|وکلاء", user_query)
     )
