@@ -261,14 +261,25 @@ def render_clarification(execution, pending_query):
             selected_entity = None
         else:
             selected_entity = st.selectbox(
-                "Which LMS record type do you mean?",
+                "Choose a likely record type (optional)",
                 options=["advocate", "consumer", "case"],
                 format_func=str.title,
                 index=None,
-                placeholder="Select a record type",
+                placeholder="Select if one of these matches",
                 key="clarification_entity",
             )
             selected_entities = []
+
+        clarification_text = st.text_area(
+            "Or explain what you mean in your own words (optional)",
+            placeholder=(
+                "e.g. Ahmed Ali is the advocate assigned to a case, "
+                "or I mean the case filed by Ahmed Ali..."
+            ),
+            max_chars=500,
+            key="clarification_free_text",
+            height=90,
+        )
 
         continue_search = st.form_submit_button(
             "Continue search",
@@ -279,8 +290,12 @@ def render_clarification(execution, pending_query):
     if continue_search:
         if is_missing_query and not selected_entities:
             st.warning("Please select at least one record type.")
-        elif not is_missing_query and selected_entity is None:
-            st.warning("Please select a record type.")
+        elif (
+            not is_missing_query
+            and selected_entity is None
+            and not clarification_text.strip()
+        ):
+            st.warning("Select a likely record type or explain in your own words.")
         else:
             clarified_entity = (
                 set(selected_entities) if is_missing_query else selected_entity
@@ -290,6 +305,9 @@ def render_clarification(execution, pending_query):
                     next_execution = run_search(
                         pending_query,
                         clarified_entity=clarified_entity,
+                        clarification_response=(
+                            clarification_text.strip() or None
+                        ),
                         data_access=data_access,
                     )
                 st.session_state["search_execution"] = next_execution
