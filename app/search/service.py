@@ -329,6 +329,7 @@ def run_search(
                 cleaned_query,
                 outcome.clarification_question,
             ),
+            llm_elapsed_seconds=llm_elapsed,
         )
 
     if outcome.action == "reject":
@@ -337,6 +338,7 @@ def run_search(
             plan=None,
             results=[],
             elapsed_seconds=perf_counter() - started_at,
+            llm_elapsed_seconds=llm_elapsed,
         )
 
     plan = outcome.search_plan
