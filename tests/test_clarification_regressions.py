@@ -201,6 +201,56 @@ class TestClarifiedEntitySelection(unittest.TestCase):
         fake_db.execute_search.assert_called_once()
 
 
+    def test_free_text_clarification_resolves_ambiguity_without_dropdown(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Ahmed Ali Advocates",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(
+                            entity="advocate", field="enrollment_number"
+                        ),
+                        FieldReference(entity="advocate", field="contact"),
+                    ],
+                    filters=[{
+                        "entity": "advocate",
+                        "field": "name",
+                        "operator": "contains",
+                        "value": "Ahmed Ali",
+                    }],
+                    any_of=[],
+                    sort_by=[],
+                    limit=100,
+                )
+            ],
+            explanation="Showing advocate records for Ahmed Ali.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with patch(
+            "app.search.service.ask_ollama", return_value=response
+        ) as ollama:
+            execution = run_search(
+                "show me records for Ahmed Ali",
+                clarification_response="Ahmed Ali is an advocate",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(execution.action, "search")
+        self.assertEqual(execution.plan.result_tables[0].base_entity, "advocate")
+        ollama.assert_called_once()
+        fake_db.execute_search.assert_called_once_with(execution.plan)
+
+
 class TestClarifiedEntityEnforcement(unittest.TestCase):
     def make_plan(self, entity):
         field = {
