@@ -137,6 +137,10 @@ complete details of those allocated advocates:
 - This is a relationship-constrained dataset, not an independent search
   for all advocates. The supported reverse case/advocate relationship
   must be used for the advocate-based table.
+- Roman Urdu example: "mujhy saary civil cases ki detail do unky advocates
+  k sath or un allocated advocates ki bhi details do" asks for these same
+  TWO related tables. Here "un allocated advocates" means the advocates
+  allocated to those cases, not advocates with no allocation.
 
 D. Show advocates who have pending cases:
 - One advocate result table.
