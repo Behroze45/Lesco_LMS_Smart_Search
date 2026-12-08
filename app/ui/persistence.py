@@ -73,7 +73,7 @@ def list_chats(username: str):
     with _connect(CHAT_DB) as db:
         rows = db.execute(
             """SELECT session_id, title, updated_at FROM chat_sessions
-            WHERE username = ? ORDER BY updated_at DESC""",
+            WHERE username = ? AND transcript != '[]' ORDER BY updated_at DESC""",
             (username,),
         ).fetchall()
     return [dict(row) for row in rows]
