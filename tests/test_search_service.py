@@ -518,6 +518,69 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db.execute_search.assert_called_once()
 
 
+    def test_three_requested_case_statuses_remain_three_independent_tables(self):
+        query = (
+            "mujhy saary pending, decided or under review cases ki "
+            "alag alag details do"
+        )
+        statuses = ["Pending", "Decided", "Under Review"]
+        result_tables = [
+            ResultTablePlan(
+                title=f"{status} Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(entity="case", field="case_number"),
+                    FieldReference(entity="case", field="status"),
+                    FieldReference(entity="case", field="title"),
+                ],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="status",
+                        operator="equals",
+                        value=status,
+                    )
+                ],
+            )
+            for status in statuses
+        ]
+        plan = SearchPlan(
+            operation="search",
+            result_tables=result_tables,
+            explanation="Showing each requested case status separately.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+        captured = {}
+
+        def fake_ollama(prompt, show_metrics=False):
+            captured["prompt"] = prompt
+            return response
+
+        with patch(
+            "app.search.service.ask_ollama",
+            side_effect=fake_ollama,
+        ):
+            outcome = run_search(query, data_access=fake_db)
+
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(len(outcome.plan.result_tables), 3)
+        self.assertEqual(
+            [
+                table.filters[0].value
+                for table in outcome.plan.result_tables
+            ],
+            statuses,
+        )
+        self.assertIn("THREE separate case result tables", captured["prompt"])
+        fake_db.execute_search.assert_called_once()
+
+
 
 if __name__ == "__main__":
     unittest.main()
