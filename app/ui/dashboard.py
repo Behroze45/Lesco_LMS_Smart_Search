@@ -433,6 +433,15 @@ def main():
             st.caption(
                 f"Completed in {execution.elapsed_seconds:.2f} seconds."
             )
+            if execution.llm_elapsed_seconds is not None:
+                st.caption(
+                    f"Planner: {execution.llm_elapsed_seconds:.2f}s"
+                    + (
+                        f" · Database: {execution.database_elapsed_seconds:.2f}s"
+                        if execution.database_elapsed_seconds is not None
+                        else ""
+                    )
+                )
 
 
 if __name__ == "__main__":
