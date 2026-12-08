@@ -49,6 +49,56 @@ class TestClarificationLanguage(unittest.TestCase):
         )
 
 
+class TestExplicitCivilCaseAdvocateRequests(unittest.TestCase):
+    def test_roman_urdu_civil_cases_with_allocated_advocates_skip_clarification(self):
+        query = (
+            "mujhy saary civil cases ki detail do unky advocates k sath "
+            "or un allocated advocates ki bhi details do"
+        )
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch("app.search.service.ask_ollama") as ollama,
+        ):
+            execution = run_search(query, data_access=fake_db)
+
+        self.assertEqual(execution.action, "search")
+        self.assertEqual(len(execution.plan.result_tables), 1)
+        table = execution.plan.result_tables[0]
+        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(
+            [(item.entity, item.field, item.operator, item.value) for item in table.filters],
+            [("case", "category", "equals", "Civil")],
+        )
+        self.assertEqual(table.any_of, [])
+        self.assertEqual(
+            {item.entity for item in table.columns},
+            {"case", "advocate"},
+        )
+        self.assertNotIn("consumer", {item.entity for item in table.columns})
+        self.assertIn("contact", {item.field for item in table.columns if item.entity == "advocate"})
+        ollama.assert_not_called()
+        fake_db.execute_search.assert_called_once_with(execution.plan)
+
+    def test_urdu_civil_cases_with_lawyers_are_recognized(self):
+        query = "تمام دیوانی کیسز کی تفصیل وکلاء کے ساتھ دکھائیں"
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with patch("app.search.service.ask_ollama") as ollama:
+            execution = run_search(query, data_access=fake_db)
+
+        self.assertEqual(execution.action, "search")
+        self.assertEqual(execution.plan.result_tables[0].base_entity, "case")
+        self.assertEqual(
+            execution.plan.result_tables[0].filters[0].value,
+            "Civil",
+        )
+        ollama.assert_not_called()
+        fake_db.execute_search.assert_called_once()
+
+
 class TestClarifiedEntitySelection(unittest.TestCase):
     def test_single_entity_set_is_normalized_before_prompt_creation(self):
         plan = SearchPlan(
