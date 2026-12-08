@@ -192,18 +192,21 @@ def _build_civil_cases_with_advocates_plan() -> SearchPlan:
 
 def _is_civil_cases_with_advocates_request(user_query: str) -> bool:
     """Recognize an explicit Civil-case request that also asks for advocates."""
-    civil_category = re.search(\n        r"\b(?:civil|diwani)\b|دیوانی", user_query, re.IGNORECASE\n    )
+    civil_category = re.search(
+        r"\b(?:civil|diwani)\b|دیوانی", user_query, re.IGNORECASE
+    )
     case_entity = re.search(
         r"\b(?:cases?|muqadmay|muqadma)\b|کیس(?:ز|وں)?",
         user_query,
         re.IGNORECASE,
     )
-    advocate_entity = bool(\n        mentioned_entity_types(user_query).intersection({"advocate"})\n    )
+    advocate_entity = bool(
+        mentioned_entity_types(user_query).intersection({"advocate"})
+    )
     advocate_entity = advocate_entity or bool(
         re.search(r"وکیل|وکلاء", user_query)
     )
     return bool(civil_category and case_entity and advocate_entity)
-
 
 def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     """Build a bounded OR search across every allowed field of each entity."""
