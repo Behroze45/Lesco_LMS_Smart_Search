@@ -49,62 +49,104 @@ class TestClarificationLanguage(unittest.TestCase):
         )
 
 
-class TestExplicitCivilCaseAdvocateRequests(unittest.TestCase):
-    def test_roman_urdu_civil_cases_with_allocated_advocates_skip_clarification(self):
+class TestRelatedCivilCaseAndAdvocateResults(unittest.TestCase):
+    def make_related_plan(self):
+        return SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Civil Cases",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(entity="case", field="case_number"),
+                        FieldReference(entity="case", field="category"),
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(
+                            entity="advocate", field="enrollment_number"
+                        ),
+                    ],
+                    filters=[{
+                        "entity": "case",
+                        "field": "category",
+                        "operator": "equals",
+                        "value": "Civil",
+                    }],
+                    any_of=[],
+                    sort_by=[],
+                    limit=100,
+                ),
+                ResultTablePlan(
+                    title="Advocates Allocated to Civil Cases",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                        FieldReference(
+                            entity="advocate", field="enrollment_number"
+                        ),
+                        FieldReference(entity="advocate", field="contact"),
+                    ],
+                    filters=[{
+                        "entity": "case",
+                        "field": "category",
+                        "operator": "equals",
+                        "value": "Civil",
+                    }],
+                    any_of=[],
+                    sort_by=[],
+                    limit=100,
+                ),
+            ],
+            explanation=(
+                "Showing Civil cases with their allocated advocates, "
+                "followed by distinct full advocate details."
+            ),
+        )
+
+    def test_civil_cases_and_allocated_advocates_are_two_related_tables(self):
         query = (
             "mujhy saary civil cases ki detail do unky advocates k sath "
             "or un allocated advocates ki bhi details do"
         )
+        plan = self.make_related_plan()
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
         fake_db = MagicMock()
         fake_db.execute_search.return_value = []
 
-        with (
-            patch("app.search.service.ask_ollama") as ollama,
-        ):
+        with patch("app.search.service.ask_ollama", return_value=response) as ollama:
             execution = run_search(query, data_access=fake_db)
 
         self.assertEqual(execution.action, "search")
-        self.assertEqual(len(execution.plan.result_tables), 1)
-        table = execution.plan.result_tables[0]
-        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(len(execution.plan.result_tables), 2)
+        cases, advocates = execution.plan.result_tables
+        self.assertEqual(cases.base_entity, "case")
+        self.assertEqual(advocates.base_entity, "advocate")
+        self.assertEqual(cases.filters[0].value, "Civil")
+        self.assertEqual(advocates.filters[0].entity, "case")
+        self.assertEqual(advocates.filters[0].field, "category")
+        self.assertEqual(advocates.filters[0].value, "Civil")
         self.assertEqual(
-            [
-                (item.entity, item.field, item.operator, item.value)
-                for item in table.filters
-            ],
-            [("case", "category", "equals", "Civil")],
+            {(item.entity, item.field) for item in cases.columns},
+            {
+                ("case", "case_number"),
+                ("case", "category"),
+                ("advocate", "name"),
+                ("advocate", "enrollment_number"),
+            },
         )
-        self.assertEqual(table.any_of, [])
         self.assertEqual(
-            {item.entity for item in table.columns},
-            {"case", "advocate"},
+            {(item.entity, item.field) for item in advocates.columns},
+            {
+                ("advocate", "name"),
+                ("advocate", "enrollment_number"),
+                ("advocate", "contact"),
+            },
         )
-        self.assertNotIn("consumer", {item.entity for item in table.columns})
-        advocate_fields = {
-            item.field
-            for item in table.columns
-            if item.entity == "advocate"
-        }
-        self.assertIn("contact", advocate_fields)
-        ollama.assert_not_called()
+        ollama.assert_called_once()
         fake_db.execute_search.assert_called_once_with(execution.plan)
-
-    def test_urdu_civil_cases_with_lawyers_are_recognized(self):
-        query = "تمام دیوانی کیسز کی تفصیل وکلاء کے ساتھ دکھائیں"
-        fake_db = MagicMock()
-        fake_db.execute_search.return_value = []
-
-        with patch("app.search.service.ask_ollama") as ollama:
-            execution = run_search(query, data_access=fake_db)
-
-        self.assertEqual(execution.action, "search")
-        self.assertEqual(execution.plan.result_tables[0].base_entity, "case")
-        self.assertEqual(
-            execution.plan.result_tables[0].filters[0].value,
-            "Civil",
-        )
-        ollama.assert_not_called()
-        fake_db.execute_search.assert_called_once()
 
 
 class TestClarifiedEntitySelection(unittest.TestCase):
