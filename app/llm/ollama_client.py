@@ -161,8 +161,26 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
                 "Verify the model ID in the Groq console."
             )
         elif status == 429:
+            rate_headers = {
+                key: response.headers.get(key)
+                for key in (
+                    "retry-after",
+                    "x-ratelimit-limit-requests",
+                    "x-ratelimit-remaining-requests",
+                    "x-ratelimit-reset-requests",
+                    "x-ratelimit-limit-tokens",
+                    "x-ratelimit-remaining-tokens",
+                    "x-ratelimit-reset-tokens",
+                )
+                if response.headers.get(key)
+            }
+            rate_details = ", ".join(
+                f"{key}={value}" for key, value in rate_headers.items()
+            )
             detail = (
                 "Groq free-tier rate or token limit was reached (HTTP 429). "
+                f"API detail: {diagnostic} "
+                f"Rate-limit headers: {rate_details or 'not supplied'}. "
                 "Wait for the limit window to reset; this application will "
                 "not upgrade or enable billing automatically."
             )
