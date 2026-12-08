@@ -23,6 +23,7 @@ from app.ui.persistence import (
     recent_audit,
     record_query,
     save_chat,
+    delete_chat,
 )
 
 data_access = SQLAlchemyDataAccess()
@@ -39,10 +40,14 @@ st.markdown(
     """
     <style>
     :root { --green:#087A49; --dark:#174F3A; --mint:#EAF4EE; --border:#DCE8E1; }
-    .stApp { background:#F7FAF8; color:#183B2D; }
+    .stApp { background:#F7FAF8; color:#183B2D; font-size:1.05rem; }
+    [data-testid="stMarkdownContainer"] p, [data-testid="stChatMessage"] p { font-size:1.05rem; line-height:1.65; }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { font-size:1rem; }
+    [data-testid="stSidebar"] button { font-size:.96rem; min-height:2.55rem; }
+    [data-testid="stChatMessage"] { padding-top:.65rem; padding-bottom:.65rem; }
     [data-testid="stSidebar"] { background:#EDF6F1; border-right:1px solid var(--border); }
     .brand { color:var(--green); font-size:.76rem; font-weight:800; letter-spacing:.13em; }
-    .main-title { color:var(--dark); font-size:1.8rem; font-weight:760; margin:.2rem 0; }
+    .main-title { color:var(--dark); font-size:2rem; font-weight:760; margin:.2rem 0; }
     .subtle { color:#64776D; font-size:.9rem; }
     div[data-testid="stMetric"] { background:white; border:1px solid var(--border); border-radius:11px; padding:.45rem .7rem; }
     div[data-testid="stMetricLabel"] { font-size:.75rem; }
@@ -70,7 +75,7 @@ def _login_screen():
         user = authenticate(username, password)
         if user:
             st.session_state["user"] = user
-            st.session_state["chat_id"] = create_chat(user["username"])
+            st.session_state["chat_id"] = None
             st.session_state["transcript"] = []
             st.rerun()
         st.error("Invalid username or password.")
@@ -102,7 +107,7 @@ def _execution_snapshot(execution):
     }
 
 
-def _render_snapshot(snapshot):
+def _render_snapshot(snapshot, turn_index):
     action = snapshot.get("action")
     if action == "search":
         tables = snapshot.get("tables", [])
@@ -126,7 +131,7 @@ def _render_snapshot(snapshot):
                     frame.to_csv(index=False).encode("utf-8-sig"),
                     file_name=f"lesco_search_results_{index}.csv",
                     mime="text/csv",
-                    key=f"csv_{st.session_state.get('chat_id')}_{index}_{hash(str(rows))}",
+                    key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
                 )
             else:
                 st.caption("No records matched this part of the request.")
@@ -140,7 +145,7 @@ def _render_snapshot(snapshot):
 
 
 def _new_chat(username):
-    st.session_state["chat_id"] = create_chat(username)
+    st.session_state["chat_id"] = None
     st.session_state["transcript"] = []
     st.rerun()
 
@@ -165,8 +170,18 @@ def _render_sidebar(user):
         for chat in list_chats(user["username"]):
             title = chat["title"] or "New chat"
             label = title if len(title) <= 34 else title[:31] + "..."
-            if st.button(label, key=f"chat_{chat['session_id']}", use_container_width=True):
-                _load_selected_chat(user["username"], chat["session_id"])
+            chat_col, menu_col = st.columns([8, 1], vertical_alignment="center")
+            with chat_col:
+                if st.button(label, key=f"chat_{chat['session_id']}", use_container_width=True):
+                    _load_selected_chat(user["username"], chat["session_id"])
+            with menu_col:
+                with st.popover("⋯", help="Chat options"):
+                    if st.button("Delete chat", key=f"delete_chat_{chat['session_id']}", type="secondary", use_container_width=True):
+                        delete_chat(user["username"], chat["session_id"])
+                        if st.session_state.get("chat_id") == chat["session_id"]:
+                            st.session_state["chat_id"] = None
+                            st.session_state["transcript"] = []
+                        st.rerun()
         st.caption("Chats automatically expire 2 hours after the latest activity.")
         if user["role"] == "admin":
             with st.expander("Admin · Query audit"):
@@ -190,8 +205,6 @@ def main():
         return
 
     _render_sidebar(user)
-    if not st.session_state.get("chat_id"):
-        st.session_state["chat_id"] = create_chat(user["username"])
     if "transcript" not in st.session_state:
         restored = load_chat(user["username"], st.session_state["chat_id"])
         if restored is None:
@@ -207,14 +220,14 @@ def main():
     )
     st.write("")
 
-    for turn in st.session_state["transcript"]:
-        with st.chat_message("user"):
+    for turn_index, turn in enumerate(st.session_state["transcript"]):
+        with st.chat_message("user"): 
             st.markdown(turn["query"])
         with st.chat_message("assistant"):
             if turn["response"].get("action") == "error":
                 st.error(turn["response"].get("message", "Search failed."))
             else:
-                _render_snapshot(turn["response"])
+                _render_snapshot(turn["response"], turn_index)
 
     prompt = st.chat_input("Ask anything about LMS records...")
     if prompt:
@@ -223,6 +236,8 @@ def main():
             st.warning("Please enter a search query.")
             return
         transcript = st.session_state["transcript"]
+        if not st.session_state.get("chat_id"):
+            st.session_state["chat_id"] = create_chat(user["username"])
         transcript.append({"query": cleaned, "response": {"action": "pending"}})
         record_query(user["username"], cleaned)
         try:
