@@ -249,6 +249,12 @@ def run_search(
         clarification_response = clarification_response.strip()
         if not clarification_response or len(clarification_response) > 500:
             raise ValueError("Clarification text must contain 1 to 500 characters.")
+        validate_user_query(clarification_response)
+        if _looks_like_prompt_injection(clarification_response):
+            raise ValueError(
+                "Clarification contains an instruction-override pattern. "
+                "Please describe the LMS record you mean."
+            )
         separator = "\n__CLARIFICATION_RESPONSE__\n"
         combined_masked = mask_sensitive_identifiers(
             cleaned_query + separator + clarification_response
