@@ -24,6 +24,14 @@ _IDENTIFIER_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# A plain numeric value is treated as an enrollment identifier only when the
+# user explicitly labels it. Unlabelled numbers remain untouched/ambiguous.
+_ENROLLMENT_CONTEXT_PATTERN = re.compile(
+    r"\b(?:enrollment|enrolment)\s*(?:number|no\.?|#)\s*[:#-]?\s*"
+    r"(?P<value>\d+)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
 # This product accepts natural-language search, not SQL fragments. Detect
 # common tautology, UNION, statement-stacking and SQL-comment payloads before
 # the query reaches the LLM. A plain apostrophe is deliberately not rejected.
@@ -84,6 +92,23 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     normalized_query = query.translate(_DIGIT_TRANSLATION)
     replacements: dict[str, SensitiveIdentifier] = {}
 
+    def add_replacement(kind: IdentifierKind, original_value: str) -> str:
+        token = f"__{kind}_{sum(item.kind == kind for item in replacements.values()) + 1}__"
+        # Enrollment identifiers are stored canonically in uppercase.
+        db_value = (
+            original_value.upper()
+            if kind == "ADVOCATE_ENROLLMENT"
+            else original_value
+        )
+        replacements[token] = SensitiveIdentifier(kind=kind, value=db_value)
+        return token
+
+    def replace_contextual_enrollment(match: re.Match[str]) -> str:
+        return match.group(0).replace(
+            match.group("value"),
+            add_replacement("ADVOCATE_ENROLLMENT", match.group("value")),
+        )
+
     def replace_match(match: re.Match[str]) -> str:
         if match.group("CNIC") is not None:
             kind = "CNIC"
@@ -91,22 +116,15 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
             kind = "PHONE"
         else:
             kind = "ADVOCATE_ENROLLMENT"
+        return add_replacement(kind, match.group(0))
 
-        token = f"__{kind}_{sum(item.kind == kind for item in replacements.values()) + 1}__"
-        original_value = match.group(0)
-        # Enrollment identifiers are stored canonically in uppercase.
-        db_value = (
-            original_value.upper()
-            if kind == "ADVOCATE_ENROLLMENT"
-            else original_value
-        )
-        replacements[token] = SensitiveIdentifier(
-            kind=kind,
-            value=db_value,
-        )
-        return token
-
-    masked_text = _IDENTIFIER_PATTERN.sub(replace_match, normalized_query)
+    # Apply explicit field context first so a labelled numeric enrollment ID
+    # never reaches the LLM as a raw value or gets mistaken for another ID.
+    contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
+        replace_contextual_enrollment,
+        normalized_query,
+    )
+    masked_text = _IDENTIFIER_PATTERN.sub(replace_match, contextual_text)
     return MaskedQuery(text=masked_text, replacements=replacements)
 
 
