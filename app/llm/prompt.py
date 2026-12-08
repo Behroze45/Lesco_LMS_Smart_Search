@@ -83,8 +83,8 @@ OTHER SEMANTICS
 - "Show cases handled by Ahmed Ali" means case rows filtered by advocate.name.
 - "Pending Civil cases" means one case table with both status and category filters.
 - A person's name alone does NOT identify an entity. If the request names a
-  person but does not clearly identify an LMS record type, you MUST clarify
-  instead of guessing whether the person is an advocate, consumer, or case-related.
+  person but does not clearly identify an LMS record type, you MUST clarify instead of guessing
+  whether the person is an advocate, consumer, or case-related.
   Do not infer the entity from matching database records.
 - Clear entity + retrieval intent must not trigger clarification.
 - Reject unrelated general-knowledge, writing, coding or advice requests, and
