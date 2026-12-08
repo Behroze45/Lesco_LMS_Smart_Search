@@ -176,19 +176,18 @@ def _render_sidebar(user):
             with chat_col:
                 if st.button(label, key=f"chat_{chat['session_id']}", use_container_width=True):
                     _load_selected_chat(user["username"], chat["session_id"])
-            with menu_col:
-                with st.popover("⋯", help="Chat options"):
-                    if st.button(
-                        "Delete chat",
-                        key=f"delete_chat_{chat['session_id']}",
-                        type="secondary",
-                        use_container_width=True,
-                    ):
-                        delete_chat(user["username"], chat["session_id"])
-                        if st.session_state.get("chat_id") == chat["session_id"]:
-                            st.session_state["chat_id"] = None
-                            st.session_state["transcript"] = []
-                        st.rerun()
+            with menu_col, st.popover("⋯", help="Chat options"):
+                if st.button(
+                    "Delete chat",
+                    key=f"delete_chat_{chat['session_id']}",
+                    type="secondary",
+                    use_container_width=True,
+                ):
+                    delete_chat(user["username"], chat["session_id"])
+                    if st.session_state.get("chat_id") == chat["session_id"]:
+                        st.session_state["chat_id"] = None
+                        st.session_state["transcript"] = []
+                    st.rerun()
         st.caption("Chats automatically expire 2 hours after the latest activity.")
         if user["role"] == "admin":
             with st.expander("Admin · Query audit"):
