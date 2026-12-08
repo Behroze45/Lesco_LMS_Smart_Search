@@ -17,13 +17,13 @@ from app.search.service import is_missing_value_request, run_search
 from app.security.authentication import authenticate
 from app.ui.persistence import (
     create_chat,
+    delete_chat,
     initialize_stores,
     list_chats,
     load_chat,
     recent_audit,
     record_query,
     save_chat,
-    delete_chat,
 )
 
 data_access = SQLAlchemyDataAccess()
@@ -44,6 +44,8 @@ st.markdown(
     [data-testid="stMarkdownContainer"] p, [data-testid="stChatMessage"] p { font-size:1.05rem; line-height:1.65; }
     [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] { font-size:1rem; }
     [data-testid="stSidebar"] button { font-size:.96rem; min-height:2.55rem; }
+    [data-testid="stPopover"] button { opacity:.45; transition:opacity .15s ease; }
+    [data-testid="stPopover"] button:hover { opacity:1; }
     [data-testid="stChatMessage"] { padding-top:.65rem; padding-bottom:.65rem; }
     [data-testid="stSidebar"] { background:#EDF6F1; border-right:1px solid var(--border); }
     .brand { color:var(--green); font-size:.76rem; font-weight:800; letter-spacing:.13em; }
@@ -170,13 +172,18 @@ def _render_sidebar(user):
         for chat in list_chats(user["username"]):
             title = chat["title"] or "New chat"
             label = title if len(title) <= 34 else title[:31] + "..."
-            chat_col, menu_col = st.columns([8, 1], vertical_alignment="center")
+            chat_col, menu_col = st.columns([8, 1])
             with chat_col:
                 if st.button(label, key=f"chat_{chat['session_id']}", use_container_width=True):
                     _load_selected_chat(user["username"], chat["session_id"])
             with menu_col:
                 with st.popover("⋯", help="Chat options"):
-                    if st.button("Delete chat", key=f"delete_chat_{chat['session_id']}", type="secondary", use_container_width=True):
+                    if st.button(
+                        "Delete chat",
+                        key=f"delete_chat_{chat['session_id']}",
+                        type="secondary",
+                        use_container_width=True,
+                    ):
                         delete_chat(user["username"], chat["session_id"])
                         if st.session_state.get("chat_id") == chat["session_id"]:
                             st.session_state["chat_id"] = None
@@ -206,9 +213,10 @@ def main():
 
     _render_sidebar(user)
     if "transcript" not in st.session_state:
-        restored = load_chat(user["username"], st.session_state["chat_id"])
+        chat_id = st.session_state.get("chat_id")
+        restored = load_chat(user["username"], chat_id) if chat_id else None
         if restored is None:
-            st.session_state["chat_id"] = create_chat(user["username"])
+            st.session_state["chat_id"] = None
             restored = []
         st.session_state["transcript"] = restored
 
