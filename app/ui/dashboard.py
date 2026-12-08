@@ -193,9 +193,11 @@ def main():
     if not st.session_state.get("chat_id"):
         st.session_state["chat_id"] = create_chat(user["username"])
     if "transcript" not in st.session_state:
-        st.session_state["transcript"] = load_chat(
-            user["username"], st.session_state["chat_id"]
-        ) or []
+        restored = load_chat(user["username"], st.session_state["chat_id"])
+        if restored is None:
+            st.session_state["chat_id"] = create_chat(user["username"])
+            restored = []
+        st.session_state["transcript"] = restored
 
     st.markdown('<div class="brand">LEGAL MANAGEMENT SYSTEM</div>', unsafe_allow_html=True)
     st.markdown('<div class="main-title">LESCO Smart Search</div>', unsafe_allow_html=True)
@@ -209,7 +211,10 @@ def main():
         with st.chat_message("user"):
             st.markdown(turn["query"])
         with st.chat_message("assistant"):
-            _render_snapshot(turn["response"])
+            if turn["response"].get("action") == "error":
+                st.error(turn["response"].get("message", "Search failed."))
+            else:
+                _render_snapshot(turn["response"])
 
     prompt = st.chat_input("Ask anything about LMS records...")
     if prompt:
