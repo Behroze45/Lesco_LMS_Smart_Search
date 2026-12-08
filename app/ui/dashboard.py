@@ -246,14 +246,7 @@ def main():
                         clarification_response=cleaned,
                         data_access=data_access,
                     )
-                    transcript[-1]["response"] = {
-                        "action": "clarification",
-                        "message": "Clarification submitted.",
-                    }
-                    transcript.append({
-                        "query": original_query,
-                        "response": _execution_snapshot(execution),
-                    })
+                    transcript[-1]["response"] = _execution_snapshot(execution)
                 else:
                     execution = run_search(
                         cleaned,
