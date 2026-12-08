@@ -13,6 +13,10 @@ class Settings:
     database_url: str
     ollama_url: str
     ollama_model: str
+    llm_provider: str
+    groq_api_key: str
+    groq_base_url: str
+    groq_model: str
     query_default_limit: int
     query_max_limit: int
     query_max_tables: int
@@ -22,9 +26,12 @@ class Settings:
         load_dotenv()
         database_type = os.getenv("DATABASE_TYPE", "sqlite").strip().lower()
         database_url = os.getenv("DATABASE_URL", "").strip()
+        llm_provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
 
         if database_type not in {"sqlite", "oracle"}:
             raise ValueError("DATABASE_TYPE must be either 'sqlite' or 'oracle'.")
+        if llm_provider not in {"ollama", "groq"}:
+            raise ValueError("LLM_PROVIDER must be either 'ollama' or 'groq'.")
 
         if database_type == "oracle" and not database_url:
             raise ValueError(
@@ -51,6 +58,14 @@ class Settings:
                 "OLLAMA_URL", "http://localhost:11434/api/chat"
             ).strip(),
             ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
+            llm_provider=llm_provider,
+            groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
+            groq_base_url=os.getenv(
+                "GROQ_BASE_URL", "https://api.groq.com/openai/v1"
+            ).strip().rstrip("/"),
+            groq_model=os.getenv(
+                "GROQ_MODEL", "qwen/qwen3.8-27b"
+            ).strip(),
             query_default_limit=default_limit,
             query_max_limit=max_limit,
             query_max_tables=max_tables,
