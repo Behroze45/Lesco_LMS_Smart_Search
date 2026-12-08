@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
+from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
 from app.security.authentication import authenticate
 from app.ui.persistence import (
@@ -226,13 +227,40 @@ def main():
         transcript.append({"query": cleaned, "response": {"action": "pending"}})
         record_query(user["username"], cleaned)
         try:
+            previous = transcript[-2] if len(transcript) > 1 else None
+            is_clarification = bool(
+                previous and previous.get("response", {}).get("action") == "clarify"
+            )
             with st.spinner("Understanding your request and searching LMS records..."):
-                execution = run_search(
-                    cleaned,
-                    show_llm_metrics=True,
-                    data_access=data_access,
-                )
-            transcript[-1]["response"] = _execution_snapshot(execution)
+                if is_clarification:
+                    original_query = previous["query"]
+                    entity_hints = mentioned_entity_types(cleaned)
+                    selected_entity = (
+                        entity_hints if is_missing_value_request(original_query)
+                        else (next(iter(entity_hints)) if len(entity_hints) == 1 else None)
+                    )
+                    execution = run_search(
+                        original_query,
+                        show_llm_metrics=True,
+                        clarified_entity=selected_entity,
+                        clarification_response=cleaned,
+                        data_access=data_access,
+                    )
+                    transcript[-1]["response"] = {
+                        "action": "clarification",
+                        "message": "Clarification submitted.",
+                    }
+                    transcript.append({
+                        "query": original_query,
+                        "response": _execution_snapshot(execution),
+                    })
+                else:
+                    execution = run_search(
+                        cleaned,
+                        show_llm_metrics=True,
+                        data_access=data_access,
+                    )
+                    transcript[-1]["response"] = _execution_snapshot(execution)
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
         except (
