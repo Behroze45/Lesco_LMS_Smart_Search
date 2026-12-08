@@ -35,6 +35,8 @@ class SearchExecution:
     results: list[dict]
     elapsed_seconds: float
     clarification_question: str | None = None
+    llm_elapsed_seconds: float | None = None
+    database_elapsed_seconds: float | None = None
 
 
 def _query_language(user_query: str) -> str:
@@ -234,13 +236,16 @@ def run_search(
 
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan)
+        database_started_at = perf_counter()
         results = data_access.execute_search(plan)
+        database_elapsed = perf_counter() - database_started_at
 
         return SearchExecution(
             action="search",
             plan=plan,
             results=results,
             elapsed_seconds=perf_counter() - started_at,
+            database_elapsed_seconds=database_elapsed,
         )
 
     # Mask identifiers across both turns before any user-provided text reaches Ollama.
@@ -277,7 +282,9 @@ def run_search(
         clarification_response=masked_clarification,
         response_language=_query_language(cleaned_query),
     )
+    llm_started_at = perf_counter()
     llm_response = ask_ollama(prompt, show_metrics=show_llm_metrics)
+    llm_elapsed = perf_counter() - llm_started_at
 
     # The model can propose an outcome, but Python validates its exact shape.
     outcome = IntentResponse.model_validate_json(llm_response)
@@ -309,6 +316,7 @@ def run_search(
                     cleaned_query,
                     outcome.clarification_question,
                 ),
+                llm_elapsed_seconds=llm_elapsed,
             )
 
     if outcome.action == "clarify":
@@ -362,13 +370,17 @@ def run_search(
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
+    database_started_at = perf_counter()
     results = data_access.execute_search(plan)
+    database_elapsed = perf_counter() - database_started_at
 
     return SearchExecution(
         action="search",
         plan=plan,
         results=results,
         elapsed_seconds=perf_counter() - started_at,
+        llm_elapsed_seconds=llm_elapsed,
+        database_elapsed_seconds=database_elapsed,
     )
 
 
