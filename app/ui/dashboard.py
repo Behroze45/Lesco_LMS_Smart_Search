@@ -229,7 +229,7 @@ def main():
     st.write("")
 
     for turn_index, turn in enumerate(st.session_state["transcript"]):
-        with st.chat_message("user"): 
+        with st.chat_message("user"):
             st.markdown(turn["query"])
         with st.chat_message("assistant"):
             if turn["response"].get("action") == "error":
