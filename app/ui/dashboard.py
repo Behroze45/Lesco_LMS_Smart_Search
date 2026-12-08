@@ -315,6 +315,7 @@ def render_clarification(execution, pending_query):
                 with st.spinner("Searching the selected LMS records..."):
                     next_execution = run_search(
                         pending_query,
+                        show_llm_metrics=True,
                         clarified_entity=clarified_entity,
                         clarification_response=(
                             clarification_text.strip() or None
@@ -386,7 +387,11 @@ def main():
                 with st.spinner(
                     "Understanding your request and searching LMS records..."
                 ):
-                    execution = run_search(user_query, data_access=data_access)
+                    execution = run_search(
+                        user_query,
+                        show_llm_metrics=True,
+                        data_access=data_access,
+                    )
                     st.session_state["search_execution"] = execution
                     st.session_state["last_search_query"] = user_query.strip()
                     if execution.action == "clarify":
