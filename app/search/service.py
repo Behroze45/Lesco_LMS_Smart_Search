@@ -152,62 +152,6 @@ def _missing_value_clarification(user_query: str) -> str:
     )
 
 
-def _build_civil_cases_with_advocates_plan() -> SearchPlan:
-    """Build a deterministic joined search for Civil cases and their advocates."""
-    columns = [
-        *[
-            FieldReference(entity="case", field=field)
-            for field in sorted(DISPLAYABLE_FIELDS["case"])
-        ],
-        *[
-            FieldReference(entity="advocate", field=field)
-            for field in sorted(DISPLAYABLE_FIELDS["advocate"])
-        ],
-    ]
-    return SearchPlan(
-        operation="search",
-        result_tables=[
-            ResultTablePlan(
-                title="Civil Cases and Allocated Advocates",
-                base_entity="case",
-                columns=columns,
-                filters=[
-                    FilterCondition(
-                        entity="case",
-                        field="category",
-                        operator="equals",
-                        value="Civil",
-                    )
-                ],
-                any_of=[],
-                sort_by=[],
-                limit=settings.query_default_limit,
-            )
-        ],
-        explanation=(
-            "Showing all Civil cases with the details of their allocated advocates."
-        ),
-    )
-
-
-def _is_civil_cases_with_advocates_request(user_query: str) -> bool:
-    """Recognize an explicit Civil-case request that also asks for advocates."""
-    civil_category = re.search(
-        r"\b(?:civil|diwani)\b|دیوانی", user_query, re.IGNORECASE
-    )
-    case_entity = re.search(
-        r"\b(?:cases?|muqadmay|muqadma)\b|کیس(?:ز|وں)?",
-        user_query,
-        re.IGNORECASE,
-    )
-    advocate_entity = bool(
-        mentioned_entity_types(user_query).intersection({"advocate"})
-    )
-    advocate_entity = advocate_entity or bool(
-        re.search(r"وکیل|وکلاء", user_query)
-    )
-    return bool(civil_category and case_entity and advocate_entity)
-
 def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     """Build a bounded OR search across every allowed field of each entity."""
     result_tables = []
@@ -250,6 +194,7 @@ def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
     clarified_entity: str | set[str] | None = None,
+    clarification_response: str | None = None,
     *,
     data_access: DataAccess,
 ) -> SearchExecution:
@@ -299,34 +244,32 @@ def run_search(
             elapsed_seconds=perf_counter() - started_at,
         )
 
-    # This request is fully specified by the user: Civil cases plus their
-    # allocated advocates. Build the supported case-advocate join in Python
-    # instead of allowing an unnecessary LLM clarification to block it.
-    if (
-        clarified_entity is None
-        and not _looks_like_prompt_injection(cleaned_query)
-        and _is_civil_cases_with_advocates_request(cleaned_query)
-    ):
-        plan = _build_civil_cases_with_advocates_plan()
-        validate_search_plan(plan)
-        results = data_access.execute_search(plan)
-        return SearchExecution(
-            action="search",
-            plan=plan,
-            results=results,
-            elapsed_seconds=perf_counter() - started_at,
+    # Mask identifiers across both turns before any user-provided text reaches Ollama.
+    if clarification_response is not None:
+        clarification_response = clarification_response.strip()
+        if not clarification_response or len(clarification_response) > 500:
+            raise ValueError("Clarification text must contain 1 to 500 characters.")
+        separator = "\n__CLARIFICATION_RESPONSE__\n"
+        combined_masked = mask_sensitive_identifiers(
+            cleaned_query + separator + clarification_response
         )
-
-    # Sensitive identifiers are masked before any prompt reaches Ollama.
-    masked_query = mask_sensitive_identifiers(cleaned_query)
+        masked_original, masked_clarification = combined_masked.text.split(
+            separator, maxsplit=1
+        )
+        masked_query = combined_masked
+    else:
+        masked_query = mask_sensitive_identifiers(cleaned_query)
+        masked_original = masked_query.text
+        masked_clarification = None
     prompt_entity = clarified_entity
     if isinstance(prompt_entity, set):
         if len(prompt_entity) != 1:
             raise ValueError("Select exactly one LMS entity for this search.")
         prompt_entity = next(iter(prompt_entity))
     prompt = build_prompt(
-        masked_query.text,
+        masked_original,
         clarified_entity=prompt_entity,
+        clarification_response=masked_clarification,
         response_language=_query_language(cleaned_query),
     )
     llm_response = ask_ollama(prompt, show_metrics=show_llm_metrics)
