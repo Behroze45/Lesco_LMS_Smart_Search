@@ -124,9 +124,13 @@ For search, use this exact structure:
 }}
 Every table must include all seven properties: title, base_entity, columns,
 filters, any_of, sort_by, limit. Every column/filter/sort must use separate
-entity and field keys. Filters require entity, field, operator, value.
-Sorts require entity, field, direction. Use null for empty-value operators.
-Use empty arrays when no filters, OR group or sorting are required.
+entity and field keys. A column object has EXACTLY these two keys:
+{"entity":"case","field":"status"} for the status column.
+Never write {"entity":"case","status":"status"} or put a field name in place
+of the required "field" key. The key is always "field", regardless of which
+database field is requested. Filter objects require entity, field, operator,
+value. Sort objects require entity, field, direction. Use null for empty-value
+operators. Use empty arrays when no filters, OR group or sorting are required.
 Maximum {settings.query_max_tables} result_tables and {settings.query_max_limit}
 rows per table. Never generate SQL. Python validates every plan before execution.
 
