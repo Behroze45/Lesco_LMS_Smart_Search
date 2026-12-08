@@ -132,6 +132,22 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
 
     if response.is_error:
         status = response.status_code
+        try:
+            error_payload = response.json().get("error", {})
+            api_message = error_payload.get("message")
+            api_type = error_payload.get("type")
+            api_code = error_payload.get("code")
+        except (ValueError, AttributeError):
+            api_message = response.text[:1000]
+            api_type = None
+            api_code = None
+
+        diagnostic = api_message or "No additional error detail was supplied."
+        if api_type:
+            diagnostic = f"{api_type}: {diagnostic}"
+        if api_code:
+            diagnostic = f"{diagnostic} (code: {api_code})"
+
         if status == 401:
             detail = "Groq rejected the API key (HTTP 401). Check GROQ_API_KEY."
         elif status == 403:
@@ -151,7 +167,7 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
                 "not upgrade or enable billing automatically."
             )
         else:
-            detail = f"Groq API returned HTTP {status}."
+            detail = f"Groq API returned HTTP {status}: {diagnostic}"
         raise ValueError(f"{detail} No database query was executed.")
 
     result = response.json()
