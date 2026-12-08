@@ -22,12 +22,27 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
     timeout = httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=10.0)
 
     if show_metrics:
-        console.print(f"[dim]Waiting for {MODEL}...[/dim]")
+        console.print(
+            f"[dim]Waiting for {MODEL}... "
+            f"| Prompt characters: {len(prompt):,}[/dim]"
+        )
 
-    with httpx.Client(timeout=timeout) as client:
-        response = client.post(OLLAMA_URL, json=payload)
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            response = client.post(OLLAMA_URL, json=payload)
+    except httpx.ReadTimeout as error:
+        raise ValueError(
+            f"Local model '{MODEL}' did not finish within the 300-second "
+            "response timeout. No database query was executed. Check the "
+            "Ollama server output and local model performance."
+        ) from error
+    except httpx.ConnectError as error:
+        raise ValueError(
+            f"Cannot connect to local Ollama at {OLLAMA_URL}. "
+            "Confirm that Ollama is running and the model is available."
+        ) from error
+
     response.raise_for_status()
-
     result = response.json()
     message = result.get("message", {})
     content = message.get("content", "").strip()
