@@ -97,7 +97,7 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
         "model": GROQ_MODEL,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.7,
-        "max_completion_tokens": 1800,
+        "max_completion_tokens": 900,
         "reasoning_effort": "none",
         "reasoning_format": "hidden",
         "response_format": {"type": "json_object"},
