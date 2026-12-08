@@ -1,17 +1,32 @@
+"""LLM provider clients. Search planning stays separate from database access."""
+
 import httpx
 from rich.console import Console
 
 from app.core.config import settings
 
 OLLAMA_URL = settings.ollama_url
-MODEL = settings.ollama_model
+OLLAMA_MODEL = settings.ollama_model
+GROQ_MODEL = settings.groq_model
 
 console = Console()
 
 
 def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
+    """Compatibility entry point used by the search service and its tests.
+
+    The selected provider is explicit in LLM_PROVIDER. There is deliberately
+    no silent provider fallback: a failed cloud request must not unexpectedly
+    send a query to a different service.
+    """
+    if settings.llm_provider == "groq":
+        return ask_groq(prompt, show_metrics=show_metrics)
+    return _ask_local_ollama(prompt, show_metrics=show_metrics)
+
+
+def _ask_local_ollama(prompt: str, show_metrics: bool = True) -> str:
     payload = {
-        "model": MODEL,
+        "model": OLLAMA_MODEL,
         "messages": [{"role": "user", "content": prompt}],
         "think": False,
         "stream": False,
@@ -23,7 +38,7 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
 
     if show_metrics:
         console.print(
-            f"[dim]Waiting for {MODEL}... "
+            f"[dim]Waiting for local {OLLAMA_MODEL}... "
             f"| Prompt characters: {len(prompt):,}[/dim]"
         )
 
@@ -32,7 +47,7 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
             response = client.post(OLLAMA_URL, json=payload)
     except httpx.ReadTimeout as error:
         raise ValueError(
-            f"Local model '{MODEL}' did not finish within the 300-second "
+            f"Local model '{OLLAMA_MODEL}' did not finish within the 300-second "
             "response timeout. No database query was executed. Check the "
             "Ollama server output and local model performance."
         ) from error
@@ -49,7 +64,7 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
 
     if show_metrics:
         console.print(
-            f"[dim]LLM completed in "
+            f"[dim]Local LLM completed in "
             f"{result.get('total_duration', 0) / 1_000_000_000:.2f}s"
             f" | Prompt tokens: {result.get('prompt_eval_count', 0)}"
             f" | Generated tokens: {result.get('eval_count', 0)}"
@@ -66,5 +81,105 @@ def ask_ollama(prompt: str, show_metrics: bool = True) -> str:
         raise ValueError(
             "The local model returned an empty response. "
             f"Finish reason: {result.get('done_reason', 'unknown')}"
+        )
+    return content
+
+
+def ask_groq(prompt: str, show_metrics: bool = True) -> str:
+    """Send only the already-masked planning prompt to Groq's API."""
+    if not settings.groq_api_key:
+        raise ValueError(
+            "LLM_PROVIDER is set to 'groq' but GROQ_API_KEY is empty. "
+            "Add the key to your local .env file; do not paste it into chat."
+        )
+
+    payload = {
+        "model": GROQ_MODEL,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0,
+        "max_completion_tokens": 700,
+        "response_format": {"type": "json_object"},
+        "stream": False,
+    }
+    timeout = httpx.Timeout(connect=10.0, read=90.0, write=30.0, pool=10.0)
+    endpoint = f"{settings.groq_base_url}/chat/completions"
+
+    if show_metrics:
+        console.print(
+            f"[dim]Waiting for Groq {GROQ_MODEL}... "
+            f"| Prompt characters: {len(prompt):,}[/dim]"
+        )
+
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            response = client.post(
+                endpoint,
+                headers={"Authorization": f"Bearer {settings.groq_api_key}"},
+                json=payload,
+            )
+    except httpx.TimeoutException as error:
+        raise ValueError(
+            "Groq did not respond within 90 seconds. No database query was "
+            "executed. Check connectivity or retry later."
+        ) from error
+    except httpx.ConnectError as error:
+        raise ValueError(
+            "Cannot connect to the Groq API. Check internet connectivity "
+            "and the configured Groq endpoint."
+        ) from error
+
+    if response.is_error:
+        status = response.status_code
+        if status == 401:
+            detail = "Groq rejected the API key (HTTP 401). Check GROQ_API_KEY."
+        elif status == 403:
+            detail = (
+                "Groq denied access to this model or account (HTTP 403). "
+                "Check model availability and your account's plan limits."
+            )
+        elif status == 404:
+            detail = (
+                f"Groq model or endpoint was not found (HTTP 404): {GROQ_MODEL}. "
+                "Verify the model ID in the Groq console."
+            )
+        elif status == 429:
+            detail = (
+                "Groq free-tier rate or token limit was reached (HTTP 429). "
+                "Wait for the limit window to reset; this application will "
+                "not upgrade or enable billing automatically."
+            )
+        else:
+            detail = f"Groq API returned HTTP {status}."
+        raise ValueError(f"{detail} No database query was executed.")
+
+    result = response.json()
+    choices = result.get("choices") or []
+    if not choices:
+        raise ValueError("Groq returned no completion choices. No database query was executed.")
+
+    choice = choices[0]
+    message = choice.get("message") or {}
+    content = (message.get("content") or "").strip()
+    finish_reason = choice.get("finish_reason", "unknown")
+    usage = result.get("usage") or {}
+
+    if show_metrics:
+        console.print(
+            f"[dim]Groq completed"
+            f" | Model: {result.get('model', GROQ_MODEL)}"
+            f" | Prompt tokens: {usage.get('prompt_tokens', 'n/a')}"
+            f" | Generated tokens: {usage.get('completion_tokens', 'n/a')}"
+            f" | Finish reason: {finish_reason}[/dim]"
+        )
+
+    if finish_reason == "length":
+        raise ValueError(
+            "Groq truncated the response at the output-token limit. "
+            "No database query was executed."
+        )
+    if not content:
+        raise ValueError(
+            f"Groq returned an empty response (finish reason: {finish_reason}). "
+            "No database query was executed."
         )
     return content
