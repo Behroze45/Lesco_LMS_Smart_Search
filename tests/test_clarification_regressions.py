@@ -68,7 +68,7 @@ class TestExplicitCivilCaseAdvocateRequests(unittest.TestCase):
         table = execution.plan.result_tables[0]
         self.assertEqual(table.base_entity, "case")
         self.assertEqual(
-            [(item.entity, item.field, item.operator, item.value) for item in table.filters],
+            [\n                (item.entity, item.field, item.operator, item.value)\n                for item in table.filters\n            ],
             [("case", "category", "equals", "Civil")],
         )
         self.assertEqual(table.any_of, [])
@@ -77,7 +77,7 @@ class TestExplicitCivilCaseAdvocateRequests(unittest.TestCase):
             {"case", "advocate"},
         )
         self.assertNotIn("consumer", {item.entity for item in table.columns})
-        self.assertIn("contact", {item.field for item in table.columns if item.entity == "advocate"})
+        advocate_fields = {\n            item.field for item in table.columns\n            if item.entity == "advocate"\n        }\n        self.assertIn("contact", advocate_fields)
         ollama.assert_not_called()
         fake_db.execute_search.assert_called_once_with(execution.plan)
 
