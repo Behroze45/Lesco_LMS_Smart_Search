@@ -35,8 +35,11 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - Exact category/status uses equals; alternatives for one field use in.
 - SQL NULL uses is_null/is_not_null with value null. Empty text is is_empty.
 - Use canonical status values: Pending, Decided, Under Review.
+  Urdu: زیر التوا, فیصلہ شدہ, زیر جائزہ.
 - Category values: Civil, Criminal, Service.
+  Urdu: دیوانی, فوجداری, سروس.
 - Billing values: Paid, Unpaid, Overdue.
+  Urdu: ادا شدہ, غیر ادا شدہ, واجب الادا.
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. For "complete/full details", include every
   approved user-facing field of that entity. Never include id or foreign keys.
