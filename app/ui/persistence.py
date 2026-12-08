@@ -1,7 +1,7 @@
 """Separate SQLite stores for expiring chat memory and permanent query audit."""
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -45,7 +45,7 @@ def initialize_stores():
 
 
 def _now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def purge_expired_chats():
