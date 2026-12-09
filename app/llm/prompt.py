@@ -15,7 +15,7 @@ def build_prompt(
 ) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
     if settings.database_type == "oracle":
-        schema_description = "\\n".join(
+        schema_description = "\n".join(
             f"- {name}: " + ", ".join(
                 field_name
                 for field_name, field in mapping.fields.items()
