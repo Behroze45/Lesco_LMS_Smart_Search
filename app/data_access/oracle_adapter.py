@@ -1,0 +1,247 @@
+"""Fail-closed, single-entity Oracle query execution.
+
+This adapter is deliberately separate from the SQLite SearchPlan path. It
+accepts only the dedicated Oracle request type, maps every identifier through
+the reviewed Oracle registry, and runs inside read-only Oracle transactions.
+Cross-entity joins remain unavailable until a relationship is explicitly
+approved in the registry.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import MetaData, Table, and_, or_, select
+from sqlalchemy.engine import Engine
+
+from app.core.config import settings
+from app.database.oracle_metadata import enable_read_only_transactions
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.schema_registry.registry import SchemaRegistry
+from app.search.schemas import SearchResultTable
+
+MAX_COLUMNS = 20
+MAX_FILTERS = 20
+MAX_IN_VALUES = 100
+MAX_TEXT_LENGTH = 500
+
+
+@dataclass(frozen=True, slots=True)
+class OracleFilter:
+    field: str
+    operator: str
+    value: Any = None
+
+
+@dataclass(frozen=True, slots=True)
+class OracleSort:
+    field: str
+    direction: str = "asc"
+
+
+@dataclass(frozen=True, slots=True)
+class OracleQuery:
+    entity: str
+    columns: tuple[str, ...]
+    filters: tuple[OracleFilter, ...] = ()
+    sort_by: tuple[OracleSort, ...] = ()
+    limit: int = settings.query_default_limit
+    title: str = "Search Results"
+
+
+class OracleReadOnlyDataAccess:
+    """Execute allowlisted Oracle SELECT statements; never writes."""
+
+    def __init__(
+        self,
+        engine: Engine,
+        *,
+        registry: SchemaRegistry = ORACLE_SCHEMA_REGISTRY,
+        schema: str | None = None,
+    ) -> None:
+        if engine.dialect.name != "oracle":
+            raise ValueError("OracleReadOnlyDataAccess requires an Oracle engine.")
+        self._engine = engine
+        self._registry = registry
+        self._schema = schema
+        enable_read_only_transactions(engine)
+
+    def _validate(self, request: OracleQuery) -> None:
+        entity = self._registry.get_entity(request.entity)
+        if not entity.physical_table or not entity.key_columns:
+            raise ValueError("Oracle entity has no reviewed physical table/key.")
+        if not 1 <= len(request.columns) <= MAX_COLUMNS:
+            raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
+        if len(request.columns) != len(set(request.columns)):
+            raise ValueError("Duplicate selected fields are not allowed.")
+        if len(request.filters) > MAX_FILTERS:
+            raise ValueError(f"At most {MAX_FILTERS} filters are allowed.")
+        if len(request.sort_by) > 5:
+            raise ValueError("At most 5 sort fields are allowed.")
+        if not 1 <= request.limit <= settings.query_max_limit:
+            raise ValueError(
+                f"Limit must be between 1 and {settings.query_max_limit}."
+            )
+
+        for name in request.columns:
+            if not self._registry.get_field(request.entity, name).displayable:
+                raise ValueError(f"Field {request.entity}.{name} is not displayable.")
+        for item in request.filters:
+            field = self._registry.get_field(request.entity, item.field)
+            if not field.filterable:
+                raise ValueError(f"Field {request.entity}.{item.field} is not filterable.")
+            self._validate_filter(field.data_type, item)
+        for item in request.sort_by:
+            field = self._registry.get_field(request.entity, item.field)
+            if not field.sortable:
+                raise ValueError(f"Field {request.entity}.{item.field} is not sortable.")
+            if item.direction not in {"asc", "desc"}:
+                raise ValueError("Sort direction must be 'asc' or 'desc'.")
+
+    @staticmethod
+    def _validate_filter(data_type: str, item: OracleFilter) -> None:
+        operator = item.operator
+        null_operators = {"is_null", "is_not_null"}
+        if operator in null_operators:
+            if item.value is not None:
+                raise ValueError(f"{operator} does not accept a value.")
+            return
+        if operator not in {
+            "equals", "not_equals", "contains", "starts_with", "in",
+            "greater_than", "less_than", "greater_or_equal", "less_or_equal",
+        }:
+            raise ValueError(f"Unsupported Oracle filter operator: {operator}.")
+        values = item.value if operator == "in" else [item.value]
+        if operator == "in":
+            if not isinstance(values, (list, tuple)) or not values:
+                raise ValueError("'in' requires a non-empty list.")
+            if len(values) > MAX_IN_VALUES:
+                raise ValueError(f"'in' supports at most {MAX_IN_VALUES} values.")
+        elif isinstance(item.value, (list, tuple, dict, set)) or item.value is None:
+            raise ValueError(f"{operator} requires one non-null scalar value.")
+
+        for value in values:
+            if data_type == "text":
+                if not isinstance(value, str):
+                    raise TypeError("Text filters require string values.")
+                if len(value) > MAX_TEXT_LENGTH:
+                    raise ValueError("Text filter values exceed 500 characters.")
+                if operator in {"greater_than", "less_than", "greater_or_equal", "less_or_equal"}:
+                    raise ValueError("Ordered comparisons are not supported for text.")
+            elif data_type == "numeric":
+                if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+                    raise TypeError("Numeric filters require numeric values.")
+                if operator in {"contains", "starts_with"}:
+                    raise ValueError(f"{operator} is not supported for numeric fields.")
+            elif data_type == "date":
+                if isinstance(value, str):
+                    try:
+                        date.fromisoformat(value)
+                    except ValueError:
+                        raise ValueError("Date filters require YYYY-MM-DD values.") from None
+                elif not isinstance(value, (date, datetime)):
+                    raise TypeError("Date filters require YYYY-MM-DD values.")
+                if operator in {"contains", "starts_with"}:
+                    raise ValueError(f"{operator} is not supported for date fields.")
+            else:
+                raise ValueError(f"Unsupported Oracle field type: {data_type}.")
+
+    @staticmethod
+    def _filter_expression(column, data_type: str, item: OracleFilter):
+        operator = item.operator
+        value = item.value
+        if operator == "is_null":
+            return column.is_(None)
+        if operator == "is_not_null":
+            return column.is_not(None)
+        if data_type == "date":
+            if isinstance(value, str):
+                value = date.fromisoformat(value)
+            elif isinstance(value, list):
+                value = [date.fromisoformat(v) if isinstance(v, str) else v for v in value]
+        if operator == "in":
+            return column.in_(value)
+        if operator == "equals":
+            return column == value
+        if operator == "not_equals":
+            return column != value
+        if operator in {"contains", "starts_with"}:
+            escaped = value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            pattern = f"%{escaped}%" if operator == "contains" else f"{escaped}%"
+            return column.ilike(pattern, escape="!")
+        if operator == "greater_than":
+            return column > value
+        if operator == "less_than":
+            return column < value
+        if operator == "greater_or_equal":
+            return column >= value
+        if operator == "less_or_equal":
+            return column <= value
+        raise ValueError(f"Unsupported Oracle filter operator: {operator}.")
+
+    def _build_statement(self, table: Table, request: OracleQuery):
+        selected = [
+            table.c[self._registry.get_field(request.entity, name).physical_column]
+            .label(name)
+            for name in request.columns
+        ]
+        statement = select(*selected).select_from(table)
+        conditions = [
+            self._filter_expression(
+                table.c[self._registry.get_field(request.entity, item.field).physical_column],
+                self._registry.get_field(request.entity, item.field).data_type,
+                item,
+            )
+            for item in request.filters
+        ]
+        if conditions:
+            statement = statement.where(and_(*conditions))
+        for item in request.sort_by:
+            field = self._registry.get_field(request.entity, item.field)
+            column = table.c[field.physical_column]
+            statement = statement.order_by(
+                column.desc() if item.direction == "desc" else column.asc()
+            )
+        return statement.limit(request.limit)
+
+    def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
+        """Run one reviewed single-entity SELECT and normalize its result."""
+        self._validate(request)
+        entity = self._registry.get_entity(request.entity)
+        metadata = MetaData()
+        with self._engine.connect() as connection:
+            with connection.begin():
+                table = Table(
+                    entity.physical_table,
+                    metadata,
+                    schema=self._schema,
+                    autoload_with=connection,
+                )
+                statement = self._build_statement(table, request)
+                records = connection.execute(statement).mappings().all()
+
+        headers = [
+            self._registry.get_field(request.entity, name).label
+            for name in request.columns
+        ]
+        rows = []
+        for record in records:
+            row = {}
+            for name, label in zip(request.columns, headers):
+                value = record[name]
+                if isinstance(value, (date, datetime)):
+                    value = value.isoformat()
+                row[label] = "" if value is None else str(value)
+            rows.append(row)
+        return [{"title": request.title, "table": SearchResultTable(
+            columns=headers, rows=rows
+        )}]
+
+
+__all__ = [
+    "OracleFilter",
+    "OracleQuery",
+    "OracleReadOnlyDataAccess",
+    "OracleSort",
+]
