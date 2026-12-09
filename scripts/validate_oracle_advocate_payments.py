@@ -4,7 +4,7 @@ Only aggregate counts are printed. No payment values, advocate/case details,
 or other business rows are selected for display or persisted.
 """
 
-from sqlalchemy import MetaData, Table, and_, func, or_, select
+from sqlalchemy import and_, func, MetaData, or_, select, Table
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -61,9 +61,10 @@ def main() -> int:
         )
         return 2
 
+    from sqlalchemy import inspect
+
     from app.database.connection import engine
     from app.database.oracle_metadata import enable_read_only_transactions
-    from sqlalchemy import inspect
 
     try:
         inspector = inspect(engine)
