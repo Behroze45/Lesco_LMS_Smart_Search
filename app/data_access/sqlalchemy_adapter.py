@@ -1,4 +1,4 @@
-"""SQLAlchemy-backed data-access adapter for the current development store."""
+"""Configured SQLAlchemy data access for Oracle LMS or the isolated development store."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -7,10 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.data_access.interfaces import DataAccess
-from app.database.connection import SessionLocal
-from app.search.query_builder import execute_search_plan
-from app.database.connection import engine
 from app.data_access.oracle_adapter import OracleReadOnlyDataAccess
+from app.database.connection import SessionLocal, engine
+from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
 
 
