@@ -167,5 +167,3 @@ SELECT COUNT(*) AS child_rows,
 FROM "PartyOfficeInstructions" p
 LEFT JOIN "OfficeAddress" o ON o."OfficeAddressId" = p."OfficeAddressId";
 
--- Full declared-key/FK validation appended from supplied metadata export.
-/* BEGIN GENERATED VALIDATION BLOCK */
