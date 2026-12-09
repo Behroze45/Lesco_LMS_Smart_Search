@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import URL
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,6 +12,7 @@ class Settings:
     app_env: str
     database_type: str
     database_url: str
+    oracle_schema: str | None
     ollama_url: str
     ollama_model: str
     llm_provider: str
@@ -34,10 +36,7 @@ class Settings:
             raise ValueError("LLM_PROVIDER must be either 'ollama' or 'groq'.")
 
         if database_type == "oracle" and not database_url:
-            raise ValueError(
-                "DATABASE_URL is required when DATABASE_TYPE=oracle. "
-                "Use an approved read-only Oracle connection URL."
-            )
+            database_url = _build_oracle_url_from_env()
 
         default_limit = _positive_int("QUERY_DEFAULT_LIMIT", 100)
         max_limit = _positive_int("QUERY_MAX_LIMIT", 500)
@@ -54,6 +53,7 @@ class Settings:
             app_env=os.getenv("APP_ENV", "development").strip().lower(),
             database_type=database_type,
             database_url=database_url or "sqlite:///./data/lesco_smart_search.db",
+            oracle_schema=os.getenv("ORACLE_SCHEMA", "").strip() or None,
             ollama_url=os.getenv(
                 "OLLAMA_URL", "http://localhost:11434/api/chat"
             ).strip(),
@@ -70,6 +70,36 @@ class Settings:
             query_max_limit=max_limit,
             query_max_tables=max_tables,
         )
+
+
+def _build_oracle_url_from_env() -> str:
+    """Build an Oracle URL without requiring credentials in DATABASE_URL."""
+    username = os.getenv("ORACLE_USER", "").strip()
+    password = os.getenv("ORACLE_PASSWORD", "")
+    host = os.getenv("ORACLE_HOST", "").strip()
+    port = _positive_int("ORACLE_PORT", 1521)
+    service_name = os.getenv("ORACLE_SERVICE_NAME", "").strip()
+    sid = os.getenv("ORACLE_SID", "").strip()
+
+    if not all((username, password, host)):
+        raise ValueError(
+            "Set ORACLE_USER, ORACLE_PASSWORD and ORACLE_HOST, or provide "
+            "DATABASE_URL when DATABASE_TYPE=oracle."
+        )
+    if bool(service_name) == bool(sid):
+        raise ValueError(
+            "Set exactly one of ORACLE_SERVICE_NAME or ORACLE_SID for Oracle."
+        )
+
+    query = {"service_name": service_name} if service_name else {"sid": sid}
+    return URL.create(
+        "oracle+oracledb",
+        username=username,
+        password=password,
+        host=host,
+        port=port,
+        query=query,
+    ).render_as_string(hide_password=False)
 
 
 def _positive_int(name: str, default: int) -> int:
