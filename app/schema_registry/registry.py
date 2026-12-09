@@ -17,12 +17,16 @@ class FieldDefinition:
     displayable: bool = False
     filterable: bool = False
     sortable: bool = False
+    physical_column: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class EntityDefinition:
     name: str
     fields: Mapping[str, FieldDefinition]
+    physical_table: str | None = None
+    key_columns: tuple[str, ...] = ()
+    key_review: str | None = None
 
 
 class SchemaRegistry:
