@@ -223,12 +223,21 @@ class OracleReadOnlyDataAccess:
         ]
         if conditions:
             statement = statement.where(and_(*conditions))
+        ordered_columns = set()
         for item in request.sort_by:
             field = self._registry.get_field(request.entity, item.field)
             column = table.c[field.physical_column]
             statement = statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
+            ordered_columns.add(field.physical_column)
+
+        # Stable key tie-breakers prevent rows moving between OFFSET pages
+        # when the user-selected sort field contains duplicate values.
+        for key_column in self._registry.get_entity(request.entity).key_columns:
+            if key_column not in ordered_columns:
+                statement = statement.order_by(table.c[key_column].asc())
+
         return statement.offset(request.offset).limit(request.limit)
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
