@@ -12,7 +12,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, or_, select
+from sqlalchemy import MetaData, Table, and_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
@@ -90,12 +90,16 @@ class OracleReadOnlyDataAccess:
         for item in request.filters:
             field = self._registry.get_field(request.entity, item.field)
             if not field.filterable:
-                raise ValueError(f"Field {request.entity}.{item.field} is not filterable.")
+                raise ValueError(
+                    f"Field {request.entity}.{item.field} is not filterable."
+                )
             self._validate_filter(field.data_type, item)
         for item in request.sort_by:
             field = self._registry.get_field(request.entity, item.field)
             if not field.sortable:
-                raise ValueError(f"Field {request.entity}.{item.field} is not sortable.")
+                raise ValueError(
+                    f"Field {request.entity}.{item.field} is not sortable."
+                )
             if item.direction not in {"asc", "desc"}:
                 raise ValueError("Sort direction must be 'asc' or 'desc'.")
 
@@ -127,10 +131,15 @@ class OracleReadOnlyDataAccess:
                     raise TypeError("Text filters require string values.")
                 if len(value) > MAX_TEXT_LENGTH:
                     raise ValueError("Text filter values exceed 500 characters.")
-                if operator in {"greater_than", "less_than", "greater_or_equal", "less_or_equal"}:
+                if operator in {
+                    "greater_than", "less_than",
+                    "greater_or_equal", "less_or_equal",
+                }:
                     raise ValueError("Ordered comparisons are not supported for text.")
             elif data_type == "numeric":
-                if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+                if isinstance(value, bool) or not isinstance(
+                    value, (int, float, Decimal)
+                ):
                     raise TypeError("Numeric filters require numeric values.")
                 if operator in {"contains", "starts_with"}:
                     raise ValueError(f"{operator} is not supported for numeric fields.")
@@ -139,7 +148,9 @@ class OracleReadOnlyDataAccess:
                     try:
                         date.fromisoformat(value)
                     except ValueError:
-                        raise ValueError("Date filters require YYYY-MM-DD values.") from None
+                        raise ValueError(
+                            "Date filters require YYYY-MM-DD values."
+                        ) from None
                 elif not isinstance(value, (date, datetime)):
                     raise TypeError("Date filters require YYYY-MM-DD values.")
                 if operator in {"contains", "starts_with"}:
@@ -158,8 +169,11 @@ class OracleReadOnlyDataAccess:
         if data_type == "date":
             if isinstance(value, str):
                 value = date.fromisoformat(value)
-            elif isinstance(value, list):
-                value = [date.fromisoformat(v) if isinstance(v, str) else v for v in value]
+            elif isinstance(value, (list, tuple)):
+                value = [
+                    date.fromisoformat(v) if isinstance(v, str) else v
+                    for v in value
+                ]
         if operator == "in":
             return column.in_(value)
         if operator == "equals":
@@ -189,7 +203,11 @@ class OracleReadOnlyDataAccess:
         statement = select(*selected).select_from(table)
         conditions = [
             self._filter_expression(
-                table.c[self._registry.get_field(request.entity, item.field).physical_column],
+                table.c[
+                    self._registry.get_field(
+                        request.entity, item.field
+                    ).physical_column
+                ],
                 self._registry.get_field(request.entity, item.field).data_type,
                 item,
             )
