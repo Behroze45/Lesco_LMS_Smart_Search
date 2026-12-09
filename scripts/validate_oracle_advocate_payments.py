@@ -1,10 +1,10 @@
-"""Validate AdvocatePayments keys, references and fee arithmetic read-only.
+""""Validate AdvocatePayments keys, references and fee arithmetic read-only.
 
 Only aggregate counts are printed. No payment values, advocate/case details,
 or other business rows are selected for display or persisted.
 """
 
-from sqlalchemy import and_, func, MetaData, or_, select, Table
+from sqlalchemy import MetaData, Table, and_, func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
