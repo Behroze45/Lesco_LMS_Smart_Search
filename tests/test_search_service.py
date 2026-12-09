@@ -234,6 +234,39 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
         )
 
+    def test_oracle_cnic_identifier_is_routed_by_python_without_llm_exposure(self):
+        from app.security.input_guard import mask_sensitive_identifiers
+        from app.security.identifier_enforcer import enforce_identifier_routes
+        from app.search.schemas import FieldReference, FilterCondition, ResultTablePlan, SearchPlan
+
+        query = "show advocate with CNIC 35202-1234567-1"
+        masked = mask_sensitive_identifiers(query)
+        self.assertNotIn("35202-1234567-1", masked.text)
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate",
+                    base_entity="advocate",
+                    columns=[FieldReference(entity="advocate", field="name")],
+                    filters=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="equals",
+                            value="__CNIC_1__",
+                        )
+                    ],
+                )
+            ],
+            explanation="Advocate lookup",
+        )
+        with patch("app.core.config.settings.database_type", "oracle"):
+            routed = enforce_identifier_routes(plan, masked.replacements)
+        condition = routed.result_tables[0].filters[0]
+        self.assertEqual((condition.entity, condition.field), ("advocate", "cnic"))
+        self.assertEqual(condition.value, "35202-1234567-1")
+
     def test_separate_case_requests_remain_separate_tables(self):
         query = (
             "LESCO-2025-001 case dekhao aur "
