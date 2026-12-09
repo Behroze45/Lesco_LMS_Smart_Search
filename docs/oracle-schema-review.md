@@ -94,3 +94,41 @@ transaction-level read-only hook is defense in depth.
 
 Chat history and query-audit SQLite stores are independent of LMS business
 data and remain local by design.
+
+## Complete declared foreign-key inventory
+
+The supplied constraints export contains eight enabled, validated foreign-key
+constraints. They are grouped below without conflating security relationships
+with LMS business relationships:
+
+| Child table.column | Parent table.column | Classification |
+|---|---|---|
+| `ACTIVITY_LOGS.USERID` | `USERS.ID` | Audit/security; excluded from search |
+| `MODEL_HAS_PERMISSIONS.PERMISSION_ID` | `PERMISSIONS.ID` | Authorization; excluded |
+| `MODEL_HAS_ROLES.ROLE_ID` | `ROLES.ID` | Authorization; excluded |
+| `ROLE_HAS_PERMISSIONS.ROLE_ID` | `ROLES.ID` | Authorization; excluded |
+| `ROLE_HAS_PERMISSIONS.PERMISSION_ID` | `PERMISSIONS.ID` | Authorization; excluded |
+| `MultiOfcCases.CaseId` | `Cases.CaseId` | LMS business relationship; not yet enabled |
+| `MultiOfcCases.OfficeAddressId` | `OfficeAddress.OfficeAddressId` | LMS business relationship; not yet enabled |
+| `PartyOfficeInstructions.OfficeAddressId` | `OfficeAddress.OfficeAddressId` | LMS business relationship; not yet enabled |
+
+All eight constraints are reported ENABLED and VALIDATED in the export.
+This establishes declared referential constraints; it does not by itself
+approve the child tables or their fields for general Smart Search exposure.
+The three business relationships need row-count/cardinality and field-sensitivity
+review before they are added to the executable search graph.
+
+## Additional case–advocate relationship candidate
+
+The `CounselEngagements` table contains `EngagementId`, `CaseId`,
+`AdvocateId`, engagement/cancellation dates, actor identifiers, and a
+cancellation reason. Its `EngagementId` is declared as the table primary key.
+The supplied constraints export does not declare foreign keys from
+`CounselEngagements.CaseId` or `CounselEngagements.AdvocateId`.
+
+This table may represent case-to-advocate allocation history or engagement
+records, so it must be evaluated before treating `Cases.AdvocateId` as the
+only allocation relationship. It is not enabled as a search entity or join
+until its row counts, nulls, unmatched references, duplicate case/advocate
+pairs, cancellation semantics, and relationship cardinality have been checked.
+
