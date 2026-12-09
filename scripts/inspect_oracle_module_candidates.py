@@ -8,7 +8,6 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 
-
 # Candidates are drawn from the LMS menu and the existing schema inventory.
 # Names preserve Oracle's exact quoted/mixed-case spelling.
 CANDIDATE_TABLES = (
