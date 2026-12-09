@@ -1,11 +1,17 @@
 from datetime import date
 
+from app.core.config import settings
 from app.database.connection import Base, SessionLocal, engine
 from app.database.models import Advocate, Case, Consumer
 
 
 def create_database():
     """Create and additively seed a clearly synthetic LMS development dataset."""
+    if settings.database_type != "sqlite":
+        raise RuntimeError(
+            "Synthetic development seed data is restricted to SQLite; "
+            "refusing to create or modify tables in Oracle."
+        )
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
