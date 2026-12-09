@@ -306,3 +306,22 @@ tests compile Oracle-dialect SQL and verify allowlisting, bind parameters,
 filter validation, and rejection of unreviewed entities/fields. Live Oracle
 execution has not yet been enabled or tested from this development environment.
 
+
+## Running the live metadata gate
+
+Before wiring Oracle into the planner, run the targeted read-only metadata
+check against the configured LMS test database:
+
+```cmd
+uv run python scripts/validate_oracle_runtime.py
+```
+
+Set `DATABASE_TYPE=oracle` and the existing Oracle connection variables in
+your local `.env` first. The script inspects only the four allowlisted
+business tables (`Cases`, `AdvocateInformation`, `CaseProceeding`, and
+`DirectionCases`). It checks exact table/column names, logical data types,
+and declared primary keys. It does not select business rows or change schema
+objects. Missing mappings or mismatches produce a non-zero exit status.
+
+This is a live schema compatibility gate only; it does not enable Smart Search
+queries or activate any relationship.
