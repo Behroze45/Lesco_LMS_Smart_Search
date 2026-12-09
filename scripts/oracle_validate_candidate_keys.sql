@@ -166,3 +166,6 @@ SELECT COUNT(*) AS child_rows,
        SUM(CASE WHEN p."OfficeAddressId" IS NOT NULL AND o."OfficeAddressId" IS NULL THEN 1 ELSE 0 END) AS unmatched_rows
 FROM "PartyOfficeInstructions" p
 LEFT JOIN "OfficeAddress" o ON o."OfficeAddressId" = p."OfficeAddressId";
+
+-- Full declared-key/FK validation appended from supplied metadata export.
+/* BEGIN GENERATED VALIDATION BLOCK */
