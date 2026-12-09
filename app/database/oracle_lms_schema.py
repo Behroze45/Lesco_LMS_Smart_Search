@@ -169,6 +169,20 @@ EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
 })
 
 
+def _logical_oracle_type(data_type: str) -> str | None:
+    """Normalize Oracle scalar types to the manifest's logical field types."""
+    normalized = data_type.upper().strip()
+    if normalized.startswith(("DATE", "TIMESTAMP")):
+        return "date"
+    if normalized.startswith(("NUMBER", "FLOAT", "INTEGER", "DECIMAL")):
+        return "numeric"
+    if normalized.startswith(
+        ("VARCHAR", "NVARCHAR", "CHAR", "NCHAR", "CLOB", "NCLOB", "LONG")
+    ):
+        return "text"
+    return None
+
+
 def validate_oracle_mappings(
     tables: tuple[OracleTable, ...],
 ) -> tuple[str, ...]:
@@ -182,7 +196,8 @@ def validate_oracle_mappings(
             errors.append(f"Missing mapped table: {entity.table}")
             continue
 
-        available_columns = {column.name for column in table.columns}
+        columns_by_name = {column.name: column for column in table.columns}
+        available_columns = set(columns_by_name)
         for key_column in entity.key_columns:
             if key_column not in available_columns:
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
@@ -200,6 +215,17 @@ def validate_oracle_mappings(
                 errors.append(
                     f"Missing mapped column: {entity.table}.{field.column} "
                     f"(logical field {entity.entity}.{logical_name})"
+                )
+                continue
+
+            actual_type = _logical_oracle_type(
+                columns_by_name[field.column].data_type
+            )
+            if actual_type != field.data_type:
+                errors.append(
+                    f"Data-type mismatch for {entity.table}.{field.column}: "
+                    f"expected {field.data_type}, found "
+                    f"{actual_type or columns_by_name[field.column].data_type}"
                 )
 
     for relation in ORACLE_RELATIONSHIPS:
