@@ -154,7 +154,7 @@ def parse_entity_selection(answer):
         }
 
     if normalized in all_aliases or re.search(
-        r"\b(all of them|all entities|sabhi|chaaron|teeno)\b",
+        r"\b(all of them|all entities|all three|all 3|sabhi|chaaron|teeno)\b",
         normalized,
     ):
         return (
