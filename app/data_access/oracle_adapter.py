@@ -85,7 +85,11 @@ class OracleReadOnlyDataAccess:
             raise ValueError(
                 f"Limit must be between 1 and {settings.query_max_limit}."
             )
-        if isinstance(request.offset, bool) or not 0 <= request.offset <= MAX_OFFSET:
+        if (
+            isinstance(request.offset, bool)
+            or not isinstance(request.offset, int)
+            or not 0 <= request.offset <= MAX_OFFSET
+        ):
             raise ValueError(f"Offset must be between 0 and {MAX_OFFSET}.")
 
         for name in request.columns:
