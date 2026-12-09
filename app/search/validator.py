@@ -64,7 +64,7 @@ DATE_OPERATORS = {
 if settings.database_type != "oracle":
     DATE_OPERATORS.update({"is_empty", "is_not_empty"})
 
-MAX_FILTERS_PER_PLAN = 20
+MAX_FILTERS_PER_PLAN = 50
 MAX_IN_VALUES = 100
 MAX_TEXT_VALUE_LENGTH = 500
 
