@@ -19,7 +19,7 @@ class SQLAlchemyDataAccess:
         session_factory: Callable[[], Session] = SessionLocal,
     ) -> None:
         self._oracle_adapter = (
-            OracleReadOnlyDataAccess(engine, schema=settings.oracle_schema)
+            OracleReadOnlyDataAccess(engine, schema=getattr(settings, "oracle_schema", None))
             if settings.database_type == "oracle"
             else None
         )
