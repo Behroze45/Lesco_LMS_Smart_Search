@@ -4,7 +4,7 @@ Only aggregate counts are printed. No payment values, advocate/case details,
 or other business rows are selected for display or persisted.
 """
 
-from sqlalchemy import MetaData, Table, and_, case, func, or_, select
+from sqlalchemy import MetaData, Table, and_, func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
