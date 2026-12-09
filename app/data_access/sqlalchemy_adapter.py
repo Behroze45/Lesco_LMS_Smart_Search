@@ -5,10 +5,11 @@ from contextlib import contextmanager
 
 from sqlalchemy.orm import Session
 
+from app.database.connection import SessionLocal, engine
+
 from app.core.config import settings
 from app.data_access.interfaces import DataAccess
 from app.data_access.oracle_adapter import OracleReadOnlyDataAccess
-from app.database.connection import SessionLocal, engine
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
 
@@ -18,6 +19,10 @@ class SQLAlchemyDataAccess:
         self,
         session_factory: Callable[[], Session] = SessionLocal,
     ) -> None:
+        if settings.database_type == "oracle" and engine.dialect.name != "oracle":
+            raise RuntimeError(
+                "Oracle mode requires the dedicated LMS Oracle adapter and an Oracle engine."
+            )
         self._oracle_adapter = (
             OracleReadOnlyDataAccess(engine, schema=getattr(settings, "oracle_schema", None))
             if settings.database_type == "oracle"
