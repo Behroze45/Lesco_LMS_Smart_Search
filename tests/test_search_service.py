@@ -28,8 +28,8 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertFalse(_is_full_detail_request("show pending cases"))
 
     def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
-        from app.search.service import _apply_oracle_full_detail_columns
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+        from app.search.service import _apply_oracle_full_detail_columns
 
         plan = SearchPlan(
             result_tables=[
