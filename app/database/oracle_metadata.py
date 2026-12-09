@@ -1,0 +1,96 @@
+"""Oracle engine safety hooks and read-only schema introspection.
+
+This module deliberately discovers metadata only. It does not reflect tables
+into the application's query models or make unreviewed columns searchable.
+"""
+
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import Engine, event, inspect
+
+
+@dataclass(frozen=True, slots=True)
+class OracleColumn:
+    name: str
+    data_type: str
+    nullable: bool
+
+
+@dataclass(frozen=True, slots=True)
+class OracleTable:
+    name: str
+    columns: tuple[OracleColumn, ...]
+    primary_key: tuple[str, ...]
+    foreign_keys: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...]
+
+
+def enable_read_only_transactions(engine: Engine) -> None:
+    """Make every Oracle transaction read-only before its first statement.
+
+    The database account should ALSO be granted SELECT-only privileges. This
+    transaction guard is defence in depth, not a substitute for DB grants.
+    """
+    if engine.dialect.name != "oracle":
+        raise ValueError("Read-only Oracle mode requires an Oracle SQLAlchemy engine.")
+
+    if engine.info.get("oracle_read_only_transactions"):
+        return
+
+    @event.listens_for(engine, "begin")
+    def _set_transaction_read_only(connection: Any) -> None:
+        connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+
+    engine.info["oracle_read_only_transactions"] = True
+
+
+def inspect_oracle_schema(engine: Engine, schema: str | None = None) -> tuple[OracleTable, ...]:
+    """Return Oracle table/column/key metadata without reading business rows."""
+    if engine.dialect.name != "oracle":
+        raise ValueError("Schema inspection requires an Oracle SQLAlchemy engine.")
+
+    inspector = inspect(engine)
+    table_names = sorted(inspector.get_table_names(schema=schema))
+    discovered: list[OracleTable] = []
+
+    for table_name in table_names:
+        columns = tuple(
+            OracleColumn(
+                name=column["name"],
+                data_type=str(column["type"]),
+                nullable=bool(column.get("nullable", True)),
+            )
+            for column in inspector.get_columns(table_name, schema=schema)
+        )
+        primary_key = tuple(
+            inspector.get_pk_constraint(table_name, schema=schema).get(
+                "constrained_columns"
+            ) or ()
+        )
+        foreign_keys = tuple(
+            (
+                str(item.get("name") or ""),
+                str(item.get("referred_table") or ""),
+                tuple(item.get("constrained_columns") or ()),
+                tuple(item.get("referred_columns") or ()),
+            )
+            for item in inspector.get_foreign_keys(table_name, schema=schema)
+        )
+        discovered.append(
+            OracleTable(
+                name=table_name,
+                columns=columns,
+                primary_key=primary_key,
+                foreign_keys=foreign_keys,
+            )
+        )
+
+    return tuple(discovered)
+
+
+__all__ = [
+    "OracleColumn",
+    "OracleTable",
+    "enable_read_only_transactions",
+    "inspect_oracle_schema",
+]
