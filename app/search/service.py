@@ -77,9 +77,13 @@ def _fallback_clarification(user_query: str) -> str:
             "کیا یہ وکیل، کیس، عدالتی کارروائی یا ڈائریکشن کیس ہے؟"
         )
     if language == "roman_urdu":
+        if settings.database_type == "oracle":
+            record_types = "advocate, case, proceeding ya direction case"
+        else:
+            record_types = "advocate, consumer, ya case"
         return (
             f"Aap {subject} ke hawale se kis LMS record ki baat kar rahe hain? "
-            "Kya yeh advocate, case, proceeding ya direction case se related record hai?"
+            f"Kya yeh {record_types} se related record hai?"
         )
     return (
         f"Are you asking about {subject} as an advocate or a case record? "
@@ -139,19 +143,19 @@ def _missing_value_clarification(user_query: str) -> str:
     if re.search(r"[\u0600-\u06ff]", user_query):
         return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
     lowered = user_query.casefold()
+    if settings.database_type == "oracle":
+        entities = "advocates, cases, proceedings, ya direction cases"
+    else:
+        entities = "advocates, consumers, ya cases"
     if any(
         marker in lowered
         for marker in ("mujhy", "mujhe", "dekhao", "dikhao", "k ", "ki ", "hain", "hai")
     ):
         return (
-            "Aap kis type ke LMS records dekhna chahte hain — advocates, "
-            "cases, proceedings, ya direction cases? Main records dikha dunga "
-            "jin ki kisi field mein NULL value hai."
+            f"Aap kis type ke LMS records dekhna chahte hain — {entities}? "
+            "Main records dikha dunga jin ki kisi field mein NULL value hai."
         )
-    return (
-        "Which LMS records should I check for NULL fields: advocates, cases, "
-        "proceedings, or direction cases?"
-    )
+    return f"Which LMS records should I check for NULL fields: {entities}?"
 
 
 def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
