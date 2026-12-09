@@ -256,3 +256,26 @@ The current planner, registry, and entity schemas still describe only the
 development entities. No Oracle entities or relationships were enabled by
 this review.
 
+
+## Oracle registry foundation (metadata-only)
+
+A separate `app/schema_registry/oracle_registry.py` now projects the reviewed
+Oracle manifest into the same technology-independent registry contract used
+by the application. This keeps the current development registry unchanged:
+the SQLite entities remain `case`, `advocate`, and `consumer`, while the
+Oracle registry describes only `case`, `advocate`, `case_proceeding`, and
+`direction_case`.
+
+Each Oracle entity carries its exact physical table name, internal key
+columns, and key-evidence classification. Each logical field retains its
+physical Oracle column name and independent display/filter/sort permissions.
+The projected field mappings are immutable. Unknown entities and fields
+continue to fail closed.
+
+No Oracle relationships are active in this registry because none of the
+currently documented relationship mappings has `production_ready=True`.
+This is intentional: schema metadata can be prepared independently without
+changing query execution or exposing unverified joins. The application runtime,
+LLM entity contract, validator, query builder, and data-access adapter still
+use the development schema; Oracle search remains disabled.
+
