@@ -55,3 +55,18 @@ def test_execute_search_delegates_to_query_builder_and_closes_session():
     assert results == expected_results
     execute_search_plan.assert_called_once_with(session, plan)
     assert session.closed
+
+
+def test_sqlalchemy_adapter_refuses_oracle_until_native_adapter_exists(monkeypatch):
+    from types import SimpleNamespace
+
+    import app.data_access.sqlalchemy_adapter as adapter_module
+
+    monkeypatch.setattr(
+        adapter_module,
+        "settings",
+        SimpleNamespace(database_type="oracle"),
+    )
+
+    with pytest.raises(RuntimeError, match="dedicated LMS Oracle adapter"):
+        SQLAlchemyDataAccess()
