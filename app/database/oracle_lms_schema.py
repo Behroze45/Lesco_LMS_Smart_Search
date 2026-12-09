@@ -6,9 +6,9 @@ metadata only; it does not execute queries or imply that unverified joins are
 safe for production.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from collections.abc import Mapping
 
 from app.database.oracle_metadata import OracleTable
 
