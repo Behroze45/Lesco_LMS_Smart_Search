@@ -261,7 +261,10 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
             explanation="Advocate lookup",
         )
-        with patch("app.core.config.settings.database_type", "oracle"):
+        with patch(
+            "app.security.identifier_registry.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
             routed = enforce_identifier_routes(plan, masked.replacements)
         condition = routed.result_tables[0].filters[0]
         self.assertEqual((condition.entity, condition.field), ("advocate", "cnic"))
