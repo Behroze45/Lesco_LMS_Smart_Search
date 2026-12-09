@@ -5,11 +5,10 @@ from contextlib import contextmanager
 
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal, engine
-
 from app.core.config import settings
 from app.data_access.interfaces import DataAccess
 from app.data_access.oracle_adapter import OracleReadOnlyDataAccess
+from app.database.connection import SessionLocal, engine
 from app.search.query_builder import execute_search_plan
 from app.search.schemas import SearchPlan
 
