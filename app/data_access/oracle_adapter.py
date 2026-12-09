@@ -19,7 +19,7 @@ from app.core.config import settings
 from app.database.oracle_metadata import enable_read_only_transactions
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
-from app.search.schemas import SearchResultTable
+from app.search.schemas import SearchPlan, SearchResultTable
 
 MAX_COLUMNS = 20
 MAX_FILTERS = 20
@@ -258,6 +258,41 @@ class OracleReadOnlyDataAccess:
                 statement = statement.order_by(table.c[key_column].asc())
 
         return statement.offset(request.offset).limit(request.limit)
+
+    def execute_search_plan(self, plan: SearchPlan) -> list[dict[str, Any]]:
+        """Translate validated logical plans into allowlisted Oracle SELECTs."""
+        results: list[dict[str, Any]] = []
+        for table in plan.result_tables:
+            if any(
+                item.entity != table.base_entity
+                for item in (
+                    *table.columns, *table.filters, *table.any_of, *table.sort_by
+                )
+            ):
+                raise ValueError(
+                    "Cross-entity Oracle searches are disabled until the "
+                    "relationship is explicitly approved."
+                )
+            request = OracleQuery(
+                entity=table.base_entity,
+                columns=tuple(item.field for item in table.columns),
+                filters=tuple(
+                    OracleFilter(item.field, item.operator, item.value)
+                    for item in table.filters
+                ),
+                any_of=tuple(
+                    OracleFilter(item.field, item.operator, item.value)
+                    for item in table.any_of
+                ),
+                sort_by=tuple(
+                    OracleSort(item.field, item.direction)
+                    for item in table.sort_by
+                ),
+                limit=table.limit,
+                title=table.title,
+            )
+            results.extend(self.execute_search(request))
+        return results
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Run one reviewed single-entity SELECT and normalize its result."""
