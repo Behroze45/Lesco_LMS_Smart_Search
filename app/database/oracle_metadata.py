@@ -41,7 +41,7 @@ def enable_read_only_transactions(engine: Engine) -> None:
     def _set_transaction_read_only(connection: Any) -> None:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
 
-    setattr(engine, "_oracle_read_only_listener_registered", True)
+    engine._oracle_read_only_listener_registered = True
 
 
 def inspect_oracle_schema(engine: Engine, schema: str | None = None) -> tuple[OracleTable, ...]:
