@@ -105,6 +105,23 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
                 self.assertNotIn(cnic, result.text)
                 self.assertIn("__CNIC_1__", result.text)
 
+    def test_masks_email_address(self):
+        result = mask_sensitive_identifiers("Find advocate with email samina@example.com")
+        self.assertNotIn("samina@example.com", result.text)
+        self.assertIn("__EMAIL_1__", result.text)
+        self.assertEqual(result.replacements["__EMAIL_1__"].value, "samina@example.com")
+
+    def test_masks_ntn_only_when_labelled(self):
+        result = mask_sensitive_identifiers("Find advocate with NTN 1234567-8")
+        self.assertNotIn("1234567-8", result.text)
+        self.assertIn("__NTN_1__", result.text)
+        self.assertEqual(result.replacements["__NTN_1__"].value, "1234567-8")
+
+    def test_does_not_mask_unlabelled_seven_digit_number(self):
+        result = mask_sensitive_identifiers("Find case number 1234567")
+        self.assertEqual(result.text, "Find case number 1234567")
+        self.assertEqual(result.replacements, {})
+
     def test_normalizes_urdu_digits_before_masking(self):
         result = mask_sensitive_identifiers("number ۰۳۰۰۱۲۳۴۵۶۷")
         self.assertIn("__PHONE_1__", result.text)
