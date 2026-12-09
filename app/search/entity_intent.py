@@ -12,18 +12,15 @@ _ENTITY_TERMS = {
         "wakil",
         "vakeel",
     ),
-    "consumer": (
-        "consumer",
-        "consumers",
-        "customer",
-        "customers",
-    ),
     "case": (
-        "case",
-        "cases",
-        "muqadma",
-        "muqadmay",
-        "muqadme",
+        "case", "cases", "muqadma", "muqadmay", "muqadme",
+    ),
+    "case_proceeding": (
+        "proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan",
+    ),
+    "direction_case": (
+        "direction case", "direction cases", "court direction", "court directions",
+        "writ petition", "writ petitions",
     ),
 }
 
