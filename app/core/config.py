@@ -26,7 +26,7 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         load_dotenv()
-        database_type = os.getenv("DATABASE_TYPE", "sqlite").strip().lower()
+        database_type = os.getenv("DATABASE_TYPE", "oracle").strip().lower()
         database_url = os.getenv("DATABASE_URL", "").strip()
         llm_provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
 
