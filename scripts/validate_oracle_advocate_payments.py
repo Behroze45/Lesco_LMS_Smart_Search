@@ -1,4 +1,4 @@
-""""Validate AdvocatePayments keys, references and fee arithmetic read-only.
+"""Validate AdvocatePayments keys, references and fee arithmetic read-only.
 
 Only aggregate counts are printed. No payment values, advocate/case details,
 or other business rows are selected for display or persisted.
@@ -8,7 +8,6 @@ from sqlalchemy import MetaData, Table, and_, func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
-
 
 PAYMENT_TABLE = "AdvocatePayments"
 ADVOCATE_TABLE = "AdvocateInformation"
@@ -28,7 +27,7 @@ def _count(connection, statement) -> int:
     return int(connection.execute(statement).scalar_one() or 0)
 
 
-def _count_where(table: Table, condition) -> int:
+def _count_where(table: Table, condition):
     return select(func.count()).select_from(table).where(condition)
 
 
