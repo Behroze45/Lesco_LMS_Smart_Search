@@ -1,9 +1,10 @@
-"""Database engine and session factory for the configured development store."""
+"""Database engine and session factory for the configured data source."""
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.core.config import settings
+from app.database.oracle_metadata import enable_read_only_transactions
 
 connect_args = (
     {"check_same_thread": False}
@@ -16,6 +17,9 @@ engine = create_engine(
     connect_args=connect_args,
     pool_pre_ping=True,
 )
+
+if settings.database_type == "oracle":
+    enable_read_only_transactions(engine)
 
 SessionLocal = sessionmaker(
     autocommit=False,
