@@ -11,6 +11,7 @@ import streamlit as st
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.config import settings
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
@@ -256,10 +257,22 @@ def main():
                 if is_clarification:
                     original_query = previous["query"]
                     entity_hints = mentioned_entity_types(cleaned)
-                    selected_entity = (
-                        entity_hints if is_missing_value_request(original_query)
-                        else (next(iter(entity_hints)) if len(entity_hints) == 1 else None)
-                    )
+                    if is_missing_value_request(original_query):
+                        all_entity_answers = {
+                            "all", "all entities", "all four", "all 4",
+                            "sab", "sabhi", "saary", "chaaron",
+                        }
+                        if cleaned.casefold().strip() in all_entity_answers:
+                            entity_hints = (
+                                {"advocate", "case", "case_proceeding", "direction_case"}
+                                if settings.database_type == "oracle"
+                                else {"advocate", "consumer", "case"}
+                            )
+                        selected_entity = entity_hints or None
+                    else:
+                        selected_entity = (
+                            next(iter(entity_hints)) if len(entity_hints) == 1 else None
+                        )
                     execution = run_search(
                         original_query,
                         show_llm_metrics=True,
