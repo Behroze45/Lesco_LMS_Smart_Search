@@ -122,3 +122,35 @@ def test_schema_inspection_can_limit_metadata_to_selected_tables(monkeypatch):
 
     assert [table.name for table in tables] == ["CaseProceeding", "Cases"]
     assert inspected == ["CaseProceeding", "Cases"]
+
+
+def test_oracle_read_only_guard_registers_read_only_transaction_once(monkeypatch):
+    from unittest.mock import Mock
+
+    registered = []
+
+    def fake_listens_for(engine, event_name):
+        assert event_name == "begin"
+
+        def decorator(callback):
+            registered.append(callback)
+            return callback
+
+        return decorator
+
+    monkeypatch.setattr(oracle_metadata.event, "listens_for", fake_listens_for)
+    engine = SimpleNamespace(
+        dialect=SimpleNamespace(name="oracle"),
+        _oracle_read_only_listener_registered=False,
+    )
+
+    oracle_metadata.enable_read_only_transactions(engine)
+    oracle_metadata.enable_read_only_transactions(engine)
+
+    assert len(registered) == 1
+    connection = Mock()
+    registered[0](connection)
+    connection.exec_driver_sql.assert_called_once_with(
+        "SET TRANSACTION READ ONLY"
+    )
+
