@@ -131,7 +131,7 @@ For search, use this exact structure:
         "title": "Pending Cases",
         "base_entity": "case",
         "columns": [{{"entity": "case", "field": "case_number"}}],
-        "filters": [{{"entity": "case", "field": "status", "operator": "equals", "value": "Pending"}}],
+        "filters": [],
         "any_of": [],
         "sort_by": [],
         "limit": {settings.query_default_limit}
@@ -143,7 +143,7 @@ For search, use this exact structure:
 Every table must include all seven properties: title, base_entity, columns,
 filters, any_of, sort_by, limit. Every column/filter/sort must use separate
 entity and field keys. A column object has EXACTLY these two keys:
-{{"entity":"case","field":"status"}} for the status column.
+{{"entity":"case","field":"case_number"}} for the case number column.
 Never write {{"entity":"case","status":"status"}} or put a field name in place
 of the required "field" key. The key is always "field", regardless of which
 database field is requested. Filter objects require entity, field, operator,
