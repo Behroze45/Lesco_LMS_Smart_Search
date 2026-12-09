@@ -4,8 +4,9 @@ This discovery command does not select business rows, create/alter objects, or
 enable any table for Smart Search. Every candidate still requires review.
 """
 
-from app.core.config import settings
 from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import settings
 
 
 # Candidates are drawn from the LMS menu and the existing schema inventory.
