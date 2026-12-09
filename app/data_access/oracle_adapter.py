@@ -228,16 +228,15 @@ class OracleReadOnlyDataAccess:
         self._validate(request)
         entity = self._registry.get_entity(request.entity)
         metadata = MetaData()
-        with self._engine.connect() as connection:
-            with connection.begin():
-                table = Table(
-                    entity.physical_table,
-                    metadata,
-                    schema=self._schema,
-                    autoload_with=connection,
-                )
-                statement = self._build_statement(table, request)
-                records = connection.execute(statement).mappings().all()
+        with self._engine.connect() as connection, connection.begin():
+            table = Table(
+                entity.physical_table,
+                metadata,
+                schema=self._schema,
+                autoload_with=connection,
+            )
+            statement = self._build_statement(table, request)
+            records = connection.execute(statement).mappings().all()
 
         headers = [
             self._registry.get_field(request.entity, name).label
