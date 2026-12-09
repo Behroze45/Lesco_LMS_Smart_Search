@@ -40,28 +40,6 @@ def _duplicate_metrics(connection, table: Table, column_name: str) -> tuple[int,
     return groups, excess
 
 
-def _reference_metrics(
-    connection,
-    source: Table,
-    source_expression,
-    target: Table,
-    target_expression,
-) -> tuple[int, int]:
-    non_null = _count(
-        connection,
-        select(func.count())
-        .select_from(source)
-        .where(source.c[CASE_ID if source is documents_placeholder else CASE_ID].is_not(None)),
-    )
-    matched = _count(
-        connection,
-        select(func.count()).select_from(
-            source.join(target, source_expression == target_expression)
-        ),
-    )
-    return non_null, matched
-
-
 def main() -> int:
     if settings.database_type != "oracle":
         print(
@@ -87,14 +65,14 @@ def main() -> int:
             return 1
 
         expected = {
-            DOCUMENTS_TABLE: {DOCUMENT_ID, CASE_ID, DOCUMENT_TYPE_ID, "DocumentName", "DocumentPath"},
+            DOCUMENTS_TABLE: {\n                DOCUMENT_ID, CASE_ID, DOCUMENT_TYPE_ID, "DocumentName", "DocumentPath"\n            },
             DOCUMENT_TYPE_TABLE: {DOCUMENT_TYPE_ID},
             CASES_TABLE: {CASE_ID},
         }
         column_sets = {
             name: {
                 column["name"]
-                for column in inspector.get_columns(name, schema=settings.oracle_schema)
+                for column in inspector.get_columns(\n                    name, schema=settings.oracle_schema\n                )
             }
             for name in required
         }
@@ -184,7 +162,7 @@ def main() -> int:
             source_type_key = func.trim(
                 cast(documents.c[DOCUMENT_TYPE_ID], String(40))
             )
-            target_type_key = cast(document_types.c[DOCUMENT_TYPE_ID], String(40))
+            target_type_key = cast(\n                document_types.c[DOCUMENT_TYPE_ID], String(40)\n            )
             type_matched = _count(
                 connection,
                 select(func.count()).select_from(
