@@ -73,16 +73,16 @@ def _fallback_clarification(user_query: str) -> str:
     if language == "urdu":
         return (
             f"آپ {subject} کے بارے میں کس قسم کا LMS ریکارڈ چاہتے ہیں؟ "
-            "کیا یہ کسی وکیل، صارف، یا کسی کیس سے متعلق ہے؟"
+            "کیا یہ وکیل، کیس، عدالتی کارروائی یا ڈائریکشن کیس ہے؟"
         )
     if language == "roman_urdu":
         return (
             f"Aap {subject} ke hawale se kis LMS record ki baat kar rahe hain? "
-            "Kya yeh advocate, consumer, ya kisi case se related record hai?"
+            "Kya yeh advocate, case, proceeding ya direction case se related record hai?"
         )
     return (
         f"Are you asking about {subject} as an advocate, a consumer, "
-        "or someone associated with a case?"
+        "or a case proceeding or direction case?"
     )
 
 
@@ -148,8 +148,8 @@ def _missing_value_clarification(user_query: str) -> str:
             "jin ki kisi field mein NULL value hai."
         )
     return (
-        "Which LMS records should I check for NULL fields: advocates, "
-        "consumers, or cases?"
+        "Which LMS records should I check for NULL fields: advocates, cases, "
+        "proceedings, or direction cases?"
     )
 
 
@@ -158,7 +158,8 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     result_tables = []
 
     for entity in sorted(entities):
-        fields = sorted(FILTERABLE_FIELDS[entity])
+        from app.search.validator import DISPLAYABLE_FIELDS
+        fields = sorted(DISPLAYABLE_FIELDS[entity])
         result_tables.append(
             ResultTablePlan(
                 title=f"{entity.title()} with NULL values",
@@ -230,7 +231,7 @@ def run_search(
                 clarification_question=_missing_value_clarification(cleaned_query),
             )
 
-        supported_entities = {"advocate", "consumer", "case"}
+        supported_entities = set(FILTERABLE_FIELDS)
         if not entities.issubset(supported_entities):
             raise ValueError("Unsupported LMS entity selection.")
 
@@ -302,8 +303,9 @@ def run_search(
         identifier_kinds = {
             item.kind for item in masked_query.replacements.values()
         }
-        has_typed_advocate_identifier = bool(
-            identifier_kinds.intersection({"PHONE", "ADVOCATE_ENROLLMENT"})
+        has_typed_advocate_identifier = (
+            settings.database_type != "oracle"
+            and bool(identifier_kinds.intersection({"PHONE", "ADVOCATE_ENROLLMENT"}))
         )
 
         if not explicit_entities and not has_typed_advocate_identifier:
@@ -356,7 +358,7 @@ def run_search(
         if len(selected_entities) != 1:
             raise ValueError("Select exactly one LMS entity for this search.")
         selected_entity = next(iter(selected_entities))
-        if selected_entity not in {"advocate", "consumer", "case"}:
+        if selected_entity not in FILTERABLE_FIELDS:
             raise ValueError("Unsupported clarified LMS entity.")
         if any(
             table.base_entity != selected_entity
@@ -368,7 +370,8 @@ def run_search(
             )
 
     # Python owns identifier routing and all final plan validation.
-    plan = enforce_identifier_routes(plan, masked_query.replacements)
+    if settings.database_type != "oracle":
+        plan = enforce_identifier_routes(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
