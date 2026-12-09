@@ -313,7 +313,7 @@ Before wiring Oracle into the planner, run the targeted read-only metadata
 check against the configured LMS test database:
 
 ```cmd
-uv run python scripts/validate_oracle_runtime.py
+uv run python -m scripts.validate_oracle_runtime
 ```
 
 Set `DATABASE_TYPE=oracle` and the existing Oracle connection variables in
