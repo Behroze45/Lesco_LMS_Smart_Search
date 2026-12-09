@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
+from app.security.input_guard import mask_sensitive_identifiers
+
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 CHAT_DB = DATA_DIR / "smart_search_chats.db"
 AUDIT_DB = DATA_DIR / "smart_search_audit.db"
@@ -116,10 +118,12 @@ def delete_chat(username: str, session_id: str):
 
 
 def record_query(username: str, query_text: str):
+    # Permanent audit retains intent but never raw personal identifiers.
+    safe_query = mask_sensitive_identifiers(query_text).text
     with _connect(AUDIT_DB) as db:
         db.execute(
             "INSERT INTO query_audit(username, query_text, submitted_at) VALUES (?, ?, ?)",
-            (username, query_text, _now().isoformat()),
+            (username, safe_query, _now().isoformat()),
         )
 
 
