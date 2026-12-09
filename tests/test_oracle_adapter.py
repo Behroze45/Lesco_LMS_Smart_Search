@@ -201,3 +201,72 @@ def test_oracle_query_rejects_invalid_sort_direction_and_unapproved_join_shape()
         adapter._validate(
             OracleQuery(entity="case_advocate", columns=("case_number",))
         )
+
+
+def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
+    from types import SimpleNamespace
+
+    adapter = _adapter()
+    captured = []
+
+    def fake_execute_search(request):
+        captured.append(request)
+        return [{"title": request.title, "table": SimpleNamespace(rows=[])}]
+
+    monkeypatch.setattr(adapter, "execute_search", fake_execute_search)
+    plan = SimpleNamespace(
+        result_tables=[
+            SimpleNamespace(
+                base_entity="case",
+                columns=[SimpleNamespace(entity="case", field="case_number")],
+                filters=[
+                    SimpleNamespace(
+                        entity="case",
+                        field="case_number",
+                        operator="contains",
+                        value="W.P.",
+                    )
+                ],
+                any_of=[],
+                sort_by=[SimpleNamespace(
+                    entity="case", field="filing_date", direction="desc"
+                )],
+                limit=25,
+                title="Matching cases",
+            )
+        ]
+    )
+
+    results = adapter.execute_search_plan(plan)
+
+    assert len(results) == 1
+    assert captured[0].entity == "case"
+    assert captured[0].columns == ("case_number",)
+    assert captured[0].filters == (
+        OracleFilter("case_number", "contains", "W.P."),
+    )
+    assert captured[0].sort_by == (OracleSort("filing_date", "desc"),)
+    assert captured[0].limit == 25
+    assert captured[0].title == "Matching cases"
+
+
+def test_search_plan_rejects_cross_entity_fields_before_query():
+    from types import SimpleNamespace
+
+    adapter = _adapter()
+    plan = SimpleNamespace(
+        result_tables=[
+            SimpleNamespace(
+                base_entity="case",
+                columns=[SimpleNamespace(entity="advocate", field="name")],
+                filters=[],
+                any_of=[],
+                sort_by=[],
+                limit=10,
+                title="Unapproved join",
+            )
+        ]
+    )
+
+    with pytest.raises(ValueError, match="Cross-entity Oracle searches are disabled"):
+        adapter.execute_search_plan(plan)
