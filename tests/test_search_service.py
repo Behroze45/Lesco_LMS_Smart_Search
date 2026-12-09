@@ -19,6 +19,38 @@ def run_search(*args, **kwargs):
     return _run_search(*args, **kwargs)
 
 
+class TestOracleFullDetailSelection(unittest.TestCase):
+    def test_full_detail_request_is_recognized_in_english_and_roman_urdu(self):
+        from app.search.service import _is_full_detail_request
+
+        self.assertTrue(_is_full_detail_request("show complete details of this case"))
+        self.assertTrue(_is_full_detail_request("is advocate ki saari details dikhao"))
+        self.assertFalse(_is_full_detail_request("show pending cases"))
+
+    def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
+        from app.search.service import _apply_oracle_full_detail_columns
+        from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Case details",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Case detail request.",
+        )
+        expanded = _apply_oracle_full_detail_columns(plan)
+        actual = {item.field for item in expanded.result_tables[0].columns}
+        expected = {
+            name for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("case").fields.items()
+            if field.displayable
+        }
+        self.assertEqual(actual, expected)
+        self.assertNotIn("document_path", actual)
+
+
 class TestSearchServiceMasking(unittest.TestCase):
     def test_ambiguous_lms_request_returns_clarification_without_database_access(self):
         response = json.dumps({
