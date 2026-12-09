@@ -65,7 +65,9 @@ def build_prompt(
             "separate case result tables."
         )
         ambiguity_guidance = (
-            "Clarify whether the person is an advocate, consumer, or case-related."
+            "A person's name alone does NOT identify an entity. Clarify whether "
+            "the person is an advocate, consumer, or case-related. You MUST "
+            "clarify instead of guessing."
         )
         identifier_guidance = (
             "__PHONE_n__ maps to advocate.contact; __ADVOCATE_ENROLLMENT_n__ "
