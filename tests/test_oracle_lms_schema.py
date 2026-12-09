@@ -7,7 +7,15 @@ from app.database.oracle_lms_schema import (
 from app.database.oracle_metadata import OracleColumn, OracleTable
 
 
-def _table(name, columns, primary_key=(), type_overrides=None):
+def _table(name, columns, primary_key=(), type_overrides=None, include_mapped=True):
+    if include_mapped:
+        mapped_columns = [
+            field.column
+            for entity in ORACLE_ENTITIES.values()
+            if entity.table == name
+            for field in entity.fields.values()
+        ]
+        columns = list(dict.fromkeys([*columns, *mapped_columns]))
     logical_types = {
         field.column: field.data_type
         for entity in ORACLE_ENTITIES.values()
@@ -171,10 +179,13 @@ def test_validate_oracle_mappings_rejects_physical_type_mismatch():
 
 def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
     tables = (
-        _table("Cases", ["CaseId", "CaseNo"], ["WrongId"]),
-        _table("AdvocateInformation", ["AdvocateId", "AdvocateName"]),
-        _table("CaseProceeding", ["CaseProceedingId", "CaseId"]),
-        _table("DirectionCases", ["DirectionCaseId"], ["DirectionCaseId"]),
+        _table("Cases", ["CaseId", "CaseNo"], ["WrongId"], include_mapped=False),
+        _table("AdvocateInformation", ["AdvocateId", "AdvocateName"], include_mapped=False),
+        _table("CaseProceeding", ["CaseProceedingId", "CaseId"], include_mapped=False),
+        _table(
+            "DirectionCases", ["DirectionCaseId"], ["DirectionCaseId"],
+            include_mapped=False,
+        ),
     )
 
     errors = validate_oracle_mappings(tables)
