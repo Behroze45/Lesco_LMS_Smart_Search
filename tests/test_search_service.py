@@ -234,14 +234,14 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
         )
 
-    def test_oracle_cnic_identifier_is_routed_by_python_without_llm_exposure(self):
+    def test_oracle_cnic_is_masked_and_rejected_without_approved_route(self):
         from app.security.input_guard import mask_sensitive_identifiers
         from app.security.identifier_enforcer import enforce_identifier_routes
-        from app.search.schemas import FieldReference, FilterCondition, ResultTablePlan, SearchPlan
 
         query = "show advocate with CNIC 35202-1234567-1"
         masked = mask_sensitive_identifiers(query)
         self.assertNotIn("35202-1234567-1", masked.text)
+        self.assertIn("__CNIC_1__", masked.text)
         plan = SearchPlan(
             operation="search",
             result_tables=[
@@ -261,14 +261,14 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
             explanation="Advocate lookup",
         )
-        with patch(
-            "app.security.identifier_registry.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
+        with (
+            patch(
+                "app.security.identifier_registry.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            self.assertRaisesRegex(ValueError, "not configured"),
         ):
-            routed = enforce_identifier_routes(plan, masked.replacements)
-        condition = routed.result_tables[0].filters[0]
-        self.assertEqual((condition.entity, condition.field), ("advocate", "cnic"))
-        self.assertEqual(condition.value, "35202-1234567-1")
+            enforce_identifier_routes(plan, masked.replacements)
 
     def test_separate_case_requests_remain_separate_tables(self):
         query = (
