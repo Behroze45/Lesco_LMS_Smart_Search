@@ -132,3 +132,79 @@ only allocation relationship. It is not enabled as a search entity or join
 until its row counts, nulls, unmatched references, duplicate case/advocate
 pairs, cancellation semantics, and relationship cardinality have been checked.
 
+
+## Review of declared multi-office and party-office relationships
+
+The exported column inventory was checked for all three tables involved in
+the remaining LMS business foreign keys. Exact Oracle object names and
+column spellings are preserved.
+
+### `MultiOfcCases`
+
+| Column | Type | Constraint / review |
+|---|---|---|
+| `MultiOfcCaseId` | NUMBER | Declared primary key |
+| `CaseId` | NUMBER | NOT NULL; declared FK to `Cases.CaseId` |
+| `OfficeAddressId` | NUMBER | NOT NULL; declared FK to `OfficeAddress.OfficeAddressId`; flagged for review |
+| `CreatedAt` | DATE | Nullable |
+
+This is a case-to-office association table. The declared FKs support joins to
+the case and office records. The export does not declare a unique constraint
+on the `(CaseId, OfficeAddressId)` pair, so the mapping must not silently
+deduplicate rows or assume that each case-office pair occurs only once.
+No live row-count, duplicate-pair, or frequency output is present in the
+supplied evidence; those metrics remain unverified.
+
+### `OfficeAddress`
+
+| Column | Type | Constraint / review |
+|---|---|---|
+| `OfficeAddressId` | NUMBER | NOT NULL; declared UNIQUE constraint, not a declared primary key |
+| `OfficeName` | NVARCHAR2 | Nullable; candidate display field |
+| `OfficeCode` | NUMBER | Nullable; candidate display/filter field |
+| `OfficeAddress` | NVARCHAR2 | Flagged for sensitivity review; excluded |
+| `OfficePhone` | NVARCHAR2 | Flagged for sensitivity review; excluded |
+
+The constraints export reports `UQ_OfficeAddress_Id` enabled and validated.
+The unique constraint establishes uniqueness of the referenced office ID,
+but it must not be relabelled as a primary key. `OfficeName` and
+`OfficeCode` are potential low-sensitivity fields; they are not yet approved
+for exposure. The physical address and phone remain excluded.
+
+### `PartyOfficeInstructions`
+
+| Column | Type | Constraint / review |
+|---|---|---|
+| `InstructionId` | NUMBER | Declared primary key |
+| `OfficeAddressId` | NUMBER | NOT NULL; declared FK to `OfficeAddress.OfficeAddressId`; flagged for review |
+| `InstructionText` | NVARCHAR2 | NOT NULL; free-text content, pending data-owner review |
+| `Status` | NUMBER | NOT NULL |
+| `AddedBy` | NUMBER | Nullable; actor identifier, not for display |
+| `AddedDatetime` | TIMESTAMP(6) | NOT NULL |
+| `UpdatedBy` | NUMBER | Nullable; actor identifier, not for display |
+| `UpdatedDatetime` | TIMESTAMP(6) | Nullable |
+
+The FK supports an office-to-instructions one-to-many relationship. However,
+`InstructionText` is free text and may contain internal/legal or personal
+information. It must not be exposed to the LLM or returned in search results
+until its content is reviewed and a field-level approval is recorded.
+
+### Enablement decision
+
+The three declared business FKs are structurally trustworthy according to the
+validated Oracle constraints export. That is not equivalent to approval for
+general search. Keep all three tables outside the executable Smart Search
+allowlist for now:
+
+- `MultiOfcCases`: relationship semantics are plausible, but live row counts
+  and duplicate case-office pair behavior have not been supplied.
+- `OfficeAddress`: office name/code are potential safe fields; physical
+  address and phone are excluded. The internal key is protected by UNIQUE,
+  not a declared PK.
+- `PartyOfficeInstructions`: free-text instruction content requires
+  data-owner/privacy review before exposure.
+
+No additional Oracle query execution or production-readiness flag is enabled
+by this metadata review. The existing read-only integration gate remains in
+force.
+
