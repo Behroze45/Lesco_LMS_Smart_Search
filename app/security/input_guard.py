@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "ADVOCATE_ENROLLMENT"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -20,7 +20,14 @@ _IDENTIFIER_PATTERN = re.compile(
     r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
     r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
     r"|(?P<ADVOCATE_ENROLLMENT>ADV-\d+)"
+    r"|(?P<EMAIL>[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})"
     r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_NTN_CONTEXT_PATTERN = re.compile(
+    r"\bNTN\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{7}(?:-\d{1,2})?)(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -103,26 +110,27 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
         replacements[token] = SensitiveIdentifier(kind=kind, value=db_value)
         return token
 
-    def replace_contextual_enrollment(match: re.Match[str]) -> str:
+    def replace_contextual(match: re.Match[str], kind: IdentifierKind) -> str:
         return match.group(0).replace(
             match.group("value"),
-            add_replacement("ADVOCATE_ENROLLMENT", match.group("value")),
+            add_replacement(kind, match.group("value")),
         )
 
     def replace_match(match: re.Match[str]) -> str:
-        if match.group("CNIC") is not None:
-            kind = "CNIC"
-        elif match.group("PHONE") is not None:
-            kind = "PHONE"
-        else:
-            kind = "ADVOCATE_ENROLLMENT"
-        return add_replacement(kind, match.group(0))
+        for kind in ("CNIC", "PHONE", "ADVOCATE_ENROLLMENT", "EMAIL"):
+            if match.group(kind) is not None:
+                return add_replacement(kind, match.group(kind))
+        raise ValueError("Unsupported sensitive identifier pattern.")
 
-    # Apply explicit field context first so a labelled numeric enrollment ID
-    # never reaches the LLM as a raw value or gets mistaken for another ID.
+    # Explicit labels disambiguate numeric NTN/enrollment values. Unlabelled
+    # seven-digit numbers remain untouched to avoid masking case/file numbers.
     contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
-        replace_contextual_enrollment,
+        lambda match: replace_contextual(match, "ADVOCATE_ENROLLMENT"),
         normalized_query,
+    )
+    contextual_text = _NTN_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "NTN"),
+        contextual_text,
     )
     masked_text = _IDENTIFIER_PATTERN.sub(replace_match, contextual_text)
     return MaskedQuery(text=masked_text, replacements=replacements)
