@@ -61,6 +61,17 @@ def test_oracle_query_compiles_only_allowlisted_physical_columns():
     assert "%W.P.!%!_!!%" in compiled.params.values()
 
 
+def test_oracle_query_accepts_more_than_twenty_approved_case_columns():
+    adapter = _adapter()
+    columns = tuple(
+        name
+        for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("case").fields.items()
+        if field.displayable
+    )
+    assert len(columns) > 20
+    adapter._validate(OracleQuery(entity="case", columns=columns))
+
+
 def test_oracle_query_uses_bind_parameters_not_user_sql():
     adapter = _adapter()
     statement = adapter._build_statement(
