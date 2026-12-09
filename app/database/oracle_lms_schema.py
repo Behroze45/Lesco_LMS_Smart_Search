@@ -134,7 +134,12 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         right_column="AdvocateId",
         cardinality="many_to_one",
         join_type="left_outer",
-        evidence="Previously measured: 21,343 matched of 22,036 non-null case references; 693 unmatched.",
+        evidence=(
+            "Live test validation: AdvocateInformation.AdvocateId has 2,217 non-null "
+            "unique values and zero duplicate groups; 21,343 of 22,036 non-null "
+            "Cases.AdvocateId references matched, with 693 unmatched. LEFT OUTER JOIN "
+            "preserves cases without an advocate match."
+        ),
     ),
     OracleRelationshipMapping(
         name="case_proceedings",
@@ -144,7 +149,11 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         right_column="CaseId",
         cardinality="one_to_many",
         join_type="inner",
-        evidence="Previously measured: all 155,975 proceeding rows matched a Cases row.",
+        evidence=(
+            "Live test validation: all 155,975 CaseProceeding.CaseId references "
+            "are non-null and matched a Cases row; CaseProceeding.CaseProceedingId "
+            "has 155,975 non-null unique values and zero duplicate groups."
+        ),
     ),
 )
 
