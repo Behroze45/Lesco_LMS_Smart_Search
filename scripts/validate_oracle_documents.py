@@ -66,7 +66,11 @@ def main() -> int:
 
         expected = {
             DOCUMENTS_TABLE: {
-                DOCUMENT_ID, CASE_ID, DOCUMENT_TYPE_ID, "DocumentName", "DocumentPath"
+                DOCUMENT_ID,
+                CASE_ID,
+                DOCUMENT_TYPE_ID,
+                "DocumentName",
+                "DocumentPath",
             },
             DOCUMENT_TYPE_TABLE: {DOCUMENT_TYPE_ID},
             CASES_TABLE: {CASE_ID},
