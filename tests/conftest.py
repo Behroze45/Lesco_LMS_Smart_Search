@@ -7,6 +7,5 @@ initialize a live Oracle connection during test collection.
 
 import os
 
-
 os.environ["DATABASE_TYPE"] = "sqlite"
 os.environ["DATABASE_URL"] = "sqlite:///./data/lesco_smart_search.db"
