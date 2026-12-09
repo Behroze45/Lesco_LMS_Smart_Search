@@ -84,6 +84,20 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_review="candidate_key_not_declared_primary_key",
         fields=_fields(
             name=OracleFieldMapping("AdvocateName", "Advocate Name", "text", sortable=True),
+            contact_no=OracleFieldMapping(
+                "ContactNo", "Contact Number", "text",
+                displayable=False, filterable=True,
+            ),
+            cnic=OracleFieldMapping(
+                "CNIC", "CNIC", "text", displayable=False, filterable=True,
+            ),
+            ntn_no=OracleFieldMapping(
+                "NTNNo", "NTN Number", "text",
+                displayable=False, filterable=True,
+            ),
+            email=OracleFieldMapping(
+                "Email", "Email", "text", displayable=False, filterable=True,
+            ),
             advocate_type=OracleFieldMapping("AdvocateType", "Advocate Type", "text", sortable=True),
             status=OracleFieldMapping("Status", "Advocate Status", "numeric", sortable=True),
             appointment_type=OracleFieldMapping("AppointmentType", "Appointment Type", "text"),
