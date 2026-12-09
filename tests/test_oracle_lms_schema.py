@@ -58,6 +58,22 @@ def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
     assert "enrollment_number" not in fields
 
 
+def test_oracle_manifest_includes_reviewed_business_detail_fields():
+    expected = {
+        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status"},
+        "advocate": {"father_name", "authority_name", "notification_number", "total_fee"},
+        "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
+        "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
+    }
+    for entity, fields in expected.items():
+        assert fields.issubset(ORACLE_ENTITIES[entity].fields)
+
+    for entity in ORACLE_ENTITIES.values():
+        physical = {field.column for field in entity.fields.values()}
+        assert "DocumentPath" not in physical
+        assert not {"AddedBy", "UpdatedBy"} & physical
+
+
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
     assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
     assert "USERS" in EXCLUDED_TABLES
