@@ -42,6 +42,12 @@ def build_prompt(
             "the current Oracle search schema. Never route a masked identifier "
             "to another field. Ask for a supported search criterion."
         )
+        value_guidance = (
+            "Some Oracle status/category columns are numeric codes whose lookup "
+            "dictionary has not yet been verified. Do not filter those fields "
+            "using guessed text or numeric codes; use only fields explicitly "
+            "available for filtering in the schema."
+        )
         allowed_entities = set(ORACLE_SCHEMA_REGISTRY.entities)
     else:
         schema_description = (
@@ -63,6 +69,10 @@ def build_prompt(
             "__PHONE_n__ maps to advocate.contact; __ADVOCATE_ENROLLMENT_n__ "
             "maps to advocate.enrollment_number. Never guess a destination for CNIC."
         )
+        value_guidance = (
+            "Use the development schema's canonical values: Pending, Decided, "
+            "Under Review; Civil, Criminal, Service; Paid, Unpaid, Overdue."
+        )
         allowed_entities = {"advocate", "case", "consumer"}
     prompt = f"""
 You are the query planner for an electricity company's Legal Management System (LMS).
@@ -83,12 +93,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
   greater_or_equal, less_or_equal, in, is_empty, is_not_empty, is_null, is_not_null.
 - Exact category/status uses equals; alternatives for one field use in.
 - SQL NULL uses is_null/is_not_null with value null. Empty text is is_empty.
-- Use canonical status values: Pending, Decided, Under Review.
-  Urdu: زیر التوا, فیصلہ شدہ, زیر جائزہ.
-- Category values: Civil, Criminal, Service.
-  Urdu: دیوانی, فوجداری, سروس.
-- Billing values: Paid, Unpaid, Overdue.
-  Urdu: ادا شدہ, غیر ادا شدہ, واجب الادا.
+- {value_guidance}
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. For "complete/full details", include every
   approved user-facing field of that entity. Never include id or foreign keys.
