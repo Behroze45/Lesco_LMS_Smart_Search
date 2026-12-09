@@ -44,16 +44,25 @@ def enable_read_only_transactions(engine: Engine) -> None:
     engine._oracle_read_only_listener_registered = True
 
 
-def inspect_oracle_schema(engine: Engine, schema: str | None = None) -> tuple[OracleTable, ...]:
-    """Return Oracle table/column/key metadata without reading business rows."""
+def inspect_oracle_schema(
+    engine: Engine,
+    schema: str | None = None,
+    table_names: tuple[str, ...] | None = None,
+) -> tuple[OracleTable, ...]:
+    """Return selected Oracle table/column/key metadata without reading rows."""
     if engine.dialect.name != "oracle":
         raise ValueError("Schema inspection requires an Oracle SQLAlchemy engine.")
 
     inspector = inspect(engine)
-    table_names = sorted(inspector.get_table_names(schema=schema))
+    available_names = set(inspector.get_table_names(schema=schema))
+    selected_names = (
+        sorted(available_names)
+        if table_names is None
+        else sorted(available_names.intersection(table_names))
+    )
     discovered: list[OracleTable] = []
 
-    for table_name in table_names:
+    for table_name in selected_names:
         columns = tuple(
             OracleColumn(
                 name=column["name"],
