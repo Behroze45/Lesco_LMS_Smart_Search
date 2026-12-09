@@ -14,7 +14,7 @@ def build_prompt(
     response_language: str | None = None,
 ) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
-    if settings.database_type == "oracle":
+    if getattr(settings, "database_type", "sqlite") == "oracle":
         schema_description = "\n".join(
             f"- {name}: " + ", ".join(
                 field_name
@@ -34,8 +34,9 @@ def build_prompt(
             "Do not imply that one dataset is related to another."
         )
         ambiguity_guidance = (
-            "A person's name alone does NOT identify an entity. Clarify whether "
-            "the user means an advocate, case, case proceeding, or direction case."
+            "A person's name alone does NOT identify an entity. You MUST clarify "
+            "instead of guessing whether the user means an advocate, case, case "
+            "proceeding, or direction case."
         )
         identifier_guidance = (
             "No phone, CNIC, enrollment number, or contact field is approved in "
@@ -43,16 +44,15 @@ def build_prompt(
             "to another field. Ask for a supported search criterion."
         )
         value_guidance = (
-            "Some Oracle status/category columns are numeric codes whose lookup "
-            "dictionary has not yet been verified. Do not filter those fields "
-            "using guessed text or numeric codes; use only fields explicitly "
-            "available for filtering in the schema."
+            "Oracle status/category fields are numeric codes. Filter them only "
+            "when the user explicitly provides a numeric code; never translate "
+            "a text label into an assumed code or invent a code."
         )
         allowed_entities = set(ORACLE_SCHEMA_REGISTRY.entities)
     else:
         schema_description = (
-            "- case: case_number, title, category, status, court_name, filing_date, next_hearing\\n"
-            "- advocate: name, enrollment_number, contact\\n"
+            "- case: case_number, title, category, status, court_name, filing_date, next_hearing\n"
+            "- advocate: name, enrollment_number, contact\n"
             "- consumer: reference_number, consumer_name, billing_status, outstanding_amount, meter_reading"
         )
         relationship_guidance = (
@@ -60,7 +60,9 @@ def build_prompt(
             "supported relationship. No consumer relationships exist."
         )
         dataset_examples = (
-            "Example: case X and also Decided cases means TWO case result tables."
+            "Example: case X and also Decided cases means TWO case result tables. "
+            "If the user requests three distinct case statuses, return THREE "
+            "separate case result tables."
         )
         ambiguity_guidance = (
             "Clarify whether the person is an advocate, consumer, or case-related."
