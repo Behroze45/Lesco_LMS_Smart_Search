@@ -54,7 +54,9 @@ def test_oracle_query_compiles_only_allowlisted_physical_columns():
     assert '"Cases"."CaseName"' in sql
     assert '"Cases"."InstitutionDate" DESC' in sql
     assert '"Cases"."CaseId" ASC' in sql
-    assert "OFFSET 10 ROWS" in sql
+    assert "OFFSET __[POSTCOMPILE_param_1] ROWS" in sql
+    assert "FETCH FIRST __[POSTCOMPILE_param_2] ROWS ONLY" in sql
+    assert sorted(compiled.params.values()) == [10, 25]
     assert "%W.P.!%!_!!%" in compiled.params.values()
 
 
