@@ -2,6 +2,8 @@
 
 import re
 
+from app.core.config import settings
+
 _ENTITY_TERMS = {
     "advocate": (
         "advocate",
@@ -15,6 +17,7 @@ _ENTITY_TERMS = {
     "case": (
         "case", "cases", "muqadma", "muqadmay", "muqadme",
     ),
+    "consumer": ("consumer", "consumers", "customer", "customers"),
     "case_proceeding": (
         "proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan",
     ),
@@ -33,8 +36,11 @@ def mentioned_entity_types(query: str) -> set[str]:
     """
     normalized = query.casefold()
     found = set()
+    entity_terms = dict(_ENTITY_TERMS)
+    if settings.database_type == "oracle":
+        entity_terms.pop("consumer", None)
 
-    for entity, terms in _ENTITY_TERMS.items():
+    for entity, terms in entity_terms.items():
         for term in terms:
             if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", normalized):
                 found.add(entity)
