@@ -59,9 +59,10 @@ NUMERIC_OPERATORS = {
 }
 DATE_OPERATORS = {
     "equals", "not_equals", "greater_than", "less_than",
-    "greater_or_equal", "less_or_equal", "in", "is_empty",
-    "is_not_empty", "is_null", "is_not_null",
+    "greater_or_equal", "less_or_equal", "in", "is_null", "is_not_null",
 }
+if settings.database_type != "oracle":
+    DATE_OPERATORS.update({"is_empty", "is_not_empty"})
 
 MAX_FILTERS_PER_PLAN = 20
 MAX_IN_VALUES = 100
