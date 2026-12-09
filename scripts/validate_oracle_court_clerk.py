@@ -13,7 +13,8 @@ CLERK_TABLE = "TBL_CourtClerk"
 DESIGNATION_TABLE = "TBL_CourtClerkDesignation"
 OFFICE_ADDRESS_TABLE = "OfficeAddress"
 CLERK_ID = "CourtClerkId"
-DESIGNATION_ID = "DesignationId"
+CLERK_DESIGNATION_ID = "DesignationId"
+DESIGNATION_ID = "CourtClerkDesignationId"
 OFFICE_ADDRESS_ID = "OfficeAddressId"
 
 
@@ -102,7 +103,7 @@ def main() -> int:
             for name in required
         }
         expected = {
-            CLERK_TABLE: {CLERK_ID, DESIGNATION_ID, OFFICE_ADDRESS_ID},
+            CLERK_TABLE: {CLERK_ID, CLERK_DESIGNATION_ID, OFFICE_ADDRESS_ID},
             DESIGNATION_TABLE: {DESIGNATION_ID},
             OFFICE_ADDRESS_TABLE: {OFFICE_ADDRESS_ID},
         }
@@ -170,7 +171,7 @@ def main() -> int:
             designation_reference = _reference_metrics(
                 connection,
                 clerk,
-                DESIGNATION_ID,
+                CLERK_DESIGNATION_ID,
                 designations,
                 DESIGNATION_ID,
             )
