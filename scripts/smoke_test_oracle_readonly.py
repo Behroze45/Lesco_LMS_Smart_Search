@@ -17,7 +17,6 @@ def main() -> int:
         )
         return 2
 
-    from app.core.config import settings as runtime_settings
     from app.data_access.oracle_adapter import (
         OracleFilter,
         OracleQuery,
@@ -27,16 +26,15 @@ def main() -> int:
     from app.database.connection import engine
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    adapter = OracleReadOnlyDataAccess(
-        engine,
-        registry=ORACLE_SCHEMA_REGISTRY,
-        schema=runtime_settings.oracle_schema,
-    )
-    print("LESCO LMS Oracle read-only SELECT smoke test")
-    print("Each query is limited to one row; only row counts are displayed.")
-
     checks = 0
     try:
+        adapter = OracleReadOnlyDataAccess(
+            engine,
+            registry=ORACLE_SCHEMA_REGISTRY,
+            schema=settings.oracle_schema,
+        )
+        print("LESCO LMS Oracle read-only SELECT smoke test")
+        print("Each query is limited to one row; only row counts are displayed.")
         for entity_name, entity in ORACLE_SCHEMA_REGISTRY.entities.items():
             safe_fields = [
                 field_name
