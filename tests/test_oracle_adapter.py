@@ -1,0 +1,183 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
+from sqlalchemy.dialects import oracle
+
+from app.data_access.oracle_adapter import (
+    OracleFilter,
+    OracleQuery,
+    OracleReadOnlyDataAccess,
+    OracleSort,
+)
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+
+def _adapter():
+    adapter = object.__new__(OracleReadOnlyDataAccess)
+    adapter._registry = ORACLE_SCHEMA_REGISTRY
+    return adapter
+
+
+def _case_table():
+    metadata = MetaData()
+    return Table(
+        "Cases",
+        metadata,
+        Column("CaseNo", String(40)),
+        Column("CaseName", String(200)),
+        Column("InstitutionDate", Date),
+        Column("Status", Numeric),
+        Column("CaseId", Numeric, primary_key=True),
+    )
+
+
+def test_oracle_query_compiles_only_allowlisted_physical_columns():
+    adapter = _adapter()
+    statement = adapter._build_statement(
+        _case_table(),
+        OracleQuery(
+            entity="case",
+            columns=("case_number", "title"),
+            filters=(OracleFilter("case_number", "contains", "W.P.%_!"),),
+            sort_by=(OracleSort("filing_date", "desc"),),
+            limit=25,
+        ),
+    )
+
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert '"Cases"."CaseNo"' in sql
+    assert '"Cases"."CaseName"' in sql
+    assert '"Cases"."InstitutionDate" DESC' in sql
+    assert compiled.params["case_number_1"] == "%W.P.!%!_!!%"
+
+
+def test_oracle_query_uses_bind_parameters_not_user_sql():
+    adapter = _adapter()
+    statement = adapter._build_statement(
+        _case_table(),
+        OracleQuery(
+            entity="case",
+            columns=("case_number",),
+            filters=(OracleFilter("case_number", "equals", "' OR 1=1 --"),),
+        ),
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+
+    assert "' OR 1=1 --" not in str(compiled)
+    assert "' OR 1=1 --" in compiled.params.values()
+
+
+def test_oracle_query_rejects_non_displayable_or_unknown_fields():
+    adapter = _adapter()
+
+    with pytest.raises(ValueError, match="not displayable"):
+        adapter._validate(OracleQuery(entity="case", columns=("case_number", "case_id")))
+
+    with pytest.raises(ValueError, match="Unknown LMS field"):
+        adapter._validate(OracleQuery(entity="case", columns=("password",)))
+
+
+def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns():
+    adapter = _adapter()
+
+    with pytest.raises(ValueError, match="Unsupported LMS entity"):
+        adapter._validate(OracleQuery(entity="consumer", columns=("consumer_name",)))
+
+    with pytest.raises(ValueError, match="Select between"):
+        adapter._validate(OracleQuery(entity="case", columns=()))
+
+    with pytest.raises(ValueError, match="Duplicate selected"):
+        adapter._validate(
+            OracleQuery(entity="case", columns=("case_number", "case_number"))
+        )
+
+
+def test_oracle_query_rejects_sensitive_filter_and_sort_fields():
+    adapter = _adapter()
+
+    with pytest.raises(ValueError, match="not filterable"):
+        adapter._validate(
+            OracleQuery(
+                entity="advocate",
+                columns=("name",),
+                filters=(OracleFilter("office_id", "equals", 3),),
+            )
+        )
+
+    with pytest.raises(ValueError, match="not sortable"):
+        adapter._validate(
+            OracleQuery(
+                entity="advocate",
+                columns=("name",),
+                sort_by=(OracleSort("office_id"),),
+            )
+        )
+
+
+def test_oracle_query_validates_filter_types_and_limits():
+    adapter = _adapter()
+
+    with pytest.raises(TypeError, match="Text filters"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                filters=(OracleFilter("case_number", "equals", 123),),
+            )
+        )
+
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                filters=(OracleFilter("filing_date", "equals", "2026-99-99"),),
+            )
+        )
+
+    with pytest.raises(ValueError, match="at most 100"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                filters=(OracleFilter("status", "in", list(range(101))),),
+            )
+        )
+
+
+def test_oracle_query_supports_numeric_and_date_filters():
+    adapter = _adapter()
+
+    adapter._validate(
+        OracleQuery(
+            entity="case",
+            columns=("case_number",),
+            filters=(
+                OracleFilter("status", "greater_or_equal", Decimal("2")),
+                OracleFilter("filing_date", "greater_than", date(2024, 1, 1)),
+            ),
+        )
+    )
+
+
+def test_oracle_query_rejects_invalid_sort_direction_and_unapproved_join_shape():
+    adapter = _adapter()
+
+    with pytest.raises(ValueError, match="Sort direction"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                sort_by=(OracleSort("filing_date", "sideways"),),
+            )
+        )
+
+    # This adapter accepts one entity and has no user-controlled join fields.
+    with pytest.raises(ValueError, match="Unsupported LMS entity"):
+        adapter._validate(
+            OracleQuery(entity="case_advocate", columns=("case_number",))
+        )
