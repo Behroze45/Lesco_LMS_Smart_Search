@@ -1,9 +1,7 @@
 """Oracle-backed schema registry projection.
 
-This is intentionally separate from the development SQLite registry. It
-projects only the reviewed Oracle manifest; it does not activate Oracle
-execution. Relationships enter the registry only after an explicit
-production_ready review decision.
+This projects only the reviewed Oracle LMS manifest. Relationships enter
+the active registry only after an explicit production_ready review decision.
 """
 
 from types import MappingProxyType
@@ -49,8 +47,7 @@ def build_oracle_schema_registry() -> SchemaRegistry:
     return SchemaRegistry(entities=entities, relationships=relationships)
 
 
-# This registry is metadata only. The runtime continues to use the
-# development registry until an Oracle query adapter is implemented.
+# Active Oracle business-data registry; joins remain disabled by default.
 ORACLE_SCHEMA_REGISTRY = build_oracle_schema_registry()
 
 
