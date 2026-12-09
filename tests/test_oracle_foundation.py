@@ -92,3 +92,32 @@ def test_synthetic_seed_refuses_oracle_before_creating_tables(monkeypatch):
         seed_module.create_database()
 
     create_all.assert_not_called()
+
+
+def test_schema_inspection_can_limit_metadata_to_selected_tables(monkeypatch):
+    inspected = []
+
+    class FakeInspector:
+        def get_table_names(self, schema=None):
+            return ["AdvocateInformation", "Cases", "CaseProceeding"]
+
+        def get_columns(self, table_name, schema=None):
+            inspected.append(table_name)
+            return []
+
+        def get_pk_constraint(self, table_name, schema=None):
+            return {"constrained_columns": []}
+
+        def get_foreign_keys(self, table_name, schema=None):
+            return []
+
+    monkeypatch.setattr(oracle_metadata, "inspect", lambda engine: FakeInspector())
+    engine = SimpleNamespace(dialect=SimpleNamespace(name="oracle"))
+
+    tables = oracle_metadata.inspect_oracle_schema(
+        engine,
+        table_names=("Cases", "CaseProceeding"),
+    )
+
+    assert [table.name for table in tables] == ["CaseProceeding", "Cases"]
+    assert inspected == ["CaseProceeding", "Cases"]
