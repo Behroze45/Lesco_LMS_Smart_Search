@@ -201,7 +201,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
 _FULL_DETAIL_PATTERNS = (
     re.compile(r"\\b(complete|full|entire|all)\\s+(details?|information|record|profile)\\b", re.IGNORECASE),
     re.compile(r"\\b(details?|information|record|profile)\\b.{0,30}\\b(all|complete|full)\\b", re.IGNORECASE),
-    re.compile(r"\\b(saary|saray|tamam|mukammal|poori|puri)\\s+(details?|maloomat|record|info)\\b", re.IGNORECASE),
+    re.compile(r"\\b(saary|saari|sari|saray|tamam|mukammal|poori|puri)\\s+(details?|maloomat|record|info)\\b", re.IGNORECASE),
     re.compile(r"\\b(complete|full)\\s+(detail|info)\\b", re.IGNORECASE),
 )
 
