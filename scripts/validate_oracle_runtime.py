@@ -54,7 +54,7 @@ def main() -> int:
             print(f"  - {error}")
         return 1
 
-    print("PASS: all reviewed Oracle table, key and column mappings match.")
+    print("PASS: all reviewed table, column, data-type and declared-PK mappings match.")
     print("No business rows were selected or modified.")
     return 0
 
