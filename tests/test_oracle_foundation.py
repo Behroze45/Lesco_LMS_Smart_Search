@@ -72,3 +72,23 @@ def test_schema_inspection_preserves_quoted_table_and_column_names(monkeypatch):
     assert cases.foreign_keys == (
         ("FK_CASE_ADV", "AdvocateInformation", ("AdvocateId",), ("AdvocateId",)),
     )
+
+
+def test_synthetic_seed_refuses_oracle_before_creating_tables(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import app.database.seed as seed_module
+
+    monkeypatch.setattr(
+        seed_module,
+        "settings",
+        SimpleNamespace(database_type="oracle"),
+    )
+    create_all = Mock()
+    monkeypatch.setattr(seed_module.Base.metadata, "create_all", create_all)
+
+    with pytest.raises(RuntimeError, match="restricted to SQLite"):
+        seed_module.create_database()
+
+    create_all.assert_not_called()
