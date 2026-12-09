@@ -1,0 +1,63 @@
+from app.schema_registry.oracle_registry import (
+    ORACLE_SCHEMA_REGISTRY,
+    build_oracle_schema_registry,
+)
+from app.schema_registry.registry import SCHEMA_REGISTRY
+
+
+def test_oracle_registry_is_separate_from_development_registry():
+    assert set(SCHEMA_REGISTRY.entities) == {"case", "advocate", "consumer"}
+    assert set(ORACLE_SCHEMA_REGISTRY.entities) == {
+        "case",
+        "advocate",
+        "case_proceeding",
+        "direction_case",
+    }
+    assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
+
+
+def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
+    case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
+    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+    proceeding = ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding")
+
+    assert case.physical_table == "Cases"
+    assert case.key_columns == ("CaseId",)
+    assert case.key_review == "declared_primary_key"
+    assert advocate.physical_table == "AdvocateInformation"
+    assert advocate.key_columns == ("AdvocateId",)
+    assert advocate.key_review == "candidate_key_not_declared_primary_key"
+    assert proceeding.physical_table == "CaseProceeding"
+
+
+def test_oracle_registry_retains_logical_to_physical_column_mapping():
+    case_number = ORACLE_SCHEMA_REGISTRY.get_field("case", "case_number")
+
+    assert case_number.name == "case_number"
+    assert case_number.physical_column == "CaseNo"
+    assert case_number.displayable
+    assert case_number.filterable
+
+
+def test_oracle_registry_does_not_activate_unapproved_relationships():
+    registry = build_oracle_schema_registry()
+
+    assert registry.relationships == frozenset()
+    assert not registry.are_related("case", "advocate")
+    assert not registry.are_related("case", "case_proceeding")
+
+
+def test_oracle_registry_rejects_unknown_entities_and_fields():
+    try:
+        ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+    except ValueError as error:
+        assert "Unsupported LMS entity" in str(error)
+    else:
+        raise AssertionError("Unmapped Oracle entity was accepted")
+
+    try:
+        ORACLE_SCHEMA_REGISTRY.get_field("case", "password")
+    except ValueError as error:
+        assert "Unknown LMS field" in str(error)
+    else:
+        raise AssertionError("Unknown Oracle field was accepted")
