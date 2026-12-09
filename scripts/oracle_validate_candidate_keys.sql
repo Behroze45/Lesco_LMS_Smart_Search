@@ -87,3 +87,82 @@ FROM "CaseProceeding"
 GROUP BY "CaseProceedingId"
 HAVING COUNT(*) > 1
 FETCH FIRST 20 ROWS ONLY;
+
+
+PROMPT 11. Candidate key uniqueness: AdvocatePayments.PaymentId
+SELECT COUNT(*) AS total_rows, COUNT("PaymentId") AS non_null_keys,
+       COUNT(DISTINCT "PaymentId") AS distinct_keys,
+       COUNT("PaymentId") - COUNT(DISTINCT "PaymentId") AS duplicate_key_excess
+FROM "AdvocatePayments";
+
+PROMPT 12. Candidate key uniqueness: CASES.CASEID (separate uppercase object)
+SELECT COUNT(*) AS total_rows, COUNT("CASEID") AS non_null_keys,
+       COUNT(DISTINCT "CASEID") AS distinct_keys,
+       COUNT("CASEID") - COUNT(DISTINCT "CASEID") AS duplicate_key_excess
+FROM "CASES";
+
+PROMPT 13. Candidate key uniqueness: CaseAttachments.AttachmentId
+SELECT COUNT(*) AS total_rows, COUNT("AttachmentId") AS non_null_keys,
+       COUNT(DISTINCT "AttachmentId") AS distinct_keys,
+       COUNT("AttachmentId") - COUNT(DISTINCT "AttachmentId") AS duplicate_key_excess
+FROM "CaseAttachments";
+
+PROMPT 14. Candidate key uniqueness: CounselEngagements.EngagementId
+SELECT COUNT(*) AS total_rows, COUNT("EngagementId") AS non_null_keys,
+       COUNT(DISTINCT "EngagementId") AS distinct_keys,
+       COUNT("EngagementId") - COUNT(DISTINCT "EngagementId") AS duplicate_key_excess
+FROM "CounselEngagements";
+
+PROMPT 15. Candidate key uniqueness: DirectionCaseActions.ActionId
+SELECT COUNT(*) AS total_rows, COUNT("ActionId") AS non_null_keys,
+       COUNT(DISTINCT "ActionId") AS distinct_keys,
+       COUNT("ActionId") - COUNT(DISTINCT "ActionId") AS duplicate_key_excess
+FROM "DirectionCaseActions";
+
+PROMPT 16. Candidate key uniqueness: DirectionCases.DirectionCaseId
+SELECT COUNT(*) AS total_rows, COUNT("DirectionCaseId") AS non_null_keys,
+       COUNT(DISTINCT "DirectionCaseId") AS distinct_keys,
+       COUNT("DirectionCaseId") - COUNT(DISTINCT "DirectionCaseId") AS duplicate_key_excess
+FROM "DirectionCases";
+
+PROMPT 17. Candidate key uniqueness: MultiOfcCases.MultiOfcCaseId
+SELECT COUNT(*) AS total_rows, COUNT("MultiOfcCaseId") AS non_null_keys,
+       COUNT(DISTINCT "MultiOfcCaseId") AS distinct_keys,
+       COUNT("MultiOfcCaseId") - COUNT(DISTINCT "MultiOfcCaseId") AS duplicate_key_excess
+FROM "MultiOfcCases";
+
+PROMPT 18. Candidate key uniqueness: PARTYOFFICES.PARTYOFFICEID
+SELECT COUNT(*) AS total_rows, COUNT("PARTYOFFICEID") AS non_null_keys,
+       COUNT(DISTINCT "PARTYOFFICEID") AS distinct_keys,
+       COUNT("PARTYOFFICEID") - COUNT(DISTINCT "PARTYOFFICEID") AS duplicate_key_excess
+FROM "PARTYOFFICES";
+
+PROMPT 19. Candidate key uniqueness: PartyOfficeInstructions.InstructionId
+SELECT COUNT(*) AS total_rows, COUNT("InstructionId") AS non_null_keys,
+       COUNT(DISTINCT "InstructionId") AS distinct_keys,
+       COUNT("InstructionId") - COUNT(DISTINCT "InstructionId") AS duplicate_key_excess
+FROM "PartyOfficeInstructions";
+
+PROMPT 20. MultiOfcCases to Cases declared-FK coverage
+SELECT COUNT(*) AS child_rows,
+       COUNT(m."CaseId") AS non_null_parent_refs,
+       COUNT(c."CaseId") AS matched_rows,
+       SUM(CASE WHEN m."CaseId" IS NOT NULL AND c."CaseId" IS NULL THEN 1 ELSE 0 END) AS unmatched_rows
+FROM "MultiOfcCases" m
+LEFT JOIN "Cases" c ON c."CaseId" = m."CaseId";
+
+PROMPT 21. MultiOfcCases to OfficeAddress declared-FK coverage
+SELECT COUNT(*) AS child_rows,
+       COUNT(m."OfficeAddressId") AS non_null_parent_refs,
+       COUNT(o."OfficeAddressId") AS matched_rows,
+       SUM(CASE WHEN m."OfficeAddressId" IS NOT NULL AND o."OfficeAddressId" IS NULL THEN 1 ELSE 0 END) AS unmatched_rows
+FROM "MultiOfcCases" m
+LEFT JOIN "OfficeAddress" o ON o."OfficeAddressId" = m."OfficeAddressId";
+
+PROMPT 22. PartyOfficeInstructions to OfficeAddress declared-FK coverage
+SELECT COUNT(*) AS child_rows,
+       COUNT(p."OfficeAddressId") AS non_null_parent_refs,
+       COUNT(o."OfficeAddressId") AS matched_rows,
+       SUM(CASE WHEN p."OfficeAddressId" IS NOT NULL AND o."OfficeAddressId" IS NULL THEN 1 ELSE 0 END) AS unmatched_rows
+FROM "PartyOfficeInstructions" p
+LEFT JOIN "OfficeAddress" o ON o."OfficeAddressId" = p."OfficeAddressId";
