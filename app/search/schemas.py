@@ -69,7 +69,7 @@ class SortCondition(StrictBaseModel):
 class ResultTablePlan(StrictBaseModel):
     title: str
     base_entity: EntityType
-    columns: list[FieldReference] = Field(max_length=20)
+    columns: list[FieldReference] = Field(max_length=100)
 
     # Every result table owns its own query conditions.
     filters: list[FilterCondition] = Field(default_factory=list, max_length=20)
