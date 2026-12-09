@@ -4,6 +4,8 @@ This command reads Oracle dictionary metadata only. It does not read business
 rows, create or alter objects, or execute Smart Search queries.
 """
 
+from sqlalchemy.exc import SQLAlchemyError
+
 from app.core.config import settings
 
 
@@ -32,7 +34,7 @@ def main() -> int:
             table_names=table_names,
         )
         errors = validate_oracle_mappings(tables)
-    except Exception as error:
+    except SQLAlchemyError as error:
         print(
             "ERROR: Oracle metadata inspection failed. "
             f"{type(error).__name__}: {error}"
