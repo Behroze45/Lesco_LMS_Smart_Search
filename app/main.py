@@ -6,8 +6,8 @@ from rich.console import Console
 from rich.table import Table
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.core.config import settings
+from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.service import is_missing_value_request, run_search
 
 data_access = SQLAlchemyDataAccess()
@@ -154,7 +154,7 @@ def parse_entity_selection(answer):
         }
 
     if normalized in all_aliases or re.search(
-        r"\\b(all of them|all entities|sabhi|chaaron|teeno)\\b",
+        r"\b(all of them|all entities|sabhi|chaaron|teeno)\b",
         normalized,
     ):
         return (
@@ -166,10 +166,11 @@ def parse_entity_selection(answer):
     selected = set()
     for entity, aliases in entity_aliases.items():
         for alias in aliases:
-            if re.search(rf"(?<!\\w){re.escape(alias)}(?!\\w)", normalized):
+            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", normalized):
                 selected.add(entity)
                 break
     return selected or None
+
 
 def main():
     console.print("[bold cyan]LESCO Smart Search[/bold cyan]")
