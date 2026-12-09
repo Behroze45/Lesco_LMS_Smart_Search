@@ -197,6 +197,40 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     )
 
 
+
+_FULL_DETAIL_PATTERNS = (
+    re.compile(r"\\b(complete|full|entire|all)\\s+(details?|information|record|profile)\\b", re.IGNORECASE),
+    re.compile(r"\\b(details?|information|record|profile)\\b.{0,30}\\b(all|complete|full)\\b", re.IGNORECASE),
+    re.compile(r"\\b(saary|saray|tamam|mukammal|poori|puri)\\s+(details?|maloomat|record|info)\\b", re.IGNORECASE),
+    re.compile(r"\\b(complete|full)\\s+(detail|info)\\b", re.IGNORECASE),
+)
+
+
+def _is_full_detail_request(user_query: str) -> bool:
+    """Recognize explicit complete-detail requests without asking the LLM."""
+    return any(pattern.search(user_query) for pattern in _FULL_DETAIL_PATTERNS)
+
+
+def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
+    """Replace planner-selected columns with every approved display field."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    updated_tables = []
+    for table in plan.result_tables:
+        entity = ORACLE_SCHEMA_REGISTRY.get_entity(table.base_entity)
+        columns = [
+            FieldReference(entity=table.base_entity, field=name)
+            for name, definition in entity.fields.items()
+            if definition.displayable
+        ]
+        if not columns:
+            raise ValueError(
+                f"No approved complete-detail fields are configured for {table.base_entity}."
+            )
+        updated_tables.append(table.model_copy(update={"columns": columns}))
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def run_search(
     user_query: str,
     show_llm_metrics: bool = False,
@@ -377,6 +411,8 @@ def run_search(
 
     # Python owns identifier routing and all final plan validation.
     plan = enforce_identifier_routes(plan, masked_query.replacements)
+    if settings.database_type == "oracle" and _is_full_detail_request(cleaned_query):
+        plan = _apply_oracle_full_detail_columns(plan)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
