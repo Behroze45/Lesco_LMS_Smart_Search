@@ -23,12 +23,9 @@ SQLITE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     ),
 }
 
-ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
-    "PHONE": IdentifierRoute(entity="advocate", field="contact_no"),
-    "CNIC": IdentifierRoute(entity="advocate", field="cnic"),
-    "NTN": IdentifierRoute(entity="advocate", field="ntn_no"),
-    "EMAIL": IdentifierRoute(entity="advocate", field="email"),
-}
+# Oracle PII columns are deliberately excluded from the searchable manifest
+# pending explicit data-owner approval. Values are still masked before LLM use.
+ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {}
 
 
 def get_identifier_route(kind: str) -> IdentifierRoute:
