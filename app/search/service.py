@@ -308,12 +308,13 @@ def run_search(
         identifier_kinds = {
             item.kind for item in masked_query.replacements.values()
         }
-        has_typed_advocate_identifier = (
-            settings.database_type != "oracle"
-            and bool(identifier_kinds.intersection({"PHONE", "ADVOCATE_ENROLLMENT"}))
+        has_typed_identifier = bool(
+            identifier_kinds.intersection(
+                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT"}
+            )
         )
 
-        if not explicit_entities and not has_typed_advocate_identifier:
+        if not explicit_entities and not has_typed_identifier:
             return SearchExecution(
                 action="clarify",
                 plan=None,
@@ -375,8 +376,7 @@ def run_search(
             )
 
     # Python owns identifier routing and all final plan validation.
-    if settings.database_type != "oracle":
-        plan = enforce_identifier_routes(plan, masked_query.replacements)
+    plan = enforce_identifier_routes(plan, masked_query.replacements)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
 
