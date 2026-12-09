@@ -9,6 +9,8 @@ from app.search.schemas import (
     SearchPlan,
 )
 from app.search.service import run_search as _run_search
+from app.security.identifier_enforcer import enforce_identifier_routes
+from app.security.input_guard import mask_sensitive_identifiers
 
 
 def run_search(*args, **kwargs):
@@ -235,9 +237,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         )
 
     def test_oracle_cnic_is_masked_and_rejected_without_approved_route(self):
-        from app.security.input_guard import mask_sensitive_identifiers
-        from app.security.identifier_enforcer import enforce_identifier_routes
-
         query = "show advocate with CNIC 35202-1234567-1"
         masked = mask_sensitive_identifiers(query)
         self.assertNotIn("35202-1234567-1", masked.text)
