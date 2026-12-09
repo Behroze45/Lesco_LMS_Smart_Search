@@ -208,3 +208,51 @@ No additional Oracle query execution or production-readiness flag is enabled
 by this metadata review. The existing read-only integration gate remains in
 force.
 
+
+## Full declared-constraint data validation
+
+The read-only validation output supplied from the Oracle LMS test database
+reports:
+
+- All 60 declared primary-key constraints: zero rows with NULL key columns,
+  zero duplicate key groups, and zero duplicate-key excess.
+- All seven declared UNIQUE constraints: zero duplicate groups. The
+  `PARTYOFFICES.PARTYOFFICES_SOURCEOFFICEID_UK` constraint has three rows
+  with NULL values; this is permitted by Oracle UNIQUE semantics and is not a
+  duplicate-key violation.
+- All 286 exported NOT NULL column checks: zero NULL rows.
+
+These checks establish that the declared constraints were satisfied by the
+rows observed during the validation run. They do not establish that every
+candidate join is semantically correct, nor do they approve fields for search.
+The uppercase and mixed-case table names remain separate Oracle objects.
+
+## Further core-table review: CounselEngagements
+
+The column inventory describes `CounselEngagements` as:
+
+| Column | Type | Nullability / review |
+|---|---|---|
+| `EngagementId` | NUMBER | NOT NULL; declared primary key |
+| `CaseId` | NUMBER | NOT NULL; no declared FK in supplied export |
+| `AdvocateId` | NUMBER | NOT NULL; no declared FK in supplied export |
+| `EngagedOn` | DATE | Nullable |
+| `EngagedBy` | NUMBER | Nullable; actor identifier, not for display |
+| `CancelledOn` | DATE | Nullable |
+| `CancelledBy` | NUMBER | Nullable; actor identifier, not for display |
+| `CancelReason` | VARCHAR2 | Nullable; free text, pending sensitivity review |
+| `AddedDatetime` | DATE | Nullable |
+
+This is a credible case–advocate engagement relation and may represent
+allocation history that is not captured by the single `Cases.AdvocateId`
+column. It must not yet be treated as the canonical allocation source:
+the supplied evidence does not include its row count, null/orphan checks,
+duplicate `(CaseId, AdvocateId)` pair analysis, or cancellation lifecycle
+semantics. Keep the table and its joins disabled until those data-level checks
+and a business-owner interpretation are complete. Do not expose
+`CancelReason` or actor identifiers by default.
+
+The current planner, registry, and entity schemas still describe only the
+development entities. No Oracle entities or relationships were enabled by
+this review.
+
