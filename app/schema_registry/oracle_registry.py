@@ -6,6 +6,8 @@ execution. Relationships enter the registry only after an explicit
 production_ready review decision.
 """
 
+from types import MappingProxyType
+
 from app.database.oracle_lms_schema import ORACLE_ENTITIES, ORACLE_RELATIONSHIPS
 from app.schema_registry.registry import (
     EntityDefinition,
@@ -33,7 +35,7 @@ def build_oracle_schema_registry() -> SchemaRegistry:
         }
         entities[entity_name] = EntityDefinition(
             name=entity_name,
-            fields=fields,
+            fields=MappingProxyType(fields),
             physical_table=mapping.table,
             key_columns=mapping.key_columns,
             key_review=mapping.key_review,
