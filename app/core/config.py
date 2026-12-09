@@ -91,14 +91,17 @@ def _build_oracle_url_from_env() -> str:
             "Set exactly one of ORACLE_SERVICE_NAME or ORACLE_SID for Oracle."
         )
 
-    query = {"service_name": service_name} if service_name else {"sid": sid}
+    # SQLAlchemy expects an Oracle SID in the URL path (/SID). The
+    # ``sid=`` query parameter is not the dialect's SID URL form and can be
+    # interpreted as a TNS alias, causing DPY-4027.
     return URL.create(
         "oracle+oracledb",
         username=username,
         password=password,
         host=host,
         port=port,
-        query=query,
+        database=sid or None,
+        query={"service_name": service_name} if service_name else {},
     ).render_as_string(hide_password=False)
 
 
