@@ -279,3 +279,30 @@ changing query execution or exposing unverified joins. The application runtime,
 LLM entity contract, validator, query builder, and data-access adapter still
 use the development schema; Oracle search remains disabled.
 
+
+## Oracle read-only query adapter foundation
+
+A separate `app/data_access/oracle_adapter.py` now provides a dedicated
+single-entity Oracle SELECT path. It accepts an Oracle-specific request object,
+not the development SQLite `SearchPlan`, and resolves entity/table/column
+identifiers exclusively through `ORACLE_SCHEMA_REGISTRY`. User-provided
+values are bound parameters; filter operators, field permissions, sort
+directions, column counts, filter counts, IN-list sizes, text lengths, and
+result limits are validated before execution.
+
+The adapter reflects only the selected, manifest-approved table and executes
+within an Oracle transaction protected by the existing
+`SET TRANSACTION READ ONLY` hook. The database account must still have
+SELECT-only grants; the transaction hook is defence in depth. Result columns
+are limited to explicitly displayable fields. Internal fields may be used in
+filters only when the manifest explicitly permits filtering.
+
+This first adapter intentionally supports one entity per query. It does not
+accept arbitrary table names, SQL fragments, or join instructions. Since no
+Oracle relationship is currently marked production-ready, cross-entity joins
+remain unavailable. The adapter is not wired into the application runtime,
+planner, or Streamlit UI; the existing SQLite path remains unchanged. Unit
+tests compile Oracle-dialect SQL and verify allowlisting, bind parameters,
+filter validation, and rejection of unreviewed entities/fields. Live Oracle
+execution has not yet been enabled or tested from this development environment.
+
