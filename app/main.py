@@ -110,8 +110,8 @@ def process_query(user_query, clarified_entity=None):
             "[bold yellow]I couldn't turn that request into a valid search.[/bold yellow]"
         )
         console.print(
-            "Please clarify which LMS records you want, such as an advocate, "
-            "case, or consumer."
+            "Please clarify which reviewed LMS record type you mean: advocate, "
+            "case, case proceeding, or direction case."
         )
     except ValueError as error:
         console.print()
@@ -212,7 +212,7 @@ def main():
                 ):
                     console.print(
                         "[yellow]For this request, please select one record type: "
-                        "advocate, consumer, or case.[/yellow]"
+                        "advocate, case, case proceeding, or direction case.[/yellow]"
                     )
                     continue
 
