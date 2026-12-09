@@ -1,0 +1,63 @@
+"""Validate reviewed LMS Oracle mappings against the configured test database.
+
+This command reads Oracle dictionary metadata only. It does not read business
+rows, create or alter objects, or execute Smart Search queries.
+"""
+
+from app.core.config import settings
+
+
+def main() -> int:
+    if settings.database_type != "oracle":
+        print(
+            "ERROR: Set DATABASE_TYPE=oracle in your local .env before running "
+            "this metadata validation."
+        )
+        return 2
+
+    from app.database.connection import engine
+    from app.database.oracle_lms_schema import (
+        ORACLE_ENTITIES,
+        validate_oracle_mappings,
+    )
+    from app.database.oracle_metadata import inspect_oracle_schema
+
+    table_names = tuple(
+        sorted({entity.table for entity in ORACLE_ENTITIES.values()})
+    )
+    try:
+        tables = inspect_oracle_schema(
+            engine,
+            schema=settings.oracle_schema,
+            table_names=table_names,
+        )
+        errors = validate_oracle_mappings(tables)
+    except Exception as error:
+        print(
+            "ERROR: Oracle metadata inspection failed. "
+            f"{type(error).__name__}: {error}"
+        )
+        return 1
+    finally:
+        engine.dispose()
+
+    print("LESCO LMS Oracle mapping validation")
+    print(f"Mapped tables expected: {len(table_names)}")
+    print(f"Mapped tables inspected: {len(tables)}")
+    for table_name in table_names:
+        present = any(table.name == table_name for table in tables)
+        print(f"  {'OK' if present else 'MISSING'}  {table_name}")
+
+    if errors:
+        print(f"FAILED: {len(errors)} mapping issue(s) found.")
+        for error in errors:
+            print(f"  - {error}")
+        return 1
+
+    print("PASS: all reviewed Oracle table, key and column mappings match.")
+    print("No business rows were selected or modified.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
