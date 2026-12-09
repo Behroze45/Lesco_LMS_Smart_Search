@@ -65,14 +65,18 @@ def main() -> int:
             return 1
 
         expected = {
-            DOCUMENTS_TABLE: {\n                DOCUMENT_ID, CASE_ID, DOCUMENT_TYPE_ID, "DocumentName", "DocumentPath"\n            },
+            DOCUMENTS_TABLE: {
+                DOCUMENT_ID, CASE_ID, DOCUMENT_TYPE_ID, "DocumentName", "DocumentPath"
+            },
             DOCUMENT_TYPE_TABLE: {DOCUMENT_TYPE_ID},
             CASES_TABLE: {CASE_ID},
         }
         column_sets = {
             name: {
                 column["name"]
-                for column in inspector.get_columns(\n                    name, schema=settings.oracle_schema\n                )
+                for column in inspector.get_columns(
+                    name, schema=settings.oracle_schema
+                )
             }
             for name in required
         }
@@ -162,7 +166,9 @@ def main() -> int:
             source_type_key = func.trim(
                 cast(documents.c[DOCUMENT_TYPE_ID], String(40))
             )
-            target_type_key = cast(\n                document_types.c[DOCUMENT_TYPE_ID], String(40)\n            )
+            target_type_key = cast(
+                document_types.c[DOCUMENT_TYPE_ID], String(40)
+            )
             type_matched = _count(
                 connection,
                 select(func.count()).select_from(
