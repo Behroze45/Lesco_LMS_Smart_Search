@@ -43,6 +43,7 @@ def test_oracle_query_compiles_only_allowlisted_physical_columns():
             filters=(OracleFilter("case_number", "contains", "W.P.%_!"),),
             sort_by=(OracleSort("filing_date", "desc"),),
             limit=25,
+            offset=10,
         ),
     )
 
@@ -52,6 +53,7 @@ def test_oracle_query_compiles_only_allowlisted_physical_columns():
     assert '"Cases"."CaseNo"' in sql
     assert '"Cases"."CaseName"' in sql
     assert '"Cases"."InstitutionDate" DESC' in sql
+    assert "OFFSET 10 ROWS" in sql
     assert "%W.P.!%!_!!%" in compiled.params.values()
 
 
@@ -89,6 +91,12 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
 
     with pytest.raises(ValueError, match="Select between"):
         adapter._validate(OracleQuery(entity="case", columns=()))
+
+    with pytest.raises(ValueError, match="Offset must be"):
+        adapter._validate(OracleQuery(entity="case", columns=("case_number",), offset=-1))
+
+    with pytest.raises(ValueError, match="Offset must be"):
+        adapter._validate(OracleQuery(entity="case", columns=("case_number",), offset=100001))
 
     with pytest.raises(ValueError, match="Duplicate selected"):
         adapter._validate(
