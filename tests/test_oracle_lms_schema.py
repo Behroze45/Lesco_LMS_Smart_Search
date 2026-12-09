@@ -7,11 +7,30 @@ from app.database.oracle_lms_schema import (
 from app.database.oracle_metadata import OracleColumn, OracleTable
 
 
-def _table(name, columns, primary_key=()):
+def _table(name, columns, primary_key=(), type_overrides=None):
+    logical_types = {
+        field.column: field.data_type
+        for entity in ORACLE_ENTITIES.values()
+        if entity.table == name
+        for field in entity.fields.values()
+    }
+    oracle_types = {
+        "text": "VARCHAR2",
+        "numeric": "NUMBER",
+        "date": "DATE",
+    }
+    overrides = type_overrides or {}
     return OracleTable(
         name=name,
         columns=tuple(
-            OracleColumn(column, "VARCHAR2", column not in primary_key)
+            OracleColumn(
+                column,
+                overrides.get(
+                    column,
+                    oracle_types.get(logical_types.get(column), "VARCHAR2"),
+                ),
+                column not in primary_key,
+            )
             for column in columns
         ),
         primary_key=tuple(primary_key),
@@ -88,6 +107,50 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
     )
 
     assert validate_oracle_mappings(tables) == ()
+
+
+def test_validate_oracle_mappings_rejects_physical_type_mismatch():
+    tables = (
+        _table(
+            "Cases",
+            [
+                "CaseId", "CaseNo", "CaseName", "CaseType", "Status",
+                "InstitutionDate", "FileNo", "DiaryNo", "Plaintiff",
+                "Defendant", "JudgeName", "Remarks", "AdvocateId",
+            ],
+            ["CaseId"],
+            {"CaseType": "VARCHAR2"},
+        ),
+        _table(
+            "AdvocateInformation",
+            [
+                "AdvocateId", "AdvocateName", "AdvocateType", "Status",
+                "AppointmentType", "AppointmentDate", "ExpiryDate", "OfficeId",
+            ],
+        ),
+        _table(
+            "CaseProceeding",
+            [
+                "CaseProceedingId", "CaseId", "CaseNo", "DateOfHearing",
+                "HearingDateStatus", "Comments",
+            ],
+        ),
+        _table(
+            "DirectionCases",
+            [
+                "DirectionCaseId", "FileNo", "WPNo", "Title", "CourtOrderDate",
+                "ComplianceDeadline", "ReceivedOn", "NatureOfCase",
+                "DirectionTo", "ComplianceStatus", "Status",
+            ],
+            ["DirectionCaseId"],
+        ),
+    )
+
+    errors = validate_oracle_mappings(tables)
+
+    assert any(
+        "Data-type mismatch for Cases.CaseType" in item for item in errors
+    )
 
 
 def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
