@@ -5,13 +5,13 @@ from datetime import date
 from app.core.config import settings
 from app.schema_registry.registry import SCHEMA_REGISTRY as SQLITE_SCHEMA_REGISTRY
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
 SCHEMA_REGISTRY = (
     ORACLE_SCHEMA_REGISTRY
     if settings.database_type == "oracle"
     else SQLITE_SCHEMA_REGISTRY
 )
-from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
 ALLOWED_FIELDS = {
     entity: set(definition.fields)
@@ -63,7 +63,7 @@ DATE_OPERATORS = {
     "is_not_empty", "is_null", "is_not_null",
 }
 
-MAX_FILTERS_PER_PLAN = 50
+MAX_FILTERS_PER_PLAN = 20
 MAX_IN_VALUES = 100
 MAX_TEXT_VALUE_LENGTH = 500
 
