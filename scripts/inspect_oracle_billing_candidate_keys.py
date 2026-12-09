@@ -145,7 +145,7 @@ def main() -> int:
                 print(
                     "  FOREIGN KEY: "
                     f"{tuple(foreign_key.get('constrained_columns') or ())} "
-                    "-> {foreign_key.get('referred_table')}."
+                    f"-> {foreign_key.get('referred_table')}."
                     f"{tuple(foreign_key.get('referred_columns') or ())}"
                 )
         else:
