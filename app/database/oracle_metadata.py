@@ -34,14 +34,14 @@ def enable_read_only_transactions(engine: Engine) -> None:
     if engine.dialect.name != "oracle":
         raise ValueError("Read-only Oracle mode requires an Oracle SQLAlchemy engine.")
 
-    if engine.info.get("oracle_read_only_transactions"):
+    if getattr(engine, "_oracle_read_only_listener_registered", False):
         return
 
     @event.listens_for(engine, "begin")
     def _set_transaction_read_only(connection: Any) -> None:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
 
-    engine.info["oracle_read_only_transactions"] = True
+    setattr(engine, "_oracle_read_only_listener_registered", True)
 
 
 def inspect_oracle_schema(engine: Engine, schema: str | None = None) -> tuple[OracleTable, ...]:
