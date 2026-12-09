@@ -1,0 +1,104 @@
+from app.database.oracle_lms_schema import (
+    EXCLUDED_TABLES,
+    ORACLE_ENTITIES,
+    ORACLE_RELATIONSHIPS,
+    validate_oracle_mappings,
+)
+from app.database.oracle_metadata import OracleColumn, OracleTable
+
+
+def _table(name, columns, primary_key=()):
+    return OracleTable(
+        name=name,
+        columns=tuple(
+            OracleColumn(column, "VARCHAR2", column not in primary_key)
+            for column in columns
+        ),
+        primary_key=tuple(primary_key),
+        foreign_keys=(),
+    )
+
+
+def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
+    assert ORACLE_ENTITIES["case"].table == "Cases"
+    assert ORACLE_ENTITIES["case"].key_columns == ("CaseId",)
+    assert ORACLE_ENTITIES["case"].key_review == "declared_primary_key"
+    assert ORACLE_ENTITIES["advocate"].table == "AdvocateInformation"
+    assert (
+        ORACLE_ENTITIES["advocate"].key_review
+        == "candidate_key_not_declared_primary_key"
+    )
+    assert ORACLE_ENTITIES["case_proceeding"].table == "CaseProceeding"
+
+
+def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
+    fields = ORACLE_ENTITIES["advocate"].fields
+    physical_columns = {item.column for item in fields.values()}
+
+    assert not {"CNIC", "NTNNo", "ContactNo", "Email", "Address", "DocumentPath"} & physical_columns
+    assert "enrollment_number" not in fields
+
+
+def test_unreviewed_oracle_tables_are_explicitly_excluded():
+    assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
+    assert "USERS" in EXCLUDED_TABLES
+    assert "Cases_History" in EXCLUDED_TABLES
+    assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
+
+
+def test_oracle_relationships_are_marked_unverified_for_production():
+    assert {item.name for item in ORACLE_RELATIONSHIPS} == {
+        "case_advocate",
+        "case_proceedings",
+    }
+    assert all(not item.production_ready for item in ORACLE_RELATIONSHIPS)
+    advocate_relation = next(
+        item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
+    )
+    assert advocate_relation.join_type == "left_outer"
+
+
+def test_validate_oracle_mappings_accepts_matching_metadata():
+    tables = (
+        _table(
+            "Cases",
+            ["CaseId", "CaseNo", "CaseName", "CaseType", "Status", "InstitutionDate",
+             "FileNo", "DiaryNo", "Plaintiff", "Defendant", "JudgeName", "Remarks",
+             "AdvocateId"],
+            ["CaseId"],
+        ),
+        _table(
+            "AdvocateInformation",
+            ["AdvocateId", "AdvocateName", "AdvocateType", "Status",
+             "AppointmentType", "AppointmentDate", "ExpiryDate", "OfficeId",
+             "CNIC", "NTNNo", "ContactNo", "Email", "Address"],
+        ),
+        _table(
+            "CaseProceeding",
+            ["CaseProceedingId", "CaseId", "CaseNo", "DateOfHearing",
+             "HearingDateStatus", "Comments"],
+        ),
+        _table(
+            "DirectionCases",
+            ["DirectionCaseId", "FileNo", "WPNo", "Title", "CourtOrderDate",
+             "ComplianceDeadline", "ReceivedOn", "NatureOfCase", "DirectionTo",
+             "ComplianceStatus", "Status"],
+            ["DirectionCaseId"],
+        ),
+    )
+
+    assert validate_oracle_mappings(tables) == ()
+
+
+def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
+    tables = (
+        _table("Cases", ["CaseId", "CaseNo"], ["WrongId"]),
+        _table("AdvocateInformation", ["AdvocateId", "AdvocateName"]),
+        _table("CaseProceeding", ["CaseProceedingId", "CaseId"]),
+        _table("DirectionCases", ["DirectionCaseId"], ["DirectionCaseId"]),
+    )
+
+    errors = validate_oracle_mappings(tables)
+
+    assert any("Primary-key mismatch for Cases" in item for item in errors)
+    assert any("Missing mapped column: Cases.CaseName" in item for item in errors)
