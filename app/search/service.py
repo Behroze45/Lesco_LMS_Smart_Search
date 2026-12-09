@@ -81,7 +81,7 @@ def _fallback_clarification(user_query: str) -> str:
             "Kya yeh advocate, case, proceeding ya direction case se related record hai?"
         )
     return (
-        f"Are you asking about {subject} as an advocate, a consumer, "
+        f"Are you asking about {subject} as an advocate or a case record? "
         "or a case proceeding or direction case?"
     )
 
@@ -136,7 +136,7 @@ def is_missing_value_request(user_query: str) -> bool:
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
     if re.search(r"[\u0600-\u06ff]", user_query):
-        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، یا کیسز؟"
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
     lowered = user_query.casefold()
     if any(
         marker in lowered
@@ -144,7 +144,7 @@ def _missing_value_clarification(user_query: str) -> str:
     ):
         return (
             "Aap kis type ke LMS records dekhna chahte hain — advocates, "
-            "consumers, ya cases? Main un records ki list dikha dunga "
+            "cases, proceedings, ya direction cases? Main records dikha dunga "
             "jin ki kisi field mein NULL value hai."
         )
     return (
