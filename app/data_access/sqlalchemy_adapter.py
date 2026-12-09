@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.data_access.interfaces import DataAccess
 from app.database.connection import SessionLocal
 from app.search.query_builder import execute_search_plan
@@ -16,6 +17,11 @@ class SQLAlchemyDataAccess:
         self,
         session_factory: Callable[[], Session] = SessionLocal,
     ) -> None:
+        if settings.database_type == "oracle":
+            raise RuntimeError(
+                "Oracle search is not enabled: the dedicated LMS Oracle adapter "
+                "and reviewed table mappings are not implemented yet."
+            )
         self._session_factory = session_factory
 
     @contextmanager
