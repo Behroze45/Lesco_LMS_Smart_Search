@@ -6,6 +6,8 @@ Add a route only after verifying the real LMS schema and access policy.
 
 from dataclasses import dataclass
 
+from app.core.config import settings
+
 
 @dataclass(frozen=True, slots=True)
 class IdentifierRoute:
@@ -14,22 +16,29 @@ class IdentifierRoute:
     allowed_operators: frozenset[str] = frozenset({"equals", "in"})
 
 
-IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
-    # The current development schema has advocate.contact.
+SQLITE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     "PHONE": IdentifierRoute(entity="advocate", field="contact"),
-    # Confirmed by the current development schema/seed; verify against Oracle later.
     "ADVOCATE_ENROLLMENT": IdentifierRoute(
-        entity="advocate",
-        field="enrollment_number",
+        entity="advocate", field="enrollment_number"
     ),
-    # CNIC is detected and masked, but the current schema has no confirmed
-    # CNIC field. Do not guess a field or map it to an unrelated identifier.
+}
+
+ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
+    "PHONE": IdentifierRoute(entity="advocate", field="contact_no"),
+    "CNIC": IdentifierRoute(entity="advocate", field="cnic"),
+    "NTN": IdentifierRoute(entity="advocate", field="ntn_no"),
+    "EMAIL": IdentifierRoute(entity="advocate", field="email"),
 }
 
 
 def get_identifier_route(kind: str) -> IdentifierRoute:
+    routes = (
+        ORACLE_IDENTIFIER_ROUTES
+        if settings.database_type == "oracle"
+        else SQLITE_IDENTIFIER_ROUTES
+    )
     try:
-        return IDENTIFIER_ROUTES[kind]
+        return routes[kind]
     except KeyError:
         raise ValueError(
             f"Searching by {kind} is not configured for the current LMS schema. "
