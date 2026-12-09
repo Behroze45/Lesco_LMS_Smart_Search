@@ -66,8 +66,8 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         fields=_fields(
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
-            category=OracleFieldMapping("CaseType", "Case Type", "numeric", filterable=False, sortable=True),
-            status=OracleFieldMapping("Status", "Case Status", "numeric", filterable=False, sortable=True),
+            category=OracleFieldMapping("CaseType", "Case Type", "numeric", sortable=True),
+            status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
             diary_number=OracleFieldMapping("DiaryNo", "Diary Number", "text", sortable=True),
@@ -85,7 +85,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         fields=_fields(
             name=OracleFieldMapping("AdvocateName", "Advocate Name", "text", sortable=True),
             advocate_type=OracleFieldMapping("AdvocateType", "Advocate Type", "text", sortable=True),
-            status=OracleFieldMapping("Status", "Advocate Status", "numeric", filterable=False, sortable=True),
+            status=OracleFieldMapping("Status", "Advocate Status", "numeric", sortable=True),
             appointment_type=OracleFieldMapping("AppointmentType", "Appointment Type", "text"),
             appointment_date=OracleFieldMapping("AppointmentDate", "Appointment Date", "date", sortable=True),
             expiry_date=OracleFieldMapping("ExpiryDate", "Expiry Date", "date", sortable=True),
@@ -100,7 +100,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         fields=_fields(
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             hearing_date=OracleFieldMapping("DateOfHearing", "Hearing Date", "date", sortable=True),
-            hearing_status=OracleFieldMapping("HearingDateStatus", "Hearing Status", "numeric", filterable=False, sortable=True),
+            hearing_status=OracleFieldMapping("HearingDateStatus", "Hearing Status", "numeric", sortable=True),
             comments=OracleFieldMapping("Comments", "Proceeding Comments", "text"),
         ),
     ),
@@ -119,7 +119,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             nature_of_case=OracleFieldMapping("NatureOfCase", "Nature of Case", "text"),
             direction_to=OracleFieldMapping("DirectionTo", "Direction To", "text"),
             compliance_status=OracleFieldMapping("ComplianceStatus", "Compliance Status", "text", sortable=True),
-            status=OracleFieldMapping("Status", "Status", "numeric", filterable=False, sortable=True),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
         ),
     ),
 })
