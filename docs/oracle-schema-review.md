@@ -36,8 +36,11 @@ Declared primary keys confirmed in the supplied constraints export:
 `AdvocateInformation.AdvocateId` and
 `CaseProceeding.CaseProceedingId` are non-null candidate keys in the
 column export, but neither has a declared primary-key constraint in the
-supplied constraints export. Their uniqueness must be established against
-live test data before either is used as a stable row identity.
+supplied constraints export. A read-only validation run against the LMS test
+database confirmed both are unique and non-null: 2,217/2,217 distinct advocate
+IDs and 155,975/155,975 distinct proceeding IDs, with zero duplicate groups.
+They remain classified as candidate keys in the manifest; they are not silently
+relabelled as declared primary keys.
 
 ## Relationships
 
@@ -45,14 +48,19 @@ The following joins have been measured against test data but are not declared
 foreign keys in the supplied constraints export:
 
 - `Cases.AdvocateId -> AdvocateInformation.AdvocateId`: 21,343 matched
-  non-null references out of 22,036; 693 unmatched. Use a LEFT OUTER JOIN so
-  cases without a matched advocate are not silently discarded.
-- `CaseProceeding.CaseId -> Cases.CaseId`: 155,975 proceeding rows matched
-  against 155,975 case rows in the earlier validation.
+  non-null references out of 22,036; 693 unmatched. A fresh read-only check
+  confirmed zero duplicate advocate-ID groups. Use a LEFT OUTER JOIN so cases
+  without a matched advocate are not silently discarded.
+- `CaseProceeding.CaseId -> Cases.CaseId`: all 155,975 proceeding rows have a
+  non-null `CaseId` and matched a parent `Cases` row. The parent `Cases.CaseId`
+  key is unique, so this join cannot multiply an individual proceeding row;
+  the relationship is one-to-many from case to proceedings.
+- Duplicate-key detail checks returned zero rows for all three candidate keys.
 
-These relationships are marked `production_ready=False`. Before enabling
-query execution, revalidate them against the currently accessible Oracle test
-database and confirm key uniqueness, null behavior, and row multiplication.
+These relationships remain marked `production_ready=False`: the data-integrity
+checks are now complete, but Oracle query execution is still disabled until the
+planner, registry, prompt contract, identifier routing, and data-access adapter
+are integrated and covered by tests.
 
 ## Exclusions
 
