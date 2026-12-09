@@ -12,7 +12,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, select
+from sqlalchemy import MetaData, Table, and_, or_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
@@ -46,6 +46,7 @@ class OracleQuery:
     entity: str
     columns: tuple[str, ...]
     filters: tuple[OracleFilter, ...] = ()
+    any_of: tuple[OracleFilter, ...] = ()
     sort_by: tuple[OracleSort, ...] = ()
     limit: int = settings.query_default_limit
     offset: int = 0
@@ -77,8 +78,10 @@ class OracleReadOnlyDataAccess:
             raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
         if len(request.columns) != len(set(request.columns)):
             raise ValueError("Duplicate selected fields are not allowed.")
-        if len(request.filters) > MAX_FILTERS:
+        if len(request.filters) + len(request.any_of) > MAX_FILTERS:
             raise ValueError(f"At most {MAX_FILTERS} filters are allowed.")
+        if request.any_of and len(request.any_of) < 2:
+            raise ValueError("The any_of group requires at least two conditions.")
         if len(request.sort_by) > 5:
             raise ValueError("At most 5 sort fields are allowed.")
         if not 1 <= request.limit <= settings.query_max_limit:
@@ -95,7 +98,7 @@ class OracleReadOnlyDataAccess:
         for name in request.columns:
             if not self._registry.get_field(request.entity, name).displayable:
                 raise ValueError(f"Field {request.entity}.{name} is not displayable.")
-        for item in request.filters:
+        for item in (*request.filters, *request.any_of):
             field = self._registry.get_field(request.entity, item.field)
             if not field.filterable:
                 raise ValueError(
@@ -114,8 +117,10 @@ class OracleReadOnlyDataAccess:
     @staticmethod
     def _validate_filter(data_type: str, item: OracleFilter) -> None:
         operator = item.operator
-        null_operators = {"is_null", "is_not_null"}
+        null_operators = {"is_null", "is_not_null", "is_empty", "is_not_empty"}
         if operator in null_operators:
+            if operator in {"is_empty", "is_not_empty"} and data_type != "text":
+                raise ValueError(f"{operator} is supported only for text fields.")
             if item.value is not None:
                 raise ValueError(f"{operator} does not accept a value.")
             return
@@ -174,6 +179,10 @@ class OracleReadOnlyDataAccess:
             return column.is_(None)
         if operator == "is_not_null":
             return column.is_not(None)
+        if operator == "is_empty":
+            return or_(column.is_(None), column == "")
+        if operator == "is_not_empty":
+            return column.is_not(None) & (column != "")
         if data_type == "date":
             if isinstance(value, str):
                 value = date.fromisoformat(value)
@@ -223,6 +232,16 @@ class OracleReadOnlyDataAccess:
         ]
         if conditions:
             statement = statement.where(and_(*conditions))
+        if request.any_of:
+            any_conditions = [
+                self._filter_expression(
+                    table.c[self._registry.get_field(request.entity, item.field).physical_column],
+                    self._registry.get_field(request.entity, item.field).data_type,
+                    item,
+                )
+                for item in request.any_of
+            ]
+            statement = statement.where(or_(*any_conditions))
         ordered_columns = set()
         for item in request.sort_by:
             field = self._registry.get_field(request.entity, item.field)
