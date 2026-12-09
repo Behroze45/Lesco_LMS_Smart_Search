@@ -7,7 +7,7 @@ from app.security.identifier_registry import get_identifier_route
 from app.security.input_guard import SensitiveIdentifier
 
 _TOKEN_PATTERN = re.compile(
-    r"__(?:PHONE|CNIC|ADVOCATE_ENROLLMENT)_\d+__"
+    r"__(?:PHONE|CNIC|NTN|EMAIL|ADVOCATE_ENROLLMENT)_\d+__"
 )
 
 
