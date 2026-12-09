@@ -20,6 +20,25 @@ Physical names are case-sensitive in the manifest. For example, `Cases` is
 not interchangeable with `CASES`, and `AdvocateInformation` is not
 interchangeable with `ADVOCATE_INFORMATION`.
 
+## Column and key verification
+
+The current column export confirms every allowlisted physical column exists.
+The manifest's logical types are aligned to the exported Oracle types:
+`NUMBER` fields are numeric, `DATE` fields are dates, and
+`VARCHAR2`/`NVARCHAR2` fields are text. The runtime metadata
+validator now checks these types as well as column existence and declared
+primary keys; unknown or mismatched types fail closed.
+
+Declared primary keys confirmed in the supplied constraints export:
+- `Cases.CaseId`
+- `DirectionCases.DirectionCaseId`
+
+`AdvocateInformation.AdvocateId` and
+`CaseProceeding.CaseProceedingId` are non-null candidate keys in the
+column export, but neither has a declared primary-key constraint in the
+supplied constraints export. Their uniqueness must be established against
+live test data before either is used as a stable row identity.
+
 ## Relationships
 
 The following joins have been measured against test data but are not declared
