@@ -167,3 +167,75 @@ SELECT COUNT(*) AS child_rows,
 FROM "PartyOfficeInstructions" p
 LEFT JOIN "OfficeAddress" o ON o."OfficeAddressId" = p."OfficeAddressId";
 
+PROMPT 23. CounselEngagements row and cancellation profile (counts only)
+SELECT COUNT(*) AS engagement_rows,
+       COUNT("CaseId") AS non_null_case_refs,
+       COUNT("AdvocateId") AS non_null_advocate_refs,
+       SUM(CASE WHEN "CaseId" IS NOT NULL AND "AdvocateId" IS NOT NULL THEN 1 ELSE 0 END) AS complete_case_advocate_pairs,
+       SUM(CASE WHEN "CancelledOn" IS NULL THEN 1 ELSE 0 END) AS not_cancelled_rows,
+       SUM(CASE WHEN "CancelledOn" IS NOT NULL THEN 1 ELSE 0 END) AS cancelled_rows
+FROM "CounselEngagements";
+
+PROMPT 24. CounselEngagements reference coverage to Cases and AdvocateInformation
+SELECT COUNT(*) AS engagement_rows,
+       COUNT(c."CaseId") AS matched_case_refs,
+       COUNT(a."AdvocateId") AS matched_advocate_refs,
+       SUM(CASE WHEN e."CaseId" IS NOT NULL AND c."CaseId" IS NULL THEN 1 ELSE 0 END) AS unmatched_case_refs,
+       SUM(CASE WHEN e."AdvocateId" IS NOT NULL AND a."AdvocateId" IS NULL THEN 1 ELSE 0 END) AS unmatched_advocate_refs
+FROM "CounselEngagements" e
+LEFT JOIN "Cases" c ON c."CaseId" = e."CaseId"
+LEFT JOIN "AdvocateInformation" a ON a."AdvocateId" = e."AdvocateId";
+
+PROMPT 25. Active (not cancelled) engagement reference coverage
+SELECT COUNT(*) AS active_engagement_rows,
+       COUNT(c."CaseId") AS matched_case_refs,
+       COUNT(a."AdvocateId") AS matched_advocate_refs,
+       SUM(CASE WHEN e."CaseId" IS NOT NULL AND c."CaseId" IS NULL THEN 1 ELSE 0 END) AS unmatched_case_refs,
+       SUM(CASE WHEN e."AdvocateId" IS NOT NULL AND a."AdvocateId" IS NULL THEN 1 ELSE 0 END) AS unmatched_advocate_refs
+FROM "CounselEngagements" e
+LEFT JOIN "Cases" c ON c."CaseId" = e."CaseId"
+LEFT JOIN "AdvocateInformation" a ON a."AdvocateId" = e."AdvocateId"
+WHERE e."CancelledOn" IS NULL;
+
+PROMPT 26. Repeated case-advocate engagement pairs (not automatically errors)
+SELECT COUNT(*) AS repeated_pair_groups,
+       NVL(SUM(pair_count - 1), 0) AS repeated_pair_excess
+FROM (
+    SELECT COUNT(*) AS pair_count
+    FROM "CounselEngagements"
+    WHERE "CaseId" IS NOT NULL AND "AdvocateId" IS NOT NULL
+    GROUP BY "CaseId", "AdvocateId"
+    HAVING COUNT(*) > 1
+);
+
+PROMPT 27. Cases with multiple distinct active advocates in CounselEngagements
+SELECT COUNT(*) AS cases_with_multiple_active_advocates
+FROM (
+    SELECT "CaseId"
+    FROM "CounselEngagements"
+    WHERE "CaseId" IS NOT NULL
+      AND "AdvocateId" IS NOT NULL
+      AND "CancelledOn" IS NULL
+    GROUP BY "CaseId"
+    HAVING COUNT(DISTINCT "AdvocateId") > 1
+);
+
+PROMPT 28. Compare Cases.AdvocateId with active CounselEngagements allocation
+SELECT COUNT(*) AS cases_with_direct_advocate,
+       SUM(CASE WHEN EXISTS (
+           SELECT 1
+           FROM "CounselEngagements" e
+           WHERE e."CaseId" = c."CaseId"
+             AND e."AdvocateId" = c."AdvocateId"
+             AND e."CancelledOn" IS NULL
+       ) THEN 1 ELSE 0 END) AS direct_advocate_has_active_engagement,
+       SUM(CASE WHEN NOT EXISTS (
+           SELECT 1
+           FROM "CounselEngagements" e
+           WHERE e."CaseId" = c."CaseId"
+             AND e."AdvocateId" = c."AdvocateId"
+             AND e."CancelledOn" IS NULL
+       ) THEN 1 ELSE 0 END) AS direct_advocate_without_active_engagement
+FROM "Cases" c
+WHERE c."AdvocateId" IS NOT NULL;
+
