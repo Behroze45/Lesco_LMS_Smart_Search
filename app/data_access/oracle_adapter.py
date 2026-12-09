@@ -25,6 +25,7 @@ MAX_COLUMNS = 20
 MAX_FILTERS = 20
 MAX_IN_VALUES = 100
 MAX_TEXT_LENGTH = 500
+MAX_OFFSET = 100_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +48,7 @@ class OracleQuery:
     filters: tuple[OracleFilter, ...] = ()
     sort_by: tuple[OracleSort, ...] = ()
     limit: int = settings.query_default_limit
+    offset: int = 0
     title: str = "Search Results"
 
 
@@ -83,6 +85,8 @@ class OracleReadOnlyDataAccess:
             raise ValueError(
                 f"Limit must be between 1 and {settings.query_max_limit}."
             )
+        if isinstance(request.offset, bool) or not 0 <= request.offset <= MAX_OFFSET:
+            raise ValueError(f"Offset must be between 0 and {MAX_OFFSET}.")
 
         for name in request.columns:
             if not self._registry.get_field(request.entity, name).displayable:
@@ -221,7 +225,7 @@ class OracleReadOnlyDataAccess:
             statement = statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
-        return statement.limit(request.limit)
+        return statement.offset(request.offset).limit(request.limit)
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Run one reviewed single-entity SELECT and normalize its result."""
