@@ -22,7 +22,8 @@ def test_oracle_url_supports_sid_and_escapes_credentials(monkeypatch):
     assert url.password == "p@ss/word"
     assert url.host == "192.168.0.185"
     assert url.port == 1521
-    assert url.query == {"sid": "CPDB"}
+    assert url.database == "CPDB"
+    assert url.query == {}
 
 
 def test_oracle_url_requires_exactly_one_connect_identifier(monkeypatch):
