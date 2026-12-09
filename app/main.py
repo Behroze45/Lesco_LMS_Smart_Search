@@ -7,6 +7,7 @@ from rich.table import Table
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
+from app.core.config import settings
 from app.search.service import is_missing_value_request, run_search
 
 data_access = SQLAlchemyDataAccess()
@@ -133,39 +134,42 @@ def process_query(user_query, clarified_entity=None):
 
 
 def parse_entity_selection(answer):
-    """Parse one, several, or all supported entity choices from a clarification."""
+    """Parse one or several supported entity choices from a clarification."""
     normalized = answer.casefold().strip()
-    all_aliases = {
-        "all",
-        "all three",
-        "all 3",
-        "teeno",
-        "teeno entities",
-        "sab",
-        "sabhi",
-        "saary",
-        "all entities",
-    }
+    all_aliases = {"all", "all entities", "sab", "sabhi", "saary"}
+    if settings.database_type == "oracle":
+        all_aliases.update({"all four", "all 4", "chaaron"})
+        entity_aliases = {
+            "advocate": ("advocate", "advocates", "lawyer", "lawyers", "wakeel", "wakil", "vakeel"),
+            "case": ("case", "cases", "muqadma", "muqadmay", "muqadme"),
+            "case_proceeding": ("proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan"),
+            "direction_case": ("direction case", "direction cases", "court direction", "court directions", "writ petition", "writ petitions"),
+        }
+    else:
+        all_aliases.update({"all three", "all 3", "teeno", "teeno entities"})
+        entity_aliases = {
+            "advocate": ("advocate", "advocates", "lawyer", "lawyers", "wakeel", "wakil", "vakeel"),
+            "consumer": ("consumer", "consumers", "customer", "customers"),
+            "case": ("case", "cases", "muqadma", "muqadmay", "muqadme"),
+        }
+
     if normalized in all_aliases or re.search(
-        r"\b(all three|all 3|all of them|all entities|teeno|sabhi)\b",
+        r"\\b(all of them|all entities|sabhi|chaaron|teeno)\\b",
         normalized,
     ):
-        return {"advocate", "consumer", "case"}
+        return (
+            {"advocate", "case", "case_proceeding", "direction_case"}
+            if settings.database_type == "oracle"
+            else {"advocate", "consumer", "case"}
+        )
 
-    entity_aliases = {
-        "advocate": ("advocate", "advocates", "lawyer", "lawyers", "wakeel", "wakil", "vakeel"),
-        "consumer": ("consumer", "consumers", "customer", "customers"),
-        "case": ("case", "cases", "muqadma", "muqadmay", "muqadme"),
-    }
     selected = set()
     for entity, aliases in entity_aliases.items():
         for alias in aliases:
-            # Match whole words, allowing comma/slash/and/or/space separators.
-            if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", normalized):
+            if re.search(rf"(?<!\\w){re.escape(alias)}(?!\\w)", normalized):
                 selected.add(entity)
                 break
     return selected or None
-
 
 def main():
     console.print("[bold cyan]LESCO Smart Search[/bold cyan]")
