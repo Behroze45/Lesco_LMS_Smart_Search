@@ -21,7 +21,7 @@ from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
 from app.search.schemas import SearchPlan, SearchResultTable
 
-MAX_COLUMNS = 20
+MAX_COLUMNS = 100
 MAX_FILTERS = 20
 MAX_IN_VALUES = 100
 MAX_TEXT_LENGTH = 500
