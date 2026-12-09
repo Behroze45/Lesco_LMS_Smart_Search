@@ -156,7 +156,7 @@ def test_oracle_query_supports_numeric_and_date_filters():
             entity="case",
             columns=("case_number",),
             filters=(
-                OracleFilter("status", "greater_or_equal", Decimal("2")),
+                OracleFilter("status", "greater_or_equal", Decimal(2)),
                 OracleFilter("filing_date", "greater_than", date(2024, 1, 1)),
             ),
         )
