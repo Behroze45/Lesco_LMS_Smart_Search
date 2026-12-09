@@ -3,7 +3,14 @@
 from datetime import date
 
 from app.core.config import settings
-from app.schema_registry.registry import SCHEMA_REGISTRY
+from app.schema_registry.registry import SCHEMA_REGISTRY as SQLITE_SCHEMA_REGISTRY
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+SCHEMA_REGISTRY = (
+    ORACLE_SCHEMA_REGISTRY
+    if settings.database_type == "oracle"
+    else SQLITE_SCHEMA_REGISTRY
+)
 from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
 ALLOWED_FIELDS = {
