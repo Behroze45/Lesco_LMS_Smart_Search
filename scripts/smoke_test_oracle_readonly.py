@@ -23,8 +23,15 @@ def main() -> int:
         OracleReadOnlyDataAccess,
         OracleSort,
     )
+    from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
     from app.database.connection import engine
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+    from app.search.schemas import (
+        FieldReference,
+        FilterCondition,
+        ResultTablePlan,
+        SearchPlan,
+    )
 
     checks = 0
     try:
@@ -33,8 +40,10 @@ def main() -> int:
             registry=ORACLE_SCHEMA_REGISTRY,
             schema=settings.oracle_schema,
         )
+        runtime_data_access = SQLAlchemyDataAccess()
         print("LESCO LMS Oracle read-only SELECT smoke test")
         print("Each query is limited to one row; only row counts are displayed.")
+        print("Includes direct adapter and configured SearchPlan runtime checks.")
         for entity_name, entity in ORACLE_SCHEMA_REGISTRY.entities.items():
             safe_fields = [
                 field_name
@@ -68,6 +77,36 @@ def main() -> int:
                     f"rows returned={row_count}"
                 )
                 checks += 1
+
+            # Exercise the same SearchPlan -> configured adapter path used by
+            # the CLI and Streamlit UI, still with one bounded row only.
+            plan = SearchPlan(
+                operation="search",
+                result_tables=[
+                    ResultTablePlan(
+                        title=f"{entity_name} runtime smoke test",
+                        base_entity=entity_name,
+                        columns=[FieldReference(entity=entity_name, field=field_name)],
+                        filters=[
+                            FilterCondition(
+                                entity=entity_name,
+                                field=field_name,
+                                operator="is_not_null",
+                                value=None,
+                            )
+                        ],
+                        limit=1,
+                    )
+                ],
+                explanation="Bounded Oracle runtime smoke test.",
+            )
+            runtime_result = runtime_data_access.execute_search(plan)
+            runtime_rows = len(runtime_result[0]["table"].rows)
+            print(
+                f"  PASS  {entity_name}: configured SearchPlan runtime; "
+                f"rows returned={runtime_rows}"
+            )
+            checks += 1
     except (SQLAlchemyError, ValueError, TypeError) as error:
         print(
             "FAILED: Oracle read-only query validation failed. "
