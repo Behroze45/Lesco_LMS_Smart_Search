@@ -333,12 +333,14 @@ def run_search(
     # Qwen found a matching name in one table. Unless the user explicitly
     # names an LMS record type (or supplies a typed advocate identifier),
     # require clarification before any database query.
-    if (
-        outcome.action == "search"
-        and clarified_entity is None
-        and clarification_response is None
-    ):
+    if outcome.action == "search":
         explicit_entities = mentioned_entity_types(cleaned_query)
+        if clarification_response is not None:
+            explicit_entities.update(
+                mentioned_entity_types(clarification_response)
+            )
+        if clarified_entity is not None:
+            explicit_entities.add(clarified_entity)
         identifier_kinds = {
             item.kind for item in masked_query.replacements.values()
         }
