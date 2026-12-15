@@ -105,6 +105,8 @@ class OracleReadOnlyDataAccess:
         column_refs = [
             self._column_reference(request.entity, item) for item in request.columns
         ]
+        if len(column_refs) != len(set(column_refs)):
+            raise ValueError("Duplicate selected fields are not allowed.")
         referenced_entities = {item.entity for item in column_refs}
         referenced_entities.update(
             item.entity or request.entity
@@ -336,7 +338,6 @@ class OracleReadOnlyDataAccess:
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Run one reviewed Oracle SELECT and normalize its result."""
         self._validate(request)
-        entity = self._registry.get_entity(request.entity)
         column_refs = [
             self._column_reference(request.entity, item) for item in request.columns
         ]
