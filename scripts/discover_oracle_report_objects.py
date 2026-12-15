@@ -283,13 +283,16 @@ def main() -> int:
     print(f"Schema owner: {owner}")
     print("Dictionary metadata and stored source text only.")
     print("No business rows selected; no procedures or report routines executed.")
-    print("\\nACCESSIBLE NON-LMS TABLE OWNERS")
+    print("\nACCESSIBLE NON-LMS TABLE OWNERS")
     if external_table_inventory:
         for row in external_table_inventory:
             print(f"  {row['OWNER']}: {row['TABLE_COUNT']} tables")
     else:
         print("  No non-LMS table owners are visible through ALL_TABLES.")
-    print(f"Potential billing/meter columns in non-LMS schemas: {len(external_columns)}")
+    print(
+        "Potential billing/meter columns in non-LMS schemas: "
+        f"{len(external_columns)}"
+    )
     for row in external_columns[:200]:
         print(
             f"  {row['OWNER']}.{row['TABLE_NAME']}.{row['COLUMN_NAME']} "
