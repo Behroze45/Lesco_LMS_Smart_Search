@@ -131,7 +131,7 @@ def inspect_oracle_schema(
 __all__ = [
     "OracleColumn",
     "OracleTable",
-    "enable_read_only_transactions",
     "enable_oracle_call_timeout",
+    "enable_read_only_transactions",
     "inspect_oracle_schema",
 ]
