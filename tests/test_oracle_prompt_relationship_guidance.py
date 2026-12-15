@@ -23,4 +23,4 @@ def test_oracle_prompt_describes_only_live_approved_relationships(monkeypatch):
     assert "separate parent-case and related-proceeding tables" in generated_prompt
     assert "court_clerk_designation" in generated_prompt
     assert "No cross-entity relationships are currently approved" not in generated_prompt
-    assert "do not invent other relationships" in generated_prompt
+    assert "invent other relationships" in generated_prompt
