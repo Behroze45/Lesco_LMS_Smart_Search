@@ -13,6 +13,35 @@ Deliver a reliable, read-only Case Management search capability against the LMS 
 - Oracle execution is read-only, bound-parameter based, bounded, and protected by a configurable per-round-trip timeout.
 - Automated baseline at Phase 3 start: 184 tests and 12 subtests passed; Ruff clean. Oracle timeout smoke test passed.
 
+## Pending Cases report — UI specification captured
+
+The user supplied the existing LMS Pending Cases report filter labels and output headings. This is UI evidence, not proof of the underlying SQL predicate.
+
+Filters shown:
+- Institution Date From / Institution Date To
+- Entry Date From / Entry Date To
+- Next Hearing From / Next Hearing To
+- Advocate
+
+Output columns shown:
+- Case No / Case ID
+- FIR No
+- FIR Date
+- Police Station
+- Case Title
+- Plaintiff
+- Defendant
+- Advocate
+
+Still unresolved:
+- Exact physical source column for Entry Date.
+- Whether Next Hearing is derived from `Cases`, `CaseProceeding`, or report-specific logic.
+- Whether the report's Pending predicate uses `Cases.Status`, `Cases.CaseStatusId`, `CaseProceeding.CaseStatusId`, another source, or a combination.
+- Date-boundary inclusivity, default date behavior, row ordering, and whether the report suppresses duplicate cases.
+- Representative result counts/parity against the same authorized test dataset.
+
+A read-only inspection utility, `scripts/inspect_oracle_pending_case_metadata.py`, reports date/timestamp column metadata for `Cases` and `CaseProceeding`, and grouped status-value counts for `Cases.Status`, `Cases.CaseStatusId`, `CaseProceeding.CaseStatusId`, `CaseProceeding.HearingDateStatus`, and available `CaseStatus` columns. It deliberately omits case identifiers and business-row values. Its output is descriptive evidence only; it must not be used to infer the Pending report predicate.
+
 ## Delivery sequence
 
 ### 3.1 Case Search and Case Details
