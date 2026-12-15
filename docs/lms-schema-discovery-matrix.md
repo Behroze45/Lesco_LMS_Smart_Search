@@ -62,7 +62,7 @@ Status meanings:
 | Add Court / Court lookup | `Courts`, `NameofCourts_Auto` | Mapped standalone lookup only | Read-only information only; Cases.CourtId matching is not reliable; no write capability |
 | Search Consumer / Customer Profile | `TBL_CUSTOMERS`, `CUSTOMERS`, `CUSTOMER_DATA` | Held | Establish source of truth, identifier matching, data-owner/privacy approval and safe fields |
 | Billing Parameters | `CUSTOMER_DATA`, `TBL_MD_TARIFFS`, billing parameter candidates | Candidate/held | Confirm authoritative tariff/load/billing-parameter source and indexed access |
-| Meter Reading | `TBL_METERREADING` | Candidate/held | Confirm customer key, meter identity, reading date/period and indexed access |
+| Meter Reading | `TBL_METERREADING` was identified in prior table discovery; this report-profile scan found no high-signal metadata match | Unresolved/held | Inspect exact columns and naming manually; confirm customer key, meter identity, reading date/period and indexed access |
 | Billing Details | `TBL_BILLDETAILS` | Candidate/held | Confirm bill-cycle/month semantics, amount fields and indexed customer lookup |
 | Bill Adjustment Details | `TBL_BILLADJUSTMENTS` | Candidate/held | Confirm adjustment types, amount/date semantics and indexed customer lookup |
 | Payment Details | `TBL_PAYMENTDETAILS` | Candidate/held | Confirm payment identity, reversal/adjustment semantics and indexed customer lookup |
@@ -102,15 +102,30 @@ The following are deliberately **not** declared complete by metadata discovery:
 - Customer/billing/CIBS data exposure and large-table query paths require separate approval and Phase 6 controls.
 - Search joins and user-facing search capabilities belong to Phases 2–7, not Phase 1.
 
-## One remaining live discovery run
+## Final live metadata refresh — completed 2026-12-15
 
-Run this against the configured read-only Oracle test connection to refresh the complete report-to-object metadata candidate inventory:
+The read-only discovery script completed against the configured Oracle connection and reported:
 
-```cmd
-uv run python -m scripts.discover_oracle_lms_report_source_inventory
-```
+| Metric | Result |
+|---|---:|
+| Oracle tables inspected | 112 |
+| LMS modules/report profiles inventoried | 33 |
+| Tables matched by at least one report profile | 59 |
+| Tables with no high-signal profile match | 53 |
+| Business rows or values selected | 0 |
+| Aggregate scans performed | 0 |
+| Search routes, field access, or LLM exposure enabled | 0 |
 
-It inspects Oracle dictionary metadata for all visible LMS tables and columns and prints candidates for every supplied module/report. It does not select business rows, execute report routines, enable mappings, or enable joins. Treat its matches as discovery leads, not confirmed report sources. Record any access/metadata gaps before closing the final source inventory.
+The scan is a metadata-only heuristic. Its 59 matches are discovery leads, not proof of report-source usage. The 53 unmatched tables are not automatically irrelevant; a source may use domain-specific names not represented by the profile terms.
+
+Specific unresolved findings:
+- **Meter Reading:** zero high-signal candidates. `TBL_METERREADING` was identified in earlier table discovery, so inspect its exact columns and naming rather than treating it as absent.
+- **Billing Details:** the report profile produced weak matches only; `TBL_BILLDETAILS` remains a previously identified candidate requiring exact column/source validation.
+- **Payment Details:** weak candidates; `TBL_PAYMENTDETAILS` remains a previously identified candidate requiring exact column/source validation.
+- **Reference Number History, Reconcile Cases, and Assistant Work Report:** metadata matches do not establish authoritative history/reconciliation/workflow sources.
+- **Advocate, case, proceedings, office, clerk and court reports:** several plausible candidates surfaced, including history, duplicate, merged, and lowercase/uppercase variants. These must not be treated as interchangeable or enabled from name similarity alone.
+
+Phase 1 discovery inventory is closed at the metadata/catalog level. Business-rule parity, exact report SQL/output definitions, source-of-truth confirmation for unresolved reports, sensitive-field approval, and relationship validation remain explicit delivery gates in later phases. No joins or additional search routes are authorized by this closeout.
 
 ## Phase 1 handoff to Phase 2
 
