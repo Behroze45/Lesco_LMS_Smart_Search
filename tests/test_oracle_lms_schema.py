@@ -64,6 +64,10 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert payment.table == "AdvocatePayments"
     assert payment.key_columns == ("PaymentId",)
     assert payment.key_review == "declared_primary_key"
+    action = ORACLE_ENTITIES["direction_case_action"]
+    assert action.table == "DirectionCaseActions"
+    assert action.key_columns == ("ActionId",)
+    assert action.key_review == "declared_primary_key"
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -84,6 +88,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "advocate_payment": {
             "amount", "payment_type", "payment_date", "status",
             "dispatch_number", "dispatch_date", "approved_status",
+        },
+        "direction_case_action": {
+            "direction_case_id", "action_type", "compliance_status",
+            "action_date", "remarks", "office_id",
         },
     }
     for entity, fields in expected.items():
@@ -149,6 +157,12 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             ["PaymentId", "Amount", "PaymentType", "PaymentDate", "Status",
              "DispatchNo", "DispatchDate", "ApprovedStatus"],
             ["PaymentId"],
+        ),
+        _table(
+            "DirectionCaseActions",
+            ["ActionId", "DirectionCaseId", "ActionType", "ComplianceStatus",
+             "ActionDate", "Remarks", "OfficeId"],
+            ["ActionId"],
         ),
     )
 
