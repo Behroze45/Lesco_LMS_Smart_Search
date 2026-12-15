@@ -251,10 +251,10 @@ def main() -> int:
     )
     print(f"LMS-owned synonyms inspected: {len(synonyms)}")
     print(f"Potentially relevant LMS-owned synonyms: {len(relevant_synonyms)}")
-    print("\\nLMS OBJECT INVENTORY")
+    print("\nLMS OBJECT INVENTORY")
     for row in object_inventory:
         print(f"  {row['OBJECT_TYPE']}: {row['OBJECT_COUNT']}")
-    print("\\nLMS STORED SOURCE INVENTORY")
+    print("\nLMS STORED SOURCE INVENTORY")
     if source_inventory:
         for row in source_inventory:
             print(f"  {row['TYPE']}: {row['OBJECT_COUNT']} objects")
@@ -280,7 +280,16 @@ def main() -> int:
         for column_name, data_type in columns[:MAX_COLUMNS_PER_VIEW]:
             print(f"    {column_name} | {data_type}")
 
-    print("\nPOTENTIALLY RELEVANT SYNONYMS")
+    print("\nLMS-OWNED SYNONYMS")
+    for row in synonyms[:MAX_OBJECTS]:
+        target = f"{row['TABLE_OWNER']}.{row['TABLE_NAME']}"
+        if row["DB_LINK"]:
+            target = f"{target}@{row['DB_LINK']}"
+        print(f"  {row['SYNONYM_NAME']} -> {target}")
+    if len(synonyms) > MAX_OBJECTS:
+        print(f"  ... {len(synonyms) - MAX_OBJECTS} additional LMS-owned synonyms")
+
+    print("\nPOTENTIALLY RELEVANT LMS-OWNED SYNONYMS")
     for row in relevant_synonyms[:MAX_OBJECTS]:
         target = f"{row['TABLE_OWNER']}.{row['TABLE_NAME']}"
         if row["DB_LINK"]:
