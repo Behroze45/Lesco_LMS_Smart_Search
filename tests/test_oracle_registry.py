@@ -15,6 +15,8 @@ def test_oracle_registry_is_separate_from_development_registry():
         "tariff",
         "advocate_payment",
         "direction_case_action",
+        "court_clerk",
+        "court_clerk_designation",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -43,6 +45,11 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert action.physical_table == "DirectionCaseActions"
     assert action.key_columns == ("ActionId",)
     assert action.key_review == "declared_primary_key"
+    clerk = ORACLE_SCHEMA_REGISTRY.get_entity("court_clerk")
+    assert clerk.physical_table == "TBL_CourtClerk"
+    assert clerk.key_columns == ("CourtClerkId",)
+    designation = ORACLE_SCHEMA_REGISTRY.get_entity("court_clerk_designation")
+    assert designation.physical_table == "TBL_CourtClerkDesignation"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -75,6 +82,13 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     )
     assert action_timestamp.physical_column == "AddedDatetime"
     assert action_timestamp.displayable and action_timestamp.filterable
+    clerk_name = ORACLE_SCHEMA_REGISTRY.get_field("court_clerk", "clerk_name")
+    assert clerk_name.physical_column == "CourtClerkName"
+    assert clerk_name.displayable and clerk_name.filterable
+    designation_name = ORACLE_SCHEMA_REGISTRY.get_field(
+        "court_clerk_designation", "designation_name"
+    )
+    assert designation_name.physical_column == "CourtClerkDesignationName"
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
@@ -83,6 +97,7 @@ def test_oracle_registry_does_not_activate_unapproved_relationships():
     assert registry.relationships == frozenset()
     assert not registry.are_related("case", "advocate")
     assert not registry.are_related("case", "case_proceeding")
+    assert not registry.are_related("court_clerk", "court_clerk_designation")
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
