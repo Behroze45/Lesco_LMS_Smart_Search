@@ -15,7 +15,10 @@ from sqlalchemy.engine import Engine
 
 from app.core.config import settings
 from app.database.oracle_lms_schema import ORACLE_ENTITIES
-from app.database.oracle_metadata import enable_read_only_transactions
+from app.database.oracle_metadata import (
+    enable_oracle_call_timeout,
+    enable_read_only_transactions,
+)
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
 from app.search.schemas import SearchPlan, SearchResultTable
@@ -77,6 +80,7 @@ class OracleReadOnlyDataAccess:
         self._registry = registry
         self._schema = schema
         enable_read_only_transactions(engine)
+        enable_oracle_call_timeout(engine, settings.oracle_call_timeout_ms)
 
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
