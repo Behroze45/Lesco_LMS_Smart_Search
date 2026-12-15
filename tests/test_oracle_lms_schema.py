@@ -140,7 +140,7 @@ def test_unreviewed_oracle_tables_are_explicitly_excluded():
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
 
 
-def test_only_live_validated_case_advocate_relationship_is_production_ready():
+def test_live_validated_case_relationships_are_production_ready():
     assert {item.name for item in ORACLE_RELATIONSHIPS} == {
         "case_advocate",
         "case_proceedings",
@@ -153,15 +153,19 @@ def test_only_live_validated_case_advocate_relationship_is_production_ready():
     assert advocate_relation.join_type == "left_outer"
     assert advocate_relation.cardinality == "many_to_one"
 
-    assert all(
-        not item.production_ready
-        for item in ORACLE_RELATIONSHIPS
-        if item.name != "case_advocate"
+    proceeding_relation = next(
+        item for item in ORACLE_RELATIONSHIPS
+        if item.name == "case_proceedings"
     )
+    assert proceeding_relation.production_ready
+    assert proceeding_relation.join_type == "inner"
+    assert proceeding_relation.cardinality == "one_to_many"
+
     clerk_relation = next(
         item for item in ORACLE_RELATIONSHIPS
         if item.name == "court_clerk_designation"
     )
+    assert not clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
     advocate_relation = next(
