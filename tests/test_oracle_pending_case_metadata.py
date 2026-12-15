@@ -1,9 +1,12 @@
-from sqlalchemy import Column, MetaData, String, Table
+from datetime import date
+
+from sqlalchemy import Column, Date, MetaData, String, Table
 from sqlalchemy.dialects import oracle
 
 from scripts.inspect_oracle_pending_case_metadata import (
     _build_case_status_lookup_statement,
     _build_date_completeness_statement,
+    _build_pending_date_parity_statement,
     _build_status_statement,
     _safe_label,
 )
@@ -204,3 +207,49 @@ def test_date_range_summary_counts_range_and_distinct_entities():
     assert "max(" in sql
     assert "distinct_entities" in sql
 
+
+
+
+def test_pending_date_parity_compares_entry_and_any_vs_latest_hearing_candidates():
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", String(20)),
+        Column("CaseStatusId", String(10)),
+        Column("InstitutionDate", Date),
+        Column("AddedDatetime", Date),
+        schema="LMS",
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseId", String(20)),
+        Column("DateOfHearing", Date),
+        schema="LMS",
+    )
+
+    statement = _build_pending_date_parity_statement(
+        cases, proceedings, date(2025, 1, 1), date(2026, 1, 1)
+    )
+    sql = str(
+        statement.compile(
+            dialect=oracle.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    ).lower()
+
+    assert "not in (10, 11)" in sql
+    assert '"institutiondate"' in sql
+    assert '"addeddatetime"' in sql
+    assert "exists (select 1" in sql
+    assert "max(" in sql
+    assert "candidate_baseline" in sql
+    assert "entry_date_candidate" in sql
+    assert "any_hearing_date" in sql
+    assert "latest_hearing_date" in sql
+    assert "institution_and_entry" in sql
+    assert "all_three_any_hearing" in sql
+    assert "all_three_latest_hearing" in sql
+    assert "2025-01-01" in sql
+    assert "2026-01-01" in sql
