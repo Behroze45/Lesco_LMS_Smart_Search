@@ -53,21 +53,28 @@ def main() -> int:
                 {row["TABLE_NAME"] for row in candidates}
                 | set(focus_tables)
             )
+            table_parameters = {"owner": owner}
+            table_placeholders = []
+            for index, table_name in enumerate(candidate_names):
+                key = f"table_{index}"
+                table_placeholders.append(f":{key}")
+                table_parameters[key] = table_name
+            table_filter = ", ".join(table_placeholders)
             columns = _rows(
                 connection,
-                """
+                f"""
                 SELECT TABLE_NAME, COLUMN_ID, COLUMN_NAME, DATA_TYPE,
                        DATA_LENGTH, DATA_PRECISION, DATA_SCALE, NULLABLE
                 FROM ALL_TAB_COLUMNS
                 WHERE OWNER = :owner
-                  AND TABLE_NAME IN :table_names
+                  AND TABLE_NAME IN ({table_filter})
                 ORDER BY TABLE_NAME, COLUMN_ID
-                """.replace("TABLE_NAME IN :table_names", "TABLE_NAME IN (SELECT COLUMN_VALUE FROM TABLE(:table_names))"),
-                {"owner": owner, "table_names": candidate_names},
+                """,
+                table_parameters,
             )
             constraints = _rows(
                 connection,
-                """
+                f"""
                 SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, c.CONSTRAINT_TYPE,
                        cc.COLUMN_NAME, cc.POSITION,
                        c.R_CONSTRAINT_NAME,
@@ -87,11 +94,11 @@ def main() -> int:
                  AND rcc.TABLE_NAME = r.TABLE_NAME
                  AND rcc.POSITION = cc.POSITION
                 WHERE c.OWNER = :owner
-                  AND c.TABLE_NAME IN :table_names
+                  AND c.TABLE_NAME IN ({table_filter})
                   AND c.CONSTRAINT_TYPE IN ('P', 'U', 'R')
                 ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME, cc.POSITION
-                """.replace("c.TABLE_NAME IN :table_names", "c.TABLE_NAME IN (SELECT COLUMN_VALUE FROM TABLE(:table_names))"),
-                {"owner": owner, "table_names": candidate_names},
+                """,
+                table_parameters,
             )
     except SQLAlchemyError as error:
         print(f"FAILED: {type(error).__name__}: {error}")
