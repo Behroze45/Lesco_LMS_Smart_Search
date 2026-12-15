@@ -360,6 +360,52 @@ def test_joined_oracle_search_rejects_unapproved_relationship():
 
 
 
+def test_one_to_many_join_is_rejected_until_parent_pagination_exists():
+    relationship = RelationshipDefinition(
+        name="case_proceedings",
+        left_entity="case",
+        left_column="CaseId",
+        right_entity="case_proceeding",
+        right_column="CaseId",
+        cardinality="one_to_many",
+        join_type="inner",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "case_proceeding"})},
+        relationship_definitions={"case_proceedings": relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+    )
+    proceeding_table = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseId", Numeric),
+        Column("ProceedingId", Numeric, primary_key=True),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "proceeding_date"),
+        ),
+        limit=10,
+        offset=10,
+    )
+
+    with pytest.raises(ValueError, match="parent-key pagination strategy"):
+        adapter._build_joined_statement(
+            {"case": case_table, "case_proceeding": proceeding_table}, request
+        )
+
+
 def test_left_outer_relationship_cannot_be_traversed_from_non_preserved_side():
     relationship = RelationshipDefinition(
         name="case_advocate",
