@@ -91,8 +91,8 @@ def _build_case_proceeding_status_statement(cases, proceedings):
     )
 
 
-def _build_latest_proceeding_status_statement(cases, proceedings):
-    """Count distinct cases by case status and latest dated proceeding status."""
+def _latest_dated_proceedings_subquery(proceedings):
+    """Return only the case key and status for rows on each case's max hearing date."""
     latest_dates = (
         select(
             proceedings.c.CaseId.label("case_id"),
@@ -101,30 +101,46 @@ def _build_latest_proceeding_status_statement(cases, proceedings):
         .group_by(proceedings.c.CaseId)
         .subquery("latest_hearing_dates")
     )
-    latest_proceedings = proceedings.join(
-        latest_dates,
-        (proceedings.c.CaseId == latest_dates.c.case_id)
-        & (proceedings.c.DateOfHearing == latest_dates.c.latest_hearing_date),
+    return (
+        select(
+            proceedings.c.CaseId.label("case_id"),
+            proceedings.c.CaseStatusId.label("proceeding_status_id"),
+        )
+        .select_from(
+            proceedings.join(
+                latest_dates,
+                (proceedings.c.CaseId == latest_dates.c.case_id)
+                & (proceedings.c.DateOfHearing == latest_dates.c.latest_hearing_date),
+            )
+        )
+        .subquery("latest_proceedings")
     )
+
+
+def _build_latest_proceeding_status_statement(cases, proceedings):
+    """Count distinct cases by case status and latest dated proceeding status."""
+    latest_proceedings = _latest_dated_proceedings_subquery(proceedings)
     return (
         select(
             cases.c.CaseStatusId.label("case_status_id"),
-            latest_proceedings.c.CaseStatusId.label("latest_proceeding_status_id"),
+            latest_proceedings.c.proceeding_status_id.label(
+                "latest_proceeding_status_id"
+            ),
             func.count(func.distinct(cases.c.CaseId)).label("case_count"),
         )
         .select_from(
             cases.outerjoin(
                 latest_proceedings,
-                cases.c.CaseId == latest_proceedings.c.CaseId,
+                cases.c.CaseId == latest_proceedings.c.case_id,
             )
         )
         .group_by(
             cases.c.CaseStatusId,
-            latest_proceedings.c.CaseStatusId,
+            latest_proceedings.c.proceeding_status_id,
         )
         .order_by(
             cases.c.CaseStatusId,
-            latest_proceedings.c.CaseStatusId,
+            latest_proceedings.c.proceeding_status_id,
         )
         .limit(MAX_STATUS_GROUPS * MAX_STATUS_GROUPS)
     )
@@ -132,22 +148,12 @@ def _build_latest_proceeding_status_statement(cases, proceedings):
 
 def _build_latest_proceeding_tie_statement(proceedings):
     """Count latest-date rows and distinct cases to expose maximum-date ties."""
-    latest_dates = (
-        select(
-            proceedings.c.CaseId.label("case_id"),
-            func.max(proceedings.c.DateOfHearing).label("latest_hearing_date"),
-        )
-        .group_by(proceedings.c.CaseId)
-        .subquery("latest_hearing_dates")
-    )
-    latest_proceedings = proceedings.join(
-        latest_dates,
-        (proceedings.c.CaseId == latest_dates.c.case_id)
-        & (proceedings.c.DateOfHearing == latest_dates.c.latest_hearing_date),
-    )
+    latest_proceedings = _latest_dated_proceedings_subquery(proceedings)
     return select(
         func.count().label("latest_rows"),
-        func.count(func.distinct(latest_proceedings.c.CaseId)).label("distinct_cases"),
+        func.count(func.distinct(latest_proceedings.c.case_id)).label(
+            "distinct_cases"
+        ),
     ).select_from(latest_proceedings)
 
 
