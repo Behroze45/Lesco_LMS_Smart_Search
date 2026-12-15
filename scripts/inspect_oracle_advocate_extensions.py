@@ -118,16 +118,24 @@ def main() -> int:
         ),
     }
 
+    results = []
+    failures = 0
     try:
         enable_read_only_transactions(engine)
         with engine.connect() as connection:
-            results = [
-                (label, _scalar(connection, statement))
-                for label, statement in queries.items()
-            ]
+            for label, statement in queries.items():
+                try:
+                    results.append((label, _scalar(connection, statement), None))
+                except SQLAlchemyError as error:
+                    # An inaccessible optional candidate must not hide results
+                    # already collected for other independent candidates.
+                    failures += 1
+                    results.append(
+                        (label, None, f"{type(error).__name__}: {error.orig}")
+                    )
     except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(
-            "FAILED: Read-only Advocate extension validation failed. "
+            "FAILED: Could not establish the read-only Oracle inspection. "
             f"{type(error).__name__}: {error}"
         )
         return 1
@@ -138,13 +146,16 @@ def main() -> int:
     print(f"Schema: {schema}")
     print("Aggregate counts only; no business rows returned.")
     print("Oracle transaction is read-only; no objects modified.")
-    for label, value in results:
-        print(f"  {label}: {value}")
+    for label, value, error in results:
+        if error is None:
+            print(f"  {label}: {value}")
+        else:
+            print(f"  UNAVAILABLE  {label}: {error}")
     print(
-        "Inspection complete. No CounselEngagements/AreaOfPractice "
-        "mapping or join was enabled."
+        "Inspection complete. Unavailable statements are reported individually; "
+        "no CounselEngagements/AreaOfPractice mapping or join was enabled."
     )
-    return 0
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
