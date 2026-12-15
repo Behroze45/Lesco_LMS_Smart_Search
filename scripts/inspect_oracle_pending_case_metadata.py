@@ -5,7 +5,7 @@ selects case identifiers, case numbers, party names, remarks, or other case
 business records. It does not infer or approve any report predicate.
 """
 
-from sqlalchemy import MetaData, Table, func, inspect, select
+from sqlalchemy import MetaData, Table, case, func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -48,6 +48,23 @@ def _build_date_completeness_statement(table, column):
         func.count().label("total_count"),
         func.count(column).label("populated_count"),
     ).select_from(table)
+
+
+def _build_pending_candidate_count_statement(cases):
+    """Count non-decision, decision, and NULL case statuses in one aggregate."""
+    status_id = cases.c.CaseStatusId
+    return select(
+        func.count().label("total_cases"),
+        func.sum(case((status_id.notin_((10, 11)), 1), else_=0)).label(
+            "non_decision_cases"
+        ),
+        func.sum(case((status_id.in_((10, 11)), 1), else_=0)).label(
+            "decision_cases"
+        ),
+        func.sum(case((status_id.is_(None), 1), else_=0)).label(
+            "null_status_cases"
+        ),
+    ).select_from(cases)
 
 
 def _build_case_status_lookup_statement(cases, statuses):
@@ -237,6 +254,20 @@ def main() -> int:
                         print(f"    {display_value}: {int(count)}")
                     if len(rows) == MAX_STATUS_GROUPS:
                         print(f"    (capped at {MAX_STATUS_GROUPS} groups)")
+
+            if "CaseStatusId" in tables["Cases"].c:
+                print("\\nPending report candidate: excluding decision statuses 10 and 11")
+                total, non_decision, decisions, null_status = connection.execute(
+                    _build_pending_candidate_count_statement(tables["Cases"])
+                ).one()
+                print(f"  Total Cases: {int(total)}")
+                print(f"  CaseStatusId NOT IN (10, 11): {int(non_decision)}")
+                print(f"  CaseStatusId IN (10, 11): {int(decisions)}")
+                print(f"  CaseStatusId IS NULL: {int(null_status)}")
+                print(
+                    "  Reconciliation (non-decision + decision + NULL): "
+                    f"{int(non_decision + decisions + null_status)}"
+                )
 
             if "CaseStatus" in tables and "CaseStatusId" in tables["Cases"].c:
                 print("\nCases joined to CaseStatus lookup (aggregate only):")
