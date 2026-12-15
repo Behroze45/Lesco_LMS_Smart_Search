@@ -78,6 +78,49 @@ def main() -> int:
             f'(SELECT 1 FROM {q}."OfficeAddress" a '
             'WHERE a."OfficeAddressId" = c."OfficeAddressId")'
         ),
+        "PartyOfficeInstructions total rows": (
+            f'SELECT COUNT(*) FROM {q}."PartyOfficeInstructions"'
+        ),
+        "PartyOfficeInstructions non-null OfficeAddressId rows": (
+            f'SELECT COUNT("OfficeAddressId") FROM {q}."PartyOfficeInstructions"'
+        ),
+        "PartyOfficeInstructions distinct OfficeAddressId": (
+            f'SELECT COUNT(DISTINCT "OfficeAddressId") '
+            f'FROM {q}."PartyOfficeInstructions" WHERE "OfficeAddressId" IS NOT NULL'
+        ),
+        "PartyOfficeInstructions rows matching OfficeAddress": (
+            f'SELECT COUNT(*) FROM {q}."PartyOfficeInstructions" p '
+            f'WHERE p."OfficeAddressId" IS NOT NULL AND EXISTS '
+            f'(SELECT 1 FROM {q}."OfficeAddress" a '
+            'WHERE a."OfficeAddressId" = p."OfficeAddressId")'
+        ),
+        "PartyOfficeInstructions distinct OfficeAddressId matching OfficeAddress": (
+            f'SELECT COUNT(DISTINCT p."OfficeAddressId") '
+            f'FROM {q}."PartyOfficeInstructions" p '
+            f'WHERE p."OfficeAddressId" IS NOT NULL AND EXISTS '
+            f'(SELECT 1 FROM {q}."OfficeAddress" a '
+            'WHERE a."OfficeAddressId" = p."OfficeAddressId")'
+        ),
+        "MultiOfcCases total rows": (
+            f'SELECT COUNT(*) FROM {q}."MultiOfcCases"'
+        ),
+        "MultiOfcCases non-null CaseId rows": (
+            f'SELECT COUNT("CaseId") FROM {q}."MultiOfcCases"'
+        ),
+        "MultiOfcCases distinct CaseId": (
+            f'SELECT COUNT(DISTINCT "CaseId") FROM {q}."MultiOfcCases" '
+            'WHERE "CaseId" IS NOT NULL'
+        ),
+        "MultiOfcCases rows matching Cases": (
+            f'SELECT COUNT(*) FROM {q}."MultiOfcCases" m '
+            f'WHERE m."CaseId" IS NOT NULL AND EXISTS '
+            f'(SELECT 1 FROM {q}."Cases" c WHERE c."CaseId" = m."CaseId")'
+        ),
+        "MultiOfcCases distinct CaseId matching Cases": (
+            f'SELECT COUNT(DISTINCT m."CaseId") FROM {q}."MultiOfcCases" m '
+            f'WHERE m."CaseId" IS NOT NULL AND EXISTS '
+            f'(SELECT 1 FROM {q}."Cases" c WHERE c."CaseId" = m."CaseId")'
+        ),
         "Distinct MultiOfcCases OfficeAddressId": (
             f'SELECT COUNT(DISTINCT "OfficeAddressId") FROM {q}."MultiOfcCases" '
             'WHERE "OfficeAddressId" IS NOT NULL'
