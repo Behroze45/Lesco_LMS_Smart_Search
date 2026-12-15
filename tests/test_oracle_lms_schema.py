@@ -56,6 +56,10 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
         == "candidate_key_not_declared_primary_key"
     )
     assert ORACLE_ENTITIES["case_proceeding"].table == "CaseProceeding"
+    assert ORACLE_ENTITIES["tariff"].table == "TBL_MD_TARIFFS"
+    assert ORACLE_ENTITIES["tariff"].schema == "AMS"
+    assert ORACLE_ENTITIES["tariff"].key_columns == ("TRF_CODE",)
+    assert ORACLE_ENTITIES["tariff"].key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -72,6 +76,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "advocate": {"father_name", "authority_name", "notification_number", "total_fee"},
         "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
         "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
+        "tariff": {"tariff_code", "abbreviation", "description"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -120,6 +125,9 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "CaseProceeding",
             ["CaseProceedingId", "CaseId", "CaseNo", "DateOfHearing",
              "HearingDateStatus", "Comments"],
+        ),
+        _table(
+            "TBL_MD_TARIFFS", ["TRF_CODE", "TRF_ABBREVIATION", "TRF_DESCRIPTION"]
         ),
         _table(
             "DirectionCases",
@@ -182,6 +190,7 @@ def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
         _table("Cases", ["CaseId", "CaseNo"], ["WrongId"], include_mapped=False),
         _table("AdvocateInformation", ["AdvocateId", "AdvocateName"], include_mapped=False),
         _table("CaseProceeding", ["CaseProceedingId", "CaseId"], include_mapped=False),
+        _table("TBL_MD_TARIFFS", ["TRF_CODE"], include_mapped=False),
         _table(
             "DirectionCases", ["DirectionCaseId"], ["DirectionCaseId"],
             include_mapped=False,
