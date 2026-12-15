@@ -239,6 +239,9 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "OfficeId", "Office ID", "numeric",
                 displayable=False, filterable=True,
             ),
+            added_datetime=OracleFieldMapping(
+                "AddedDatetime", "Added Date/Time", "date", sortable=True
+            ),
         ),
     ),
 })
