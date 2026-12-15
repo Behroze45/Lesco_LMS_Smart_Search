@@ -356,6 +356,61 @@ def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
     assert "%Ali%" in compiled.params.values()
 
 
+def test_approved_court_clerk_designation_join_compiles_with_left_outer_semantics():
+    adapter = _adapter()
+    metadata = MetaData()
+    clerk_table = Table(
+        "TBL_CourtClerk",
+        metadata,
+        Column("CourtClerkId", Numeric, primary_key=True),
+        Column("CourtClerkName", String(200)),
+        Column("DesignationId", Numeric),
+    )
+    designation_table = Table(
+        "TBL_CourtClerkDesignation",
+        metadata,
+        Column("CourtClerkDesignationId", Numeric, primary_key=True),
+        Column("CourtClerkDesignationName", String(200)),
+    )
+    request = OracleQuery(
+        entity="court_clerk",
+        columns=(
+            OracleFieldReference("court_clerk", "clerk_name"),
+            OracleFieldReference(
+                "court_clerk_designation", "designation_name"
+            ),
+        ),
+        filters=(
+            OracleFilter(
+                "designation_name",
+                "contains",
+                "Senior",
+                entity="court_clerk_designation",
+            ),
+        ),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_joined_statement(
+        {
+            "court_clerk": clerk_table,
+            "court_clerk_designation": designation_table,
+        },
+        request,
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert 'LEFT OUTER JOIN "TBL_CourtClerkDesignation"' in sql
+    assert (
+        '"TBL_CourtClerk"."DesignationId" = '
+        '"TBL_CourtClerkDesignation"."CourtClerkDesignationId"'
+    ) in sql
+    assert '"TBL_CourtClerkDesignation"."CourtClerkDesignationName"' in sql
+    assert "LIKE" in sql
+    assert "%Senior%" in compiled.params.values()
+
+
 def test_joined_oracle_search_rejects_unapproved_relationship():
     approved = ORACLE_SCHEMA_REGISTRY.get_relationship("court_clerk_designation")
     unapproved = RelationshipDefinition(
