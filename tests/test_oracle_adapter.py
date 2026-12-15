@@ -562,6 +562,14 @@ def test_one_to_many_search_paginates_parents_before_fetching_children():
             OracleFieldReference("case", "case_number"),
             OracleFieldReference("case_proceeding", "hearing_date"),
         ),
+        filters=(
+            OracleFilter(
+                "hearing_date",
+                "equals",
+                date(2026, 12, 15),
+                entity="case_proceeding",
+            ),
+        ),
         sort_by=(OracleSort("hearing_date", "desc", entity="case_proceeding"),),
         limit=2,
         offset=10,
@@ -582,7 +590,15 @@ def test_one_to_many_search_paginates_parents_before_fetching_children():
     assert "JOIN" not in parent_sql
     assert "OFFSET" in parent_sql
     assert "FETCH FIRST" in parent_sql
+    assert "EXISTS" in parent_sql
+    assert date(2026, 12, 15) in connection.statements[0].compile(
+        dialect=oracle.dialect()
+    ).params.values()
     assert '"CaseProceeding"' in child_sql
+    assert '"CaseProceeding"."DateOfHearing"' in child_sql
+    assert date(2026, 12, 15) in connection.statements[1].compile(
+        dialect=oracle.dialect()
+    ).params.values()
     assert "OFFSET" not in child_sql
     assert "FETCH FIRST" in child_sql
     assert [42] in connection.statements[1].compile(
