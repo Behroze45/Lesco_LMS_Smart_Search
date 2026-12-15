@@ -243,7 +243,37 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "AddedDatetime", "Added Date/Time", "date", sortable=True
             ),
         ),
+    ),,
+    "court_clerk": OracleEntityMapping(
+        entity="court_clerk",
+        table="TBL_CourtClerk",
+        key_columns=("CourtClerkId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            clerk_name=OracleFieldMapping(
+                "CourtClerkName", "Court Clerk Name", "text", sortable=True
+            ),
+            subdivision_code=OracleFieldMapping(
+                "SubDivisionCode", "Subdivision Code", "numeric", sortable=True
+            ),
+            designation_id=OracleFieldMapping(
+                "DesignationId", "Designation ID", "numeric",
+                displayable=False, filterable=True,
+            ),
+        ),
     ),
+    "court_clerk_designation": OracleEntityMapping(
+        entity="court_clerk_designation",
+        table="TBL_CourtClerkDesignation",
+        key_columns=("CourtClerkDesignationId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            designation_name=OracleFieldMapping(
+                "CourtClerkDesignationName", "Designation Name", "text",
+                sortable=True,
+            ),
+        ),
+    )
 })
 
 
@@ -275,6 +305,21 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "Live test validation: all 155,975 CaseProceeding.CaseId references "
             "are non-null and matched a Cases row; CaseProceeding.CaseProceedingId "
             "has 155,975 non-null unique values and zero duplicate groups."
+        ),
+    ),
+    OracleRelationshipMapping(
+        name="court_clerk_designation",
+        left_entity="court_clerk",
+        left_column="DesignationId",
+        right_entity="court_clerk_designation",
+        right_column="CourtClerkDesignationId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live test validation: all 156 non-null TBL_CourtClerk.DesignationId "
+            "values matched TBL_CourtClerkDesignation.CourtClerkDesignationId; "
+            "138 clerk rows have a null designation. LEFT OUTER JOIN preserves "
+            "all clerk records. Join execution remains disabled pending adapter support."
         ),
     ),
 )
