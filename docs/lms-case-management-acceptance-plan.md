@@ -1,0 +1,91 @@
+# Phase 3 — Case Management End-to-End Acceptance Plan
+
+## Objective
+
+Deliver a reliable, read-only Case Management search capability against the LMS Oracle test schema. Preserve existing LMS login authorization and manual workflows. Natural-language search is additive; it does not replace existing reports or screens.
+
+## Current verified foundation
+
+- Oracle `Cases` entity maps to physical table `Cases`, with declared primary key `CaseId`.
+- Case fields are exposed only through the reviewed Oracle schema registry.
+- `Cases.AdvocateId → AdvocateInformation.AdvocateId` is approved as a many-to-one LEFT OUTER relationship. Live integrity validation found 693 unmatched non-null case references, so unmatched cases must remain visible with NULL advocate fields.
+- `Cases.CaseId → CaseProceeding.CaseId` is approved as a one-to-many INNER relationship. Live validation found all proceeding references matched. Adapter returns parent and child result tables separately, paginates parents before child retrieval, and enforces a 5,000-child-row safety limit.
+- Oracle execution is read-only, bound-parameter based, bounded, and protected by a configurable per-round-trip timeout.
+- Automated baseline at Phase 3 start: 184 tests and 12 subtests passed; Ruff clean. Oracle timeout smoke test passed.
+
+## Delivery sequence
+
+### 3.1 Case Search and Case Details
+
+- Verify the existing logical field names, physical Oracle columns, data types, display/filter/sort permissions, and null behavior for every exposed Case field.
+- Verify natural-language search plans for case number, title, file number, diary number, reference number, plaintiff/defendant, case category/type, dates, and other already-approved Case fields.
+- Verify AND filters, OR filters, date comparisons, numeric comparisons, null checks, sorting, pagination, and deterministic tie-breaking.
+- Confirm that full-detail requests expose only fields marked displayable by the registry.
+- Confirm that no internal key or restricted field is accidentally displayed.
+
+Acceptance:
+- Each tested field resolves to the intended physical column.
+- Invalid fields/operators and unauthorized fields fail closed.
+- Pagination has no duplicate or skipped parent records across adjacent pages on a stable fixture.
+- All query values are bound parameters; no user value is interpolated into SQL.
+- Result counts and representative rows match the authorized LMS test examples.
+
+### 3.2 Case + Advocate
+
+- Exercise the approved LEFT OUTER join through the public search service and Oracle data-access adapter.
+- Verify case records with matched advocates and cases with unmatched advocate references.
+- Verify filters and sorting on both Case and Advocate fields.
+- Preserve one output row per case for this many-to-one relationship.
+
+Acceptance:
+- Unmatched cases remain in the result with NULL advocate values.
+- Join result does not multiply case rows.
+- Cross-entity AND/OR conditions and sorting match the documented planner semantics.
+
+### 3.3 Case + Proceedings
+
+- Exercise the approved one-to-many relationship through the public search service.
+- Verify parent-key pagination, separate parent/child result tables, child filters, parent qualification through child filters, and child sorting.
+- Verify INNER semantics and bounded child retrieval.
+
+Acceptance:
+- Parent pagination is applied before child retrieval.
+- Parent and child rows are linked by the returned parent key.
+- More than 5,000 child rows fails closed with an explicit limit error; no silent partial result is returned.
+- Unsupported multi-hop and mixed parent/child OR shapes remain rejected.
+
+### 3.4 Existing report parity
+
+For each report, capture the existing LMS report's filter definitions, status mappings, date boundaries, output columns, ordering, and representative aggregate totals before implementing a search equivalent:
+
+- Pending Cases
+- Unattended Cases
+- Stay Orders > 6 Months
+- Newly Initiated
+- Colored Case
+- Decided Cases
+- Civil & Criminal by Reference
+- Reconcile Cases
+
+Do not infer status meanings from numeric codes or column names. Obtain the report's existing SQL/business logic or compare authorized test examples with the LMS output. Record any report whose exact predicate/source remains unknown as blocked rather than guessing.
+
+### 3.5 Regression and release gate
+
+- Add deterministic fixtures for each accepted business rule and report predicate.
+- Run the complete test suite and Ruff.
+- Run read-only Oracle smoke checks using non-sensitive aggregate or representative test examples approved for this purpose.
+- Compare Smart Search results with the corresponding LMS screen/report on the same test dataset.
+- Confirm query limits, timeout, read-only transaction guard, and sensitive-field exclusions.
+
+## Explicit exclusions for this phase
+
+- No writes, updates, deletes, or LMS workflow actions.
+- No unverified Court lookup join; `Cases.CourtId` is not approved for joining to `Courts`.
+- No new relationship approval based only on matching column names.
+- No customer/billing/CIBS integration.
+- No invented Pending/Decided status codes or report predicates.
+- No production-wide performance claim based only on the test database.
+
+## Phase completion criteria
+
+Phase 3 is complete only when Case Search/Details, approved Advocate and Proceedings joins, report predicates, and representative output parity have passed the acceptance gates above. A green unit-test suite alone is not sufficient.
