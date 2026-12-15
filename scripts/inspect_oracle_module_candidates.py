@@ -36,6 +36,7 @@ CANDIDATE_TABLES = (
     "Documents",
     "DOCUMENTS",
     "Courts",
+    "NameofCourts_Auto",
     "Offices",
 )
 
