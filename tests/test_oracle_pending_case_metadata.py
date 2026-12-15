@@ -173,3 +173,34 @@ def test_latest_proceeding_statement_uses_max_date_and_distinct_cases():
     assert "left outer join" in sql_lower
     assert "count(distinct" in sql_lower
     assert "latest_hearing_dates" in sql_lower
+
+def test_date_range_summary_counts_range_and_distinct_entities():
+    from scripts.inspect_oracle_pending_case_metadata import (
+        _build_date_range_summary_statement,
+    )
+
+    metadata = MetaData()
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseId", String(20)),
+        Column("DateOfHearing", String(20)),
+        schema="LMS",
+    )
+    sql = str(
+        _build_date_range_summary_statement(
+            proceedings,
+            proceedings.c.DateOfHearing,
+            proceedings.c.CaseId,
+        ).compile(
+            dialect=oracle.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    ).lower()
+
+    assert "count(*)" in sql
+    assert "count(" in sql and "distinct" in sql
+    assert "min(" in sql
+    assert "max(" in sql
+    assert "distinct_entities" in sql
+
