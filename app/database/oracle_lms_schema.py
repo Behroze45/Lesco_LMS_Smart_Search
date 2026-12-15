@@ -371,10 +371,16 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         cardinality="one_to_many",
         join_type="inner",
         evidence=(
-            "Live test validation: all 155,975 CaseProceeding.CaseId references "
-            "are non-null and matched a Cases row; CaseProceeding.CaseProceedingId "
-            "has 155,975 non-null unique values and zero duplicate groups."
+            "Live read-only test validation: Cases has 51,066 rows and CaseId "
+            "has zero NULLs; CaseProceeding has 155,976 rows, with zero NULL "
+            "CaseProceedingId values and zero duplicate groups. All 155,976 "
+            "non-null CaseProceeding.CaseId references matched Cases.CaseId; "
+            "an INNER JOIN returned exactly 155,976 rows, one per proceeding. "
+            "All 51,066 cases have at least one proceeding. Approved for "
+            "case-to-proceeding INNER JOIN with parent-key pagination and "
+            "bounded separate child retrieval."
         ),
+        production_ready=True,
     ),
     OracleRelationshipMapping(
         name="court_clerk_designation",
