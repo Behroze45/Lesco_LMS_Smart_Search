@@ -728,3 +728,67 @@ def test_left_outer_relationship_cannot_be_traversed_from_non_preserved_side():
         adapter._build_joined_statement(
             {"case": case_table, "advocate": advocate_table}, request
         )
+
+
+def test_many_to_one_join_supports_cross_entity_and_or_filters_and_sorting():
+    adapter = _adapter()
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseNo", String(40)),
+        Column("AdvocateId", Numeric),
+        Column("Status", Numeric),
+        Column("InstitutionDate", Date),
+        Column("CaseId", Numeric, primary_key=True),
+    )
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric),
+        Column("AdvocateName", String(200)),
+        Column("AdvocateType", String(80)),
+        Column("Status", Numeric),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("advocate", "name"),
+        ),
+        filters=(
+            OracleFilter("status", "equals", 1),
+            OracleFilter("status", "equals", 1, entity="advocate"),
+        ),
+        any_of=(
+            OracleFilter("name", "contains", "Ali", entity="advocate"),
+            OracleFilter("advocate_type", "equals", "Panel", entity="advocate"),
+        ),
+        sort_by=(
+            OracleSort("name", "desc", entity="advocate"),
+            OracleSort("filing_date", "asc"),
+        ),
+        limit=20,
+        offset=5,
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_joined_statement(
+        {"case": case_table, "advocate": advocate_table}, request
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
+    assert '"Cases"."Status" =' in sql
+    assert '"AdvocateInformation"."Status" =' in sql
+    assert " OR " in sql
+    assert '"AdvocateInformation"."AdvocateName" LIKE' in sql
+    assert '"AdvocateInformation"."AdvocateType" =' in sql
+    assert '"AdvocateInformation"."AdvocateName" DESC' in sql
+    assert '"Cases"."InstitutionDate" ASC' in sql
+    assert 1 in compiled.params.values()
+    assert "%Ali%" in compiled.params.values()
+    assert "Panel" in compiled.params.values()
+    assert 5 in compiled.params.values()
+    assert 20 in compiled.params.values()
