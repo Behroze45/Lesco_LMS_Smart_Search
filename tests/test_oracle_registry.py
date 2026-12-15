@@ -70,6 +70,11 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     )
     assert direction_case_id.physical_column == "DirectionCaseId"
     assert not direction_case_id.displayable and direction_case_id.filterable
+    action_timestamp = ORACLE_SCHEMA_REGISTRY.get_field(
+        "direction_case_action", "added_datetime"
+    )
+    assert action_timestamp.physical_column == "AddedDatetime"
+    assert action_timestamp.displayable and action_timestamp.filterable
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
