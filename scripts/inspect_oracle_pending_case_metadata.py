@@ -5,7 +5,7 @@ selects case identifiers, case numbers, party names, remarks, or other case
 business records. It does not infer or approve any report predicate.
 """
 
-from sqlalchemy import MetaData, Table, case, func, inspect, select
+from sqlalchemy import MetaData, Table, func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
