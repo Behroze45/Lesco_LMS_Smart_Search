@@ -243,7 +243,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "AddedDatetime", "Added Date/Time", "date", sortable=True
             ),
         ),
-    ),,
+    ),
     "court_clerk": OracleEntityMapping(
         entity="court_clerk",
         table="TBL_CourtClerk",
