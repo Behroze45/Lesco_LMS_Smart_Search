@@ -28,7 +28,7 @@ def _inspect_ams_tariff(connection):
             """
         ),
         parameters,
-    ).mappings().all()
+    ).all()
 
     if not column_rows:
         return None
@@ -49,19 +49,19 @@ def _inspect_ams_tariff(connection):
             """
         ),
         parameters,
-    ).mappings().all()
+    ).all()
 
     return OracleTable(
         name="TBL_MD_TARIFFS",
         columns=tuple(
             OracleColumn(
-                name=row["COLUMN_NAME"],
-                data_type=str(row["DATA_TYPE"]),
-                nullable=row["NULLABLE"] == "Y",
+                name=row[0],
+                data_type=str(row[1]),
+                nullable=row[2] == "Y",
             )
             for row in column_rows
         ),
-        primary_key=tuple(row["COLUMN_NAME"] for row in pk_rows),
+        primary_key=tuple(row[0] for row in pk_rows),
         foreign_keys=(),
     )
 
