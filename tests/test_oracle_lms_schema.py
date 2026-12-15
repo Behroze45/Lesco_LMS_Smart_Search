@@ -75,6 +75,10 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     designation = ORACLE_ENTITIES["court_clerk_designation"]
     assert designation.table == "TBL_CourtClerkDesignation"
     assert designation.key_columns == ("CourtClerkDesignationId",)
+    court = ORACLE_ENTITIES["court"]
+    assert court.table == "Courts"
+    assert court.key_columns == ("CourtId",)
+    assert court.key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -102,6 +106,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         },
         "court_clerk": {"clerk_name", "subdivision_code", "designation_id"},
         "court_clerk_designation": {"designation_name"},
+        "court": {"court_name", "district_id", "status"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -188,6 +193,11 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table(
             "TBL_CourtClerkDesignation",
             ["CourtClerkDesignationId", "CourtClerkDesignationName"],
+        ),
+        _table(
+            "Courts",
+            ["CourtId", "CourtName", "DistrctId", "Status",
+             "AddedBy", "AddedDatetime", "UpdatedBy", "UpdatedDatetime"],
         ),
     )
 
