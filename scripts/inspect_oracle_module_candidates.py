@@ -13,6 +13,8 @@ from app.core.config import settings
 CANDIDATE_TABLES = (
     "AdvocatePayments",
     "CounselEngagements",
+    "AreaOfPractice",
+    "area_of_practice",
     "DirectionCaseActions",
     "PartyOfficeInstructions",
     "PARTYOFFICES",
