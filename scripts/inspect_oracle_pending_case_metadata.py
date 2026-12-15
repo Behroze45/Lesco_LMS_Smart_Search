@@ -5,7 +5,7 @@ selects case identifiers, case numbers, party names, remarks, or other case
 business records. It does not infer or approve any report predicate.
 """
 
-from sqlalchemy import MetaData, Table, func, inspect, select
+from sqlalchemy import MetaData, Table, case, func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -15,6 +15,10 @@ STATUS_COLUMNS = {
     "Cases": ("Status", "CaseStatusId"),
     "CaseProceeding": ("CaseStatusId", "HearingDateStatus"),
     "CaseStatus": ("CaseStatusId", "CaseStatusName", "Status"),
+}
+DATE_CHECKS = {
+    "Cases": ("InstitutionDate", "AddedDatetime"),
+    "CaseProceeding": ("DateOfHearing",),
 }
 MAX_STATUS_GROUPS = 50
 
@@ -34,6 +38,38 @@ def _build_status_statement(column, table):
         .select_from(table)
         .group_by(column)
         .order_by(func.count().desc(), column)
+        .limit(MAX_STATUS_GROUPS)
+    )
+
+
+def _build_date_completeness_statement(table, column):
+    """Count populated and NULL dates without returning any business rows."""
+    return select(
+        func.count().label("total_count"),
+        func.count(column).label("populated_count"),
+    ).select_from(table)
+
+
+def _build_case_status_lookup_statement(cases, statuses):
+    """Count cases by lookup label using a LEFT OUTER JOIN."""
+    status_name = func.coalesce(
+        statuses.c.CaseStatusName,
+        "(NO LOOKUP MATCH)",
+    )
+    return (
+        select(
+            cases.c.CaseStatusId.label("status_id"),
+            status_name.label("status_name"),
+            func.count().label("case_count"),
+        )
+        .select_from(
+            cases.outerjoin(
+                statuses,
+                cases.c.CaseStatusId == statuses.c.CaseStatusId,
+            )
+        )
+        .group_by(cases.c.CaseStatusId, status_name)
+        .order_by(func.count().desc(), cases.c.CaseStatusId)
         .limit(MAX_STATUS_GROUPS)
     )
 
@@ -107,8 +143,9 @@ def main() -> int:
                         print(f"  {table_name}.{column_name}: column not found")
                         continue
                     column = table.c[column_name]
-                    statement = _build_status_statement(column, table)
-                    rows = connection.execute(statement).all()
+                    rows = connection.execute(
+                        _build_status_statement(column, table)
+                    ).all()
                     print(f"  {table_name}.{column_name}:")
                     if not rows:
                         print("    (no groups)")
@@ -117,6 +154,41 @@ def main() -> int:
                         print(f"    {display_value}: {int(count)}")
                     if len(rows) == MAX_STATUS_GROUPS:
                         print(f"    (capped at {MAX_STATUS_GROUPS} groups)")
+
+            if "CaseStatus" in tables and "CaseStatusId" in tables["Cases"].c:
+                print("\nCases joined to CaseStatus lookup (aggregate only):")
+                rows = connection.execute(
+                    _build_case_status_lookup_statement(
+                        tables["Cases"],
+                        tables["CaseStatus"],
+                    )
+                ).all()
+                for status_id, status_name, count in rows:
+                    display_id = "(NULL)" if status_id is None else str(status_id)
+                    print(
+                        f"  ID {display_id} — {_safe_label(status_name)}: "
+                        f"{int(count)}"
+                    )
+
+            print("\nDate field completeness (total / populated / NULL):")
+            for table_name, column_names in DATE_CHECKS.items():
+                table = tables.get(table_name)
+                if table is None:
+                    continue
+                for column_name in column_names:
+                    if column_name not in table.c:
+                        print(f"  {table_name}.{column_name}: column not found")
+                        continue
+                    total, populated = connection.execute(
+                        _build_date_completeness_statement(
+                            table,
+                            table.c[column_name],
+                        )
+                    ).one()
+                    print(
+                        f"  {table_name}.{column_name}: {int(total)} / "
+                        f"{int(populated)} / {int(total - populated)}"
+                    )
 
     except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(
@@ -128,8 +200,8 @@ def main() -> int:
         engine.dispose()
 
     print("\nInspection complete.")
-    print("These aggregates describe stored values only; they do NOT establish")
-    print("the Pending Cases report predicate or its date-boundary semantics.")
+    print("Aggregates describe stored values only; they do NOT establish")
+    print("the Pending Cases report predicate or date-boundary semantics.")
     print("No writes were attempted; the Oracle read-only transaction guard was enabled.")
     return 0
 
