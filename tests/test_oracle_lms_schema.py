@@ -87,6 +87,11 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert office_address.table == "OfficeAddress"
     assert office_address.key_columns == ("OfficeAddressId",)
     assert office_address.key_review == "candidate_key_live_validated_unique"
+    practice = ORACLE_ENTITIES["area_of_practice"]
+    assert practice.table == "AreaOfPractice"
+    assert practice.key_columns == ("AreaOfPracticeId",)
+    assert practice.key_review == "candidate_key_live_validated_unique"
+    assert set(practice.fields) == {"name", "status"}
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -117,6 +122,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "court": {"court_name", "district_id", "status"},
         "office": {"office_name", "status", "subdivision_code"},
         "office_address": {"office_name", "office_code", "office_address"},
+        "area_of_practice": {"name", "status"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -218,6 +224,10 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "OfficeAddress",
             ["OfficeAddressId", "OfficeName", "OfficeCode", "OfficeAddress",
              "OfficePhone"],
+        ),
+        _table(
+            "AreaOfPractice",
+            ["AreaOfPracticeId", "AreaOfPracticeName", "Status"],
         ),
     )
 
