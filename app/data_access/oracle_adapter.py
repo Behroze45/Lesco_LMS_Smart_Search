@@ -1,10 +1,8 @@
-"""Fail-closed, single-entity Oracle query execution.
+"""Fail-closed Oracle query execution with registry-approved joins.
 
-This adapter is deliberately separate from the SQLite SearchPlan path. It
-accepts only the dedicated Oracle request type, maps every identifier through
-the reviewed Oracle registry, and runs inside read-only Oracle transactions.
-Cross-entity joins remain unavailable until a relationship is explicitly
-approved in the registry.
+Every identifier is resolved through the reviewed Oracle registry. Join paths
+are obtained only from explicitly approved relationship metadata, and queries
+run inside read-only Oracle transactions.
 """
 
 from dataclasses import dataclass
@@ -307,7 +305,10 @@ class OracleReadOnlyDataAccess:
                 ),
                 filters=tuple(
                     OracleFilter(
-                        item.field, item.operator, item.value, entity=item.entity
+                        item.field, item.operator, item.value,
+                        entity=(
+                            item.entity if item.entity != table.base_entity else None
+                        ),
                     )
                     for item in table.filters
                 ),
@@ -318,7 +319,12 @@ class OracleReadOnlyDataAccess:
                     for item in table.any_of
                 ),
                 sort_by=tuple(
-                    OracleSort(item.field, item.direction, entity=item.entity)
+                    OracleSort(
+                        item.field, item.direction,
+                        entity=(
+                            item.entity if item.entity != table.base_entity else None
+                        ),
+                    )
                     for item in table.sort_by
                 ),
                 limit=table.limit,
@@ -328,8 +334,7 @@ class OracleReadOnlyDataAccess:
         return results
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
-        """Run one reviewed single-entity SELECT and normalize its result."""
-        self._validate(request)
+        """Run one reviewed Oracle SELECT and normalize its result."""
         self._validate(request)
         entity = self._registry.get_entity(request.entity)
         column_refs = [
@@ -444,6 +449,8 @@ class OracleReadOnlyDataAccess:
         for relationship in ordered_relationships:
             left = tables[relationship.left_entity]
             right = tables[relationship.right_entity]
+            if relationship.join_type not in {"inner", "left_outer"}:
+                raise ValueError("Unsupported approved relationship join type.")
             condition = (
                 left.c[relationship.left_column]
                 == right.c[relationship.right_column]
@@ -487,6 +494,7 @@ class OracleReadOnlyDataAccess:
 
 
 __all__ = [
+    "OracleFieldReference",
     "OracleFilter",
     "OracleQuery",
     "OracleReadOnlyDataAccess",
