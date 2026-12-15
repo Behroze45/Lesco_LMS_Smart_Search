@@ -17,6 +17,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "direction_case_action",
         "court_clerk",
         "court_clerk_designation",
+        "court",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -50,6 +51,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert clerk.key_columns == ("CourtClerkId",)
     designation = ORACLE_SCHEMA_REGISTRY.get_entity("court_clerk_designation")
     assert designation.physical_table == "TBL_CourtClerkDesignation"
+    court = ORACLE_SCHEMA_REGISTRY.get_entity("court")
+    assert court.physical_table == "Courts"
+    assert court.key_columns == ("CourtId",)
+    assert court.key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -89,6 +94,11 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
         "court_clerk_designation", "designation_name"
     )
     assert designation_name.physical_column == "CourtClerkDesignationName"
+    court_name = ORACLE_SCHEMA_REGISTRY.get_field("court", "court_name")
+    assert court_name.physical_column == "CourtName"
+    assert court_name.displayable and court_name.filterable
+    district_id = ORACLE_SCHEMA_REGISTRY.get_field("court", "district_id")
+    assert district_id.physical_column == "DistrctId"
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
