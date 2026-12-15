@@ -140,7 +140,8 @@ def test_latest_proceeding_statement_uses_max_date_and_distinct_cases():
             compile_kwargs={"literal_binds": True},
         )
     )
-    assert "MAX(" in sql
-    assert "LEFT OUTER JOIN" in sql
-    assert "count(DISTINCT" in sql
-    assert "latest_hearing_dates" in sql
+    sql_lower = sql.lower()
+    assert "max(" in sql_lower
+    assert "left outer join" in sql_lower
+    assert "count(distinct" in sql_lower
+    assert "latest_hearing_dates" in sql_lower
