@@ -406,6 +406,180 @@ def test_one_to_many_join_is_rejected_until_parent_pagination_exists():
         )
 
 
+def test_one_to_many_search_paginates_parents_before_fetching_children():
+    from datetime import date
+
+    relationship = RelationshipDefinition(
+        name="case_proceedings",
+        left_entity="case",
+        left_column="CaseId",
+        right_entity="case_proceeding",
+        right_column="CaseId",
+        cardinality="one_to_many",
+        join_type="inner",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "case_proceeding"})},
+        relationship_definitions={"case_proceedings": relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+    )
+    proceeding_table = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+    )
+
+    class FakeResult:
+        def __init__(self, records):
+            self._records = records
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self._records
+
+    class FakeConnection:
+        def __init__(self):
+            self.statements = []
+
+        def execute(self, statement):
+            self.statements.append(statement)
+            if len(self.statements) == 1:
+                return FakeResult([{
+                    "parent_0": "W.P. 123",
+                    "__parent_key": 42,
+                }])
+            return FakeResult([{
+                "child_0": date(2026, 12, 15),
+                "__parent_key": 42,
+            }])
+
+    connection = FakeConnection()
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+        sort_by=(OracleSort("hearing_date", "desc", entity="case_proceeding"),),
+        limit=2,
+        offset=10,
+        title="Cases and proceedings",
+    )
+
+    results = adapter._execute_one_to_many(
+        connection,
+        {"case": case_table, "case_proceeding": proceeding_table},
+        request,
+        (relationship,),
+    )
+
+    assert len(connection.statements) == 2
+    parent_sql = str(connection.statements[0].compile(dialect=oracle.dialect()))
+    child_sql = str(connection.statements[1].compile(dialect=oracle.dialect()))
+    assert '"Cases"' in parent_sql
+    assert "JOIN" not in parent_sql
+    assert "OFFSET" in parent_sql
+    assert "FETCH FIRST" in parent_sql
+    assert '"CaseProceeding"' in child_sql
+    assert "OFFSET" not in child_sql
+    assert "FETCH FIRST" in child_sql
+    assert 42 in connection.statements[1].compile(
+        dialect=oracle.dialect()
+    ).params.values()
+    assert results[0]["table"].rows == [{"Case Number": "W.P. 123"}]
+    assert results[1]["table"].rows == [{
+        "Hearing Date": "2026-12-15",
+        "Parent Case ID": "42",
+    }]
+
+
+def test_one_to_many_child_result_limit_fails_closed():
+    relationship = RelationshipDefinition(
+        name="case_proceedings",
+        left_entity="case",
+        left_column="CaseId",
+        right_entity="case_proceeding",
+        right_column="CaseId",
+        cardinality="one_to_many",
+        join_type="inner",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "case_proceeding"})},
+        relationship_definitions={"case_proceedings": relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+    )
+    proceeding_table = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+    )
+
+    class FakeResult:
+        def __init__(self, records):
+            self._records = records
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self._records
+
+    class FakeConnection:
+        def __init__(self):
+            self.calls = 0
+
+        def execute(self, statement):
+            self.calls += 1
+            if self.calls == 1:
+                return FakeResult([{"parent_0": "W.P. 123", "__parent_key": 42}])
+            return FakeResult([
+                {"child_0": None, "__parent_key": 42}
+                for _ in range(5001)
+            ])
+
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+        limit=1,
+    )
+    with pytest.raises(ValueError, match="5000-row safety limit"):
+        adapter._execute_one_to_many(
+            FakeConnection(),
+            {"case": case_table, "case_proceeding": proceeding_table},
+            request,
+            (relationship,),
+        )
+
+
 def test_left_outer_relationship_cannot_be_traversed_from_non_preserved_side():
     relationship = RelationshipDefinition(
         name="case_advocate",
