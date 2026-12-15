@@ -464,9 +464,13 @@ class OracleReadOnlyDataAccess:
                 already_joined.update(
                     {prior.left_entity, prior.right_entity}
                 )
-            next_table = (
-                right if relationship.left_entity in already_joined else left
-            )
+            traversing_from_left = relationship.left_entity in already_joined
+            if relationship.join_type == "left_outer" and not traversing_from_left:
+                raise ValueError(
+                    "LEFT OUTER relationships can only be traversed from their "
+                    "preserved left entity."
+                )
+            next_table = right if traversing_from_left else left
             statement = statement.join(
                 next_table, condition, isouter=relationship.join_type == "left_outer"
             )
