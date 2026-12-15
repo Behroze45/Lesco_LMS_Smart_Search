@@ -6,17 +6,19 @@ from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
 from sqlalchemy.dialects import oracle
 
 from app.data_access.oracle_adapter import (
+    OracleFieldReference,
     OracleFilter,
     OracleQuery,
     OracleReadOnlyDataAccess,
     OracleSort,
 )
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.schema_registry.registry import RelationshipDefinition, SchemaRegistry
 
 
-def _adapter():
+def _adapter(registry=ORACLE_SCHEMA_REGISTRY):
     adapter = object.__new__(OracleReadOnlyDataAccess)
-    adapter._registry = ORACLE_SCHEMA_REGISTRY
+    adapter._registry = registry
     return adapter
 
 
@@ -252,7 +254,9 @@ def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
 
     assert len(results) == 1
     assert captured[0].entity == "case"
-    assert captured[0].columns == ("case_number",)
+    assert captured[0].columns == (
+        OracleFieldReference("case", "case_number"),
+    )
     assert captured[0].filters == (
         OracleFilter("case_number", "contains", "W.P."),
     )
@@ -281,3 +285,74 @@ def test_search_plan_rejects_cross_entity_fields_before_query():
 
     with pytest.raises(ValueError, match="Cross-entity Oracle searches are disabled"):
         adapter.execute_search_plan(plan)
+
+
+
+def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
+    relationship = RelationshipDefinition(
+        name="case_advocate",
+        left_entity="case",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "advocate"})},
+        relationship_definitions={"case_advocate": relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseNo", String(40)),
+        Column("AdvocateId", Numeric),
+        Column("CaseId", Numeric, primary_key=True),
+    )
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric),
+        Column("AdvocateName", String(200)),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("advocate", "name"),
+        ),
+        filters=(
+            OracleFilter("name", "contains", "Ali", entity="advocate"),
+        ),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_joined_statement(
+        {"case": case_table, "advocate": advocate_table}, request
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
+    assert '"Cases"."AdvocateId" = "AdvocateInformation"."AdvocateId"' in sql
+    assert '"AdvocateInformation"."AdvocateName" ILIKE' in sql
+    assert "%Ali%" in compiled.params.values()
+
+
+def test_joined_oracle_search_rejects_unapproved_relationship():
+    adapter = _adapter()
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("advocate", "name"),
+        ),
+    )
+
+    with pytest.raises(ValueError, match="No approved join path"):
+        adapter._validate(request)
