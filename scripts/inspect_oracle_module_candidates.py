@@ -1,4 +1,4 @@
-"""Inspect candidate LMS module tables using Oracle dictionary metadata only.
+""""Inspect candidate LMS module tables using Oracle dictionary metadata only.
 
 This discovery command does not select business rows, create/alter objects, or
 enable any table for Smart Search. Every candidate still requires review.
@@ -9,7 +9,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 
 # Candidates are drawn from the LMS menu and the existing schema inventory.
-# Names preserve Oracle's exact quoted/mixed-case spelling.
+# Names preserve Oracle's exact quoted/mixed-case spelling. Similar names are
+# intentionally inspected separately because Oracle treats quoted names as
+# distinct objects.
 CANDIDATE_TABLES = (
     "AdvocatePayments",
     "CounselEngagements",
@@ -25,7 +27,11 @@ CANDIDATE_TABLES = (
     "CaseAttachments",
     "CaseApproval",
     "DECISIONS",
+    "Decisions",
     "CASE_STATUS",
+    "CaseStatus",
+    "NatureOfCase",
+    "NatureOfDispute",
     "COURTS",
     "OFFICES",
     "TBL_CIBS_DEFERMENTS",
