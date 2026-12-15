@@ -54,7 +54,9 @@ def enable_oracle_call_timeout(engine: Engine, timeout_ms: int) -> None:
     if engine.dialect.name != "oracle":
         raise ValueError("Oracle call timeout requires an Oracle SQLAlchemy engine.")
     if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int):
-        raise TypeError("Oracle call timeout must be an integer number of milliseconds.")
+        raise TypeError(
+            "Oracle call timeout must be an integer number of milliseconds."
+        )
     if not 1 <= timeout_ms <= 120_000:
         raise ValueError("Oracle call timeout must be between 1 and 120000 ms.")
 
