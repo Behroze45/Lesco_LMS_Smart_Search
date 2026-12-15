@@ -324,6 +324,20 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "Status", "Court Status", "numeric", sortable=True
             ),
         ),
+    ),
+    "area_of_practice": OracleEntityMapping(
+        entity="area_of_practice",
+        table="AreaOfPractice",
+        key_columns=("AreaOfPracticeId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            name=OracleFieldMapping(
+                "AreaOfPracticeName", "Area of Practice", "text", sortable=True
+            ),
+            status=OracleFieldMapping(
+                "Status", "Status", "numeric", sortable=True
+            ),
+        ),
     )
 })
 
