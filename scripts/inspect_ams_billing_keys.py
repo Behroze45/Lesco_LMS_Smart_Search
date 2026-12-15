@@ -1,13 +1,17 @@
-"""Inspect AMS billing table statistics and indexes without reading business rows.
+"""Inspect AMS billing table statistics, indexes and constraints.
 
-This identifies candidate stable keys and join metadata before enabling search
-routes. Oracle optimizer statistics may be stale and are not row-count proof.
+Metadata only: no business rows are selected. Optimizer row counts can be stale.
 """
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 
+TABLE_LIST = (
+    "'AUDIT_OBSERVATIONS_BILL_DETAILS', 'CUSTOMER_DATA', "
+    "'TBL_BILLADJUSTMENTS', 'TBL_BILLDETAILS', 'TBL_MD_TARIFFS', "
+    "'TBL_METERREADING', 'TBL_PAYMENTDETAILS'"
+)
 TABLES = (
     "AUDIT_OBSERVATIONS_BILL_DETAILS",
     "CUSTOMER_DATA",
@@ -19,8 +23,8 @@ TABLES = (
 )
 
 
-def _rows(connection, statement: str, parameters: dict | None = None):
-    result = connection.execute(text(statement), parameters or {}).mappings().all()
+def _rows(connection, statement: str):
+    result = connection.execute(text(statement)).mappings().all()
     return [
         {str(key).upper(): value for key, value in row.items()}
         for row in result
@@ -38,44 +42,38 @@ def main() -> int:
         with engine.connect() as connection:
             table_stats = _rows(
                 connection,
-                """
+                f"""
                 SELECT TABLE_NAME, NUM_ROWS, BLOCKS, LAST_ANALYZED,
                        PARTITIONED, TEMPORARY
                 FROM ALL_TABLES
-                WHERE OWNER = 'AMS'
-                  AND TABLE_NAME IN (
-                    'AUDIT_OBSERVATIONS_BILL_DETAILS', 'CUSTOMER_DATA',
-                    'TBL_BILLADJUSTMENTS', 'TBL_BILLDETAILS',
-                    'TBL_MD_TARIFFS', 'TBL_METERREADING',
-                    'TBL_PAYMENTDETAILS'
-                  )
+                WHERE OWNER = 'AMS' AND TABLE_NAME IN ({TABLE_LIST})
                 ORDER BY TABLE_NAME
                 """,
             )
             indexes = _rows(
                 connection,
-                """
-                SELECT i.TABLE_NAME, i.INDEX_NAME, i.UNIQUENESS,
-                       i.STATUS, i.NUM_ROWS, i.DISTINCT_KEYS,
-                       ic.COLUMN_POSITION, ic.COLUMN_NAME
-                FROM ALL_INDEXES i
-                JOIN ALL_IND_COLUMNS ic
-                  ON ic.INDEX_OWNER = i.OWNER
-                 AND ic.INDEX_NAME = i.INDEX_NAME
-                 AND ic.TABLE_NAME = i.TABLE_NAME
-                WHERE i.TABLE_OWNER = 'AMS'
-                  AND i.TABLE_NAME IN (
-                    'AUDIT_OBSERVATIONS_BILL_DETAILS', 'CUSTOMER_DATA',
-                    'TBL_BILLADJUSTMENTS', 'TBL_BILLDETAILS',
-                    'TBL_MD_TARIFFS', 'TBL_METERREADING',
-                    'TBL_PAYMENTDETAILS'
-                  )
-                ORDER BY i.TABLE_NAME, i.INDEX_NAME, ic.COLUMN_POSITION
+                f"""
+                SELECT OWNER AS INDEX_OWNER, TABLE_OWNER, TABLE_NAME,
+                       INDEX_NAME, UNIQUENESS, STATUS, VISIBILITY,
+                       PARTITIONED, NUM_ROWS, DISTINCT_KEYS
+                FROM ALL_INDEXES
+                WHERE TABLE_OWNER = 'AMS' AND TABLE_NAME IN ({TABLE_LIST})
+                ORDER BY TABLE_NAME, INDEX_NAME
+                """,
+            )
+            index_columns = _rows(
+                connection,
+                f"""
+                SELECT INDEX_OWNER, TABLE_OWNER, TABLE_NAME, INDEX_NAME,
+                       COLUMN_POSITION, COLUMN_NAME, DESCEND
+                FROM ALL_IND_COLUMNS
+                WHERE TABLE_OWNER = 'AMS' AND TABLE_NAME IN ({TABLE_LIST})
+                ORDER BY TABLE_NAME, INDEX_NAME, COLUMN_POSITION
                 """,
             )
             constraints = _rows(
                 connection,
-                """
+                f"""
                 SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, c.CONSTRAINT_TYPE,
                        cc.COLUMN_NAME, cc.POSITION,
                        r.OWNER AS REFERENCED_OWNER,
@@ -95,12 +93,7 @@ def main() -> int:
                  AND rcc.TABLE_NAME = r.TABLE_NAME
                  AND rcc.POSITION = cc.POSITION
                 WHERE c.OWNER = 'AMS'
-                  AND c.TABLE_NAME IN (
-                    'AUDIT_OBSERVATIONS_BILL_DETAILS', 'CUSTOMER_DATA',
-                    'TBL_BILLADJUSTMENTS', 'TBL_BILLDETAILS',
-                    'TBL_MD_TARIFFS', 'TBL_METERREADING',
-                    'TBL_PAYMENTDETAILS'
-                  )
+                  AND c.TABLE_NAME IN ({TABLE_LIST})
                   AND c.CONSTRAINT_TYPE IN ('P', 'U', 'R')
                 ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME, cc.POSITION
                 """,
@@ -119,20 +112,28 @@ def main() -> int:
             f"| temporary={row['TEMPORARY']}"
         )
 
-    print("\nINDEXES (UNIQUE INDEXES ARE KEY CANDIDATES, NOT PROOF)")
-    if not indexes:
-        print("  No visible indexes.")
+    print("\\nINDEXES")
     for row in indexes:
         print(
             f"  {row['TABLE_NAME']}.{row['INDEX_NAME']} "
-            f"| {row['UNIQUENESS']} | {row['STATUS']} "
-            f"| column[{row['COLUMN_POSITION']}]={row['COLUMN_NAME']} "
+            f"| owner={row['INDEX_OWNER']} | {row['UNIQUENESS']} "
+            f"| status={row['STATUS']} | visible={row['VISIBILITY']} "
             f"| distinct_keys={row['DISTINCT_KEYS']}"
         )
+    if not indexes:
+        print("  No visible index metadata returned.")
 
-    print("\nDECLARED PRIMARY / UNIQUE / FOREIGN KEYS")
-    if not constraints:
-        print("  No declared constraints.")
+    print("\\nINDEX COLUMNS")
+    for row in index_columns:
+        print(
+            f"  {row['TABLE_NAME']}.{row['INDEX_NAME']} "
+            f"| {row['COLUMN_POSITION']}:{row['COLUMN_NAME']} "
+            f"| descending={row['DESCEND']}"
+        )
+    if not index_columns:
+        print("  No index-column metadata returned.")
+
+    print("\\nDECLARED PRIMARY / UNIQUE / FOREIGN KEYS")
     for row in constraints:
         target = ""
         if row["REFERENCED_TABLE"]:
@@ -145,8 +146,10 @@ def main() -> int:
             f"| type={row['CONSTRAINT_TYPE']} "
             f"| {row['CONSTRAINT_NAME']}{target}"
         )
+    if not constraints:
+        print("  No declared constraints.")
 
-    print("\nNo routes or joins were enabled by this inspection.")
+    print("\\nNo routes or joins were enabled by this inspection.")
     return 0
 
 
