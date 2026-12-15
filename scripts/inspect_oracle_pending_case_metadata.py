@@ -71,6 +71,86 @@ def _build_case_status_lookup_statement(cases, statuses):
     )
 
 
+def _build_case_proceeding_status_statement(cases, proceedings):
+    """Count distinct cases by case status and any linked proceeding status."""
+    return (
+        select(
+            cases.c.CaseStatusId.label("case_status_id"),
+            proceedings.c.CaseStatusId.label("proceeding_status_id"),
+            func.count(func.distinct(cases.c.CaseId)).label("case_count"),
+        )
+        .select_from(
+            cases.outerjoin(
+                proceedings,
+                cases.c.CaseId == proceedings.c.CaseId,
+            )
+        )
+        .group_by(cases.c.CaseStatusId, proceedings.c.CaseStatusId)
+        .order_by(cases.c.CaseStatusId, proceedings.c.CaseStatusId)
+        .limit(MAX_STATUS_GROUPS * MAX_STATUS_GROUPS)
+    )
+
+
+def _build_latest_proceeding_status_statement(cases, proceedings):
+    """Count distinct cases by case status and latest dated proceeding status."""
+    latest_dates = (
+        select(
+            proceedings.c.CaseId.label("case_id"),
+            func.max(proceedings.c.DateOfHearing).label("latest_hearing_date"),
+        )
+        .group_by(proceedings.c.CaseId)
+        .subquery("latest_hearing_dates")
+    )
+    latest_proceedings = proceedings.join(
+        latest_dates,
+        (proceedings.c.CaseId == latest_dates.c.case_id)
+        & (proceedings.c.DateOfHearing == latest_dates.c.latest_hearing_date),
+    )
+    return (
+        select(
+            cases.c.CaseStatusId.label("case_status_id"),
+            latest_proceedings.c.CaseStatusId.label("latest_proceeding_status_id"),
+            func.count(func.distinct(cases.c.CaseId)).label("case_count"),
+        )
+        .select_from(
+            cases.outerjoin(
+                latest_proceedings,
+                cases.c.CaseId == latest_proceedings.c.CaseId,
+            )
+        )
+        .group_by(
+            cases.c.CaseStatusId,
+            latest_proceedings.c.CaseStatusId,
+        )
+        .order_by(
+            cases.c.CaseStatusId,
+            latest_proceedings.c.CaseStatusId,
+        )
+        .limit(MAX_STATUS_GROUPS * MAX_STATUS_GROUPS)
+    )
+
+
+def _build_latest_proceeding_tie_statement(proceedings):
+    """Count latest-date rows and distinct cases to expose maximum-date ties."""
+    latest_dates = (
+        select(
+            proceedings.c.CaseId.label("case_id"),
+            func.max(proceedings.c.DateOfHearing).label("latest_hearing_date"),
+        )
+        .group_by(proceedings.c.CaseId)
+        .subquery("latest_hearing_dates")
+    )
+    latest_proceedings = proceedings.join(
+        latest_dates,
+        (proceedings.c.CaseId == latest_dates.c.case_id)
+        & (proceedings.c.DateOfHearing == latest_dates.c.latest_hearing_date),
+    )
+    return select(
+        func.count().label("latest_rows"),
+        func.count(func.distinct(latest_proceedings.c.CaseId)).label("distinct_cases"),
+    ).select_from(latest_proceedings)
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle in your local .env.")
@@ -168,6 +248,41 @@ def main() -> int:
                         f"{int(count)}"
                     )
 
+            if "CaseProceeding" in tables and "CaseId" in tables["Cases"].c:
+                cases = tables["Cases"]
+                proceedings = tables["CaseProceeding"]
+                case_required = {"CaseId", "CaseStatusId"}
+                proceeding_required = {"CaseId", "CaseStatusId", "DateOfHearing"}
+                if case_required.issubset(cases.c.keys()) and proceeding_required.issubset(proceedings.c.keys()):
+                    print("\nDistinct cases by Cases status + ANY linked proceeding status:")
+                    print("  Counts are distinct CaseId values; groups may overlap across proceeding statuses.")
+                    rows = connection.execute(
+                        _build_case_proceeding_status_statement(cases, proceedings)
+                    ).all()
+                    for case_status, proceeding_status, count in rows:
+                        case_label = "(NULL)" if case_status is None else str(case_status)
+                        proceeding_label = "(NO PROCEEDING)" if proceeding_status is None else str(proceeding_status)
+                        print(f"  Cases={case_label}, Proceeding={proceeding_label}: {int(count)}")
+
+                    print("\nDistinct cases by Cases status + LATEST dated proceeding status:")
+                    rows = connection.execute(
+                        _build_latest_proceeding_status_statement(cases, proceedings)
+                    ).all()
+                    for case_status, proceeding_status, count in rows:
+                        case_label = "(NULL)" if case_status is None else str(case_status)
+                        proceeding_label = "(NO DATED PROCEEDING)" if proceeding_status is None else str(proceeding_status)
+                        print(f"  Cases={case_label}, LatestProceeding={proceeding_label}: {int(count)}")
+
+                    latest_rows, distinct_latest_cases = connection.execute(
+                        _build_latest_proceeding_tie_statement(proceedings)
+                    ).one()
+                    print("\nLatest-hearing tie diagnostic:")
+                    print(f"  Latest-date proceeding rows: {int(latest_rows)}")
+                    print(f"  Distinct cases with a dated proceeding: {int(distinct_latest_cases)}")
+                    print(f"  Extra rows caused by same-date ties: {int(latest_rows - distinct_latest_cases)}")
+                else:
+                    print("\nProceeding comparison skipped: required columns are missing.")
+
             print("\nDate field completeness (total / populated / NULL):")
             for table_name, column_names in DATE_CHECKS.items():
                 table = tables.get(table_name)
@@ -198,6 +313,8 @@ def main() -> int:
         engine.dispose()
 
     print("\nInspection complete.")
+    print("Proceeding-status groups are diagnostic and may overlap across statuses.")
+    print("Latest-hearing status uses MAX(DateOfHearing); same-date ties are reported.")
     print("Aggregates describe stored values only; they do NOT establish")
     print("the Pending Cases report predicate or date-boundary semantics.")
     print("No writes were attempted; the Oracle read-only transaction guard was enabled.")
