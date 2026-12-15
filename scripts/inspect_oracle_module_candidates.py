@@ -1,4 +1,4 @@
-""""Inspect candidate LMS module tables using Oracle dictionary metadata only.
+"""Inspect candidate LMS module tables using Oracle dictionary metadata only.
 
 This discovery command does not select business rows, create/alter objects, or
 enable any table for Smart Search. Every candidate still requires review.
