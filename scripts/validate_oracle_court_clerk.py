@@ -162,8 +162,24 @@ def main() -> int:
             clerk_duplicates = _duplicate_metrics(
                 connection, clerk, CLERK_ID
             )
+            designation_null_ids = _count(
+                connection,
+                select(func.count())
+                .select_from(designations)
+                .where(designations.c[DESIGNATION_ID].is_(None)),
+            )
             designation_duplicates = _duplicate_metrics(
                 connection, designations, DESIGNATION_ID
+            )
+            designation_left_join_rows = _count(
+                connection,
+                select(func.count()).select_from(
+                    clerk.outerjoin(
+                        designations,
+                        clerk.c[CLERK_DESIGNATION_ID]
+                        == designations.c[DESIGNATION_ID],
+                    )
+                ),
             )
             office_address_duplicates = _duplicate_metrics(
                 connection, office_addresses, OFFICE_ADDRESS_ID
@@ -205,10 +221,13 @@ def main() -> int:
         "Designation table declared PK: "
         f"{declared_pks[DESIGNATION_TABLE] or '(none)'}"
     )
+    print(f"Designation primary-key metadata: {declared_pks[DESIGNATION_TABLE] or '(none)'}")
+    print(f"Designation ID NULL rows: {designation_null_ids}")
     print(
         "DesignationId duplicate groups/excess: "
         f"{designation_duplicates[0]}/{designation_duplicates[1]}"
     )
+    print(f"LEFT OUTER JOIN result rows: {designation_left_join_rows}")
     print(
         "OfficeAddress table declared PK: "
         f"{declared_pks[OFFICE_ADDRESS_TABLE] or '(none)'}"
@@ -226,10 +245,28 @@ def main() -> int:
             f"{label}: non-null={non_null}, matched={matched}, "
             f"unmatched={non_null - matched}"
         )
-    print("Read-only transaction guard was enabled; no writes were attempted.")
+    print(f"Read-only transaction guard was enabled; no writes were attempted.")
+
+    valid = (
+        null_clerk_ids == 0
+        and clerk_duplicates == (0, 0)
+        and designation_null_ids == 0
+        and designation_duplicates == (0, 0)
+        and designation_reference[0] == designation_reference[1]
+        and designation_left_join_rows == clerk_rows
+    )
+    if not valid:
+        print("REVIEW REQUIRED: One or more clerk-designation integrity checks failed.")
+        print("The Court Clerk–Designation relationship must remain unapproved.")
+        return 1
+
+    print("PASS: CourtClerkId is non-null and unique.")
+    print("PASS: Designation ID is non-null and unique.")
+    print("PASS: Every non-null clerk designation reference is matched.")
+    print("PASS: LEFT OUTER JOIN preserves every clerk row.")
     print(
-        "Validation evidence only; it does not enable Court Clerk search, "
-        "field exposure, or joins."
+        "Validation evidence only; this script does not approve or enable "
+        "the Court Clerk–Designation search relationship."
     )
     return 0
 
