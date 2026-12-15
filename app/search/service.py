@@ -223,6 +223,15 @@ def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
             for name, definition in entity.fields.items()
             if definition.displayable
         ]
+        # Full detail expands the base entity without discarding explicitly
+        # requested fields from approved related entities. This is essential
+        # for case + advocate and case + proceedings result plans.
+        columns.extend(
+            column
+            for column in table.columns
+            if column.entity != table.base_entity
+        )
+        columns = list(dict.fromkeys(columns))
         if not columns:
             raise ValueError(
                 f"No approved complete-detail fields are configured for {table.base_entity}."
