@@ -60,7 +60,7 @@ def test_case_status_lookup_uses_left_outer_join_and_aggregate():
 
     assert "LEFT OUTER JOIN" in sql
     assert "GROUP BY" in sql
-    assert "COUNT(*)" in sql
+    assert "count(*)" in sql.lower()
 
 
 def test_date_completeness_statement_counts_rows_and_non_null_dates():
@@ -83,4 +83,4 @@ def test_date_completeness_statement_counts_rows_and_non_null_dates():
     )
 
     assert "count(*)" in sql.lower()
-    assert "count(\"LMS\".\"Cases\".\"InstitutionDate\")" in sql
+    assert 'count("LMS"."Cases"."InstitutionDate")' in sql
