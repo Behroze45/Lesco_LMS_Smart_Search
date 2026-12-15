@@ -13,6 +13,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "case_proceeding",
         "direction_case",
         "tariff",
+        "advocate_payment",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
