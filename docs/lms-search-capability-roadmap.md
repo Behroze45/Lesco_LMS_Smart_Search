@@ -3,13 +3,13 @@
 ## Phase tracking
 
 - Phase 1 — Business schema discovery: **complete (metadata/catalog scope)**. The read-only refresh inspected 112 Oracle tables across 33 module/report profiles; 59 tables matched at least one profile and 53 had no high-signal match. See [LMS schema discovery matrix](lms-schema-discovery-matrix.md). Report business-rule parity and unresolved source confirmation remain later delivery gates.
-- Phase 2 — Search planner and relationship architecture: not started.
+- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, and Oracle multi-entity JOIN compilation/execution are implemented. Live Oracle relationships remain unapproved. Fan-out joins (one-to-many/many-to-many) are explicitly rejected until parent-key pagination and child-result handling are implemented. See the Phase 2 implementation and tests in `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
 - Phases 3–7 — Implementation and report integration: not complete.
 
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
-This roadmap does not enable Oracle search or joins. The current Oracle adapter executes one entity per result table; cross-entity execution remains disabled until planner, registry, adapter, security controls, and integration tests support it.
+This roadmap does not approve any live Oracle relationship by itself. The Oracle adapter can compile and execute cross-entity queries only through explicitly approved registry paths. No live relationship is currently production-approved; one-to-many and many-to-many joins are additionally blocked until parent-key pagination and child-result handling are available.
 
 ## Product rules
 1. Preserve existing LMS login/authorization and ordinary manual filters/reports.
@@ -99,9 +99,9 @@ A capability is complete only when:
 ## Immediate engineering sequence
 1. Freeze opportunistic reference-table expansion. Do not add NatureOfCase, NatureOfDispute, Circle, or other lookup tables unless a named P0/P1 workflow needs them and delivery gates pass.
 2. Confirm exact business definitions and expected columns for P0 case reports.
-3. Close the Oracle planner/registry/adapter integration gap for single-entity case searches before cross-entity plans.
+3. Complete result-integrity handling: parent-key pagination and separate child-result retrieval for one-to-many relationships. Until then, keep fan-out joins blocked.
 4. Add report-parity fixtures using approved, non-sensitive test examples.
-5. Validate and enable one relationship at a time, only after production gates pass.
+5. Validate and enable one many-to-one relationship at a time, only after production gates pass; do not promote live relationships solely because compilation tests pass.
 6. Address advocate, direction/compliance, and court-clerk workflows in priority order.
 7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
 
