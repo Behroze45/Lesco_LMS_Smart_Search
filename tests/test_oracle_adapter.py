@@ -879,6 +879,7 @@ def test_left_outer_one_to_many_keeps_parents_without_children():
     proceeding_table = Table(
         "CaseProceeding",
         metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
         Column("CaseId", Numeric),
         Column("DateOfHearing", Date),
     )
