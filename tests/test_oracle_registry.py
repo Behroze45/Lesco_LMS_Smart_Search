@@ -156,3 +156,29 @@ def test_oracle_registry_rejects_unknown_entities_and_fields():
         assert "Unknown LMS field" in str(error)
     else:
         raise AssertionError("Unknown Oracle field was accepted")
+
+
+def test_oracle_registry_retains_join_evidence_without_activating_it():
+    registry = build_oracle_schema_registry()
+
+    case_advocate = registry.get_relationship("case_advocate")
+    assert case_advocate.left_entity == "case"
+    assert case_advocate.left_column == "AdvocateId"
+    assert case_advocate.right_entity == "advocate"
+    assert case_advocate.right_column == "AdvocateId"
+    assert case_advocate.cardinality == "many_to_one"
+    assert case_advocate.join_type == "left_outer"
+    assert case_advocate.evidence
+    assert not case_advocate.approved
+
+    assert set(registry.relationship_definitions) == {
+        "case_advocate",
+        "case_proceedings",
+        "court_clerk_designation",
+    }
+    try:
+        registry.get_join_path("case", "advocate")
+    except ValueError as error:
+        assert "No approved join path" in str(error)
+    else:
+        raise AssertionError("Unapproved Oracle join path was accepted")
