@@ -35,6 +35,34 @@ def test_safe_label_removes_line_breaks_and_limits_length():
     assert len(_safe_label("x" * 100)) == 80
 
 
+
+def test_pending_candidate_counts_split_non_decision_decision_and_null_statuses():
+    from scripts.inspect_oracle_pending_case_metadata import (
+        _build_pending_candidate_count_statement,
+    )
+
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseStatusId", String(10)),
+        schema="LMS",
+    )
+    sql = str(
+        _build_pending_candidate_count_statement(cases).compile(
+            dialect=oracle.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    ).lower()
+
+    assert "count(*)" in sql
+    assert "not in (10, 11)" in sql
+    assert "in (10, 11)" in sql
+    assert "is null" in sql
+    assert "as non_decision_cases" in sql
+    assert "as decision_cases" in sql
+    assert "as null_status_cases" in sql
+
 def test_case_status_lookup_uses_left_outer_join_and_aggregate():
     metadata = MetaData()
     cases = Table(
