@@ -34,6 +34,7 @@ class OracleEntityMapping:
     key_columns: tuple[str, ...]
     key_review: str
     fields: Mapping[str, OracleFieldMapping]
+    schema: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +59,18 @@ def _fields(**items: OracleFieldMapping) -> Mapping[str, OracleFieldMapping]:
 # Key columns are included for internal query identity only and are never
 # displayable/filterable. Sensitive identifiers and document paths are omitted.
 ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
+    "tariff": OracleEntityMapping(
+        entity="tariff",
+        table="TBL_MD_TARIFFS",
+        key_columns=("TRF_CODE",),
+        key_review="candidate_key_live_validated_unique",
+        schema="AMS",
+        fields=_fields(
+            tariff_code=OracleFieldMapping("TRF_CODE", "Tariff Code", "numeric", sortable=True),
+            abbreviation=OracleFieldMapping("TRF_ABBREVIATION", "Tariff Abbreviation", "text", sortable=True),
+            description=OracleFieldMapping("TRF_DESCRIPTION", "Tariff Description", "text"),
+        ),
+    ),
     "case": OracleEntityMapping(
         entity="case",
         table="Cases",
