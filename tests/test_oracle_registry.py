@@ -14,6 +14,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "direction_case",
         "tariff",
         "advocate_payment",
+        "direction_case_action",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -38,6 +39,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert payment.physical_table == "AdvocatePayments"
     assert payment.key_columns == ("PaymentId",)
     assert payment.key_review == "declared_primary_key"
+    action = ORACLE_SCHEMA_REGISTRY.get_entity("direction_case_action")
+    assert action.physical_table == "DirectionCaseActions"
+    assert action.key_columns == ("ActionId",)
+    assert action.key_review == "declared_primary_key"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -55,6 +60,16 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     )
     assert payment_amount.physical_column == "Amount"
     assert payment_amount.displayable and payment_amount.filterable
+    action_type = ORACLE_SCHEMA_REGISTRY.get_field(
+        "direction_case_action", "action_type"
+    )
+    assert action_type.physical_column == "ActionType"
+    assert action_type.displayable and action_type.filterable
+    direction_case_id = ORACLE_SCHEMA_REGISTRY.get_field(
+        "direction_case_action", "direction_case_id"
+    )
+    assert direction_case_id.physical_column == "DirectionCaseId"
+    assert not direction_case_id.displayable and direction_case_id.filterable
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
