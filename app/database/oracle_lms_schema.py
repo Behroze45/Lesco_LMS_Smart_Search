@@ -391,11 +391,16 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         cardinality="many_to_one",
         join_type="left_outer",
         evidence=(
-            "Live test validation: all 156 non-null TBL_CourtClerk.DesignationId "
-            "values matched TBL_CourtClerkDesignation.CourtClerkDesignationId; "
-            "138 clerk rows have a null designation. LEFT OUTER JOIN preserves "
-            "all clerk records. Join execution remains disabled pending adapter support."
+            "Live read-only test validation: TBL_CourtClerk has 294 rows; "
+            "CourtClerkId is non-null and unique (zero duplicate groups), though "
+            "no declared primary key exists. TBL_CourtClerkDesignation has no "
+            "declared primary key, but CourtClerkDesignationId is non-null and "
+            "unique (zero duplicate groups). All 156 non-null clerk DesignationId "
+            "references matched; the remaining clerk rows have NULL designation. "
+            "A LEFT OUTER JOIN returned exactly 294 rows, preserving every clerk. "
+            "Approved for court-clerk-to-designation LEFT OUTER JOIN only."
         ),
+        production_ready=True,
     ),
 )
 
