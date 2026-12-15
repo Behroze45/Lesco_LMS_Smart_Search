@@ -266,7 +266,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         entity="court_clerk_designation",
         table="TBL_CourtClerkDesignation",
         key_columns=("CourtClerkDesignationId",),
-        key_review="candidate_key_live_validated_unique",
+        key_review="candidate_key_not_declared_primary_key",
         fields=_fields(
             designation_name=OracleFieldMapping(
                 "CourtClerkDesignationName", "Designation Name", "text",
