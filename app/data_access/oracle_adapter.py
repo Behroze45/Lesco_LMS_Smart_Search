@@ -30,22 +30,30 @@ MAX_OFFSET = 100_000
 
 
 @dataclass(frozen=True, slots=True)
+class OracleFieldReference:
+    entity: str
+    field: str
+
+
+@dataclass(frozen=True, slots=True)
 class OracleFilter:
     field: str
     operator: str
     value: Any = None
+    entity: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class OracleSort:
     field: str
     direction: str = "asc"
+    entity: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class OracleQuery:
     entity: str
-    columns: tuple[str, ...]
+    columns: tuple[str | OracleFieldReference, ...]
     filters: tuple[OracleFilter, ...] = ()
     any_of: tuple[OracleFilter, ...] = ()
     sort_by: tuple[OracleSort, ...] = ()
@@ -96,24 +104,48 @@ class OracleReadOnlyDataAccess:
         ):
             raise ValueError(f"Offset must be between 0 and {MAX_OFFSET}.")
 
-        for name in request.columns:
-            if not self._registry.get_field(request.entity, name).displayable:
-                raise ValueError(f"Field {request.entity}.{name} is not displayable.")
+        column_refs = [
+            self._column_reference(request.entity, item) for item in request.columns
+        ]
+        referenced_entities = {item.entity for item in column_refs}
+        referenced_entities.update(
+            item.entity or request.entity
+            for item in (*request.filters, *request.any_of, *request.sort_by)
+        )
+        for target in referenced_entities:
+            self._registry.get_join_path(request.entity, target)
+
+        for reference in column_refs:
+            field = self._registry.get_field(reference.entity, reference.field)
+            if not field.displayable:
+                raise ValueError(
+                    f"Field {reference.entity}.{reference.field} is not displayable."
+                )
         for item in (*request.filters, *request.any_of):
-            field = self._registry.get_field(request.entity, item.field)
+            entity = item.entity or request.entity
+            field = self._registry.get_field(entity, item.field)
             if not field.filterable:
                 raise ValueError(
-                    f"Field {request.entity}.{item.field} is not filterable."
+                    f"Field {entity}.{item.field} is not filterable."
                 )
             self._validate_filter(field.data_type, item)
         for item in request.sort_by:
-            field = self._registry.get_field(request.entity, item.field)
+            entity = item.entity or request.entity
+            field = self._registry.get_field(entity, item.field)
             if not field.sortable:
                 raise ValueError(
-                    f"Field {request.entity}.{item.field} is not sortable."
+                    f"Field {entity}.{item.field} is not sortable."
                 )
             if item.direction not in {"asc", "desc"}:
                 raise ValueError("Sort direction must be 'asc' or 'desc'.")
+
+    @staticmethod
+    def _column_reference(
+        base_entity: str, item: str | OracleFieldReference
+    ) -> OracleFieldReference:
+        if isinstance(item, OracleFieldReference):
+            return item
+        return OracleFieldReference(base_entity, item)
 
     @staticmethod
     def _validate_filter(data_type: str, item: OracleFilter) -> None:
@@ -264,29 +296,26 @@ class OracleReadOnlyDataAccess:
         """Translate validated logical plans into allowlisted Oracle SELECTs."""
         results: list[dict[str, Any]] = []
         for table in plan.result_tables:
-            if any(
-                item.entity != table.base_entity
-                for item in (
-                    *table.columns, *table.filters, *table.any_of, *table.sort_by
-                )
-            ):
-                raise ValueError(
-                    "Cross-entity Oracle searches are disabled until the "
-                    "relationship is explicitly approved."
-                )
             request = OracleQuery(
                 entity=table.base_entity,
-                columns=tuple(item.field for item in table.columns),
+                columns=tuple(
+                    OracleFieldReference(item.entity, item.field)
+                    for item in table.columns
+                ),
                 filters=tuple(
-                    OracleFilter(item.field, item.operator, item.value)
+                    OracleFilter(
+                        item.field, item.operator, item.value, entity=item.entity
+                    )
                     for item in table.filters
                 ),
                 any_of=tuple(
-                    OracleFilter(item.field, item.operator, item.value)
+                    OracleFilter(
+                        item.field, item.operator, item.value, entity=item.entity
+                    )
                     for item in table.any_of
                 ),
                 sort_by=tuple(
-                    OracleSort(item.field, item.direction)
+                    OracleSort(item.field, item.direction, entity=item.entity)
                     for item in table.sort_by
                 ),
                 limit=table.limit,
@@ -299,33 +328,161 @@ class OracleReadOnlyDataAccess:
         """Run one reviewed single-entity SELECT and normalize its result."""
         self._validate(request)
         entity = self._registry.get_entity(request.entity)
+        column_refs = [
+            self._column_reference(request.entity, item) for item in request.columns
+        ]
+        referenced_entities = {request.entity}
+        referenced_entities.update(item.entity for item in column_refs)
+        referenced_entities.update(
+            item.entity or request.entity
+            for item in (*request.filters, *request.any_of, *request.sort_by)
+        )
         metadata = MetaData()
         with self._engine.connect() as connection, connection.begin():
-            table = Table(
-                entity.physical_table,
-                metadata,
-                schema=ORACLE_ENTITIES[request.entity].schema or self._schema,
-                autoload_with=connection,
-            )
-            statement = self._build_statement(table, request)
+            tables = {}
+            for entity_name in referenced_entities:
+                mapping = ORACLE_ENTITIES[entity_name]
+                definition = self._registry.get_entity(entity_name)
+                tables[entity_name] = Table(
+                    definition.physical_table,
+                    metadata,
+                    schema=mapping.schema or self._schema,
+                    autoload_with=connection,
+                )
+            self._validate(request)
+            if len(referenced_entities) == 1:
+                statement = self._build_statement(tables[request.entity], request)
+            else:
+                statement = self._build_joined_statement(tables, request)
             records = connection.execute(statement).mappings().all()
 
-        headers = [
-            self._registry.get_field(request.entity, name).label
-            for name in request.columns
+        labels = [
+            self._registry.get_field(item.entity, item.field).label
+            if item.entity == request.entity
+            else (
+                f"{item.entity.replace('_', ' ').title()} — "
+                f"{self._registry.get_field(item.entity, item.field).label}"
+            )
+            for item in column_refs
         ]
+        if len(labels) != len(set(labels)):
+            raise ValueError("Selected fields produce duplicate result labels.")
         rows = []
         for record in records:
             row = {}
-            for name, label in zip(request.columns, headers):
-                value = record[name]
+            for index, label in enumerate(labels):
+                value = record[f"result_{index}"]
                 if isinstance(value, (date, datetime)):
                     value = value.isoformat()
                 row[label] = "" if value is None else str(value)
             rows.append(row)
         return [{"title": request.title, "table": SearchResultTable(
-            columns=headers, rows=rows
+            columns=labels, rows=rows
         )}]
+
+    def _build_joined_statement(
+        self, tables: dict[str, Table], request: OracleQuery
+    ):
+        """Build joins exclusively from approved registry paths and fixed metadata."""
+        paths = [
+            self._registry.get_join_path(request.entity, target)
+            for target in sorted(tables)
+            if target != request.entity
+        ]
+        ordered_relationships = []
+        seen = set()
+        connected = {request.entity}
+        for path in paths:
+            for relationship in path:
+                if relationship.name in seen:
+                    continue
+                if (
+                    relationship.left_entity in connected
+                    and relationship.right_entity not in connected
+                ):
+                    next_entity = relationship.right_entity
+                elif (
+                    relationship.right_entity in connected
+                    and relationship.left_entity not in connected
+                ):
+                    next_entity = relationship.left_entity
+                else:
+                    # A path edge may connect two already joined nodes; it is
+                    # unnecessary for a simple tree and is rejected fail-closed.
+                    if (
+                        relationship.left_entity in connected
+                        and relationship.right_entity in connected
+                    ):
+                        continue
+                    raise ValueError("Approved join paths do not form a safe join tree.")
+                ordered_relationships.append(relationship)
+                connected.add(next_entity)
+                seen.add(relationship.name)
+
+        if connected != set(tables):
+            raise ValueError("Could not construct a complete approved join tree.")
+
+        references = [
+            self._column_reference(request.entity, item) for item in request.columns
+        ]
+        selected = [
+            tables[item.entity].c[
+                self._registry.get_field(item.entity, item.field).physical_column
+            ].label(f"result_{index}")
+            for index, item in enumerate(references)
+        ]
+        statement = select(*selected).select_from(tables[request.entity])
+        for relationship in ordered_relationships:
+            left = tables[relationship.left_entity]
+            right = tables[relationship.right_entity]
+            condition = (
+                left.c[relationship.left_column]
+                == right.c[relationship.right_column]
+            )
+            next_table = (
+                right
+                if relationship.left_entity in connected
+                else left
+            )
+            # Determine the newly introduced side from the relationship path.
+            joined_entities = set(statement.get_final_froms()[0].c.keys())
+            del joined_entities  # SQLAlchemy FROM inspection is not entity-aware.
+            already_joined = {request.entity}
+            for prior in ordered_relationships:
+                if prior is relationship:
+                    break
+                already_joined.update(
+                    {prior.left_entity, prior.right_entity}
+                )
+            if relationship.left_entity in already_joined:
+                next_table = right
+            else:
+                next_table = left
+            statement = statement.join(
+                next_table, condition, isouter=relationship.join_type == "left_outer"
+            )
+
+        def expression(item: OracleFilter):
+            target = item.entity or request.entity
+            field = self._registry.get_field(target, item.field)
+            return self._filter_expression(
+                tables[target].c[field.physical_column], field.data_type, item
+            )
+
+        if request.filters:
+            statement = statement.where(and_(*(expression(item) for item in request.filters)))
+        if request.any_of:
+            statement = statement.where(or_(*(expression(item) for item in request.any_of)))
+        for item in request.sort_by:
+            target = item.entity or request.entity
+            field = self._registry.get_field(target, item.field)
+            column = tables[target].c[field.physical_column]
+            statement = statement.order_by(
+                column.desc() if item.direction == "desc" else column.asc()
+            )
+        for key_column in self._registry.get_entity(request.entity).key_columns:
+            statement = statement.order_by(tables[request.entity].c[key_column].asc())
+        return statement.offset(request.offset).limit(request.limit)
 
 
 __all__ = [
