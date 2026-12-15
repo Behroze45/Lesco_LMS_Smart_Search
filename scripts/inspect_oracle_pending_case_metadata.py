@@ -5,7 +5,9 @@ selects case identifiers, case numbers, party names, remarks, or other case
 business records. It does not infer or approve any report predicate.
 """
 
-from sqlalchemy import MetaData, Table, case, func, inspect, select
+from datetime import date
+
+from sqlalchemy import MetaData, Table, case, exists, func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -81,6 +83,63 @@ def _build_pending_candidate_count_statement(cases):
             "null_status_cases"
         ),
     ).select_from(cases)
+
+
+
+def _build_pending_date_parity_statement(cases, proceedings, start_date, end_date):
+    """Compare candidate report date filters using aggregate case counts only.
+
+    The end date is exclusive so the supplied UI end date is inclusive for
+    Oracle DATE values that may contain a time component.
+    """
+    pending_candidate = cases.c.CaseStatusId.notin_((10, 11))
+    institution_range = (
+        cases.c.InstitutionDate >= start_date
+    ) & (cases.c.InstitutionDate < end_date)
+    entry_range = (
+        cases.c.AddedDatetime >= start_date
+    ) & (cases.c.AddedDatetime < end_date)
+    hearing_range = (
+        (proceedings.c.DateOfHearing >= start_date)
+        & (proceedings.c.DateOfHearing < end_date)
+    )
+    any_hearing_in_range = exists(
+        select(1).select_from(proceedings).where(
+            (proceedings.c.CaseId == cases.c.CaseId) & hearing_range
+        )
+    )
+    latest_hearing_date = (
+        select(func.max(proceedings.c.DateOfHearing))
+        .where(proceedings.c.CaseId == cases.c.CaseId)
+        .scalar_subquery()
+    )
+    latest_hearing_in_range = (
+        (latest_hearing_date >= start_date)
+        & (latest_hearing_date < end_date)
+    )
+
+    def count_cases(*conditions):
+        statement = select(
+            func.count(func.distinct(cases.c.CaseId))
+        ).select_from(cases).where(pending_candidate, *conditions)
+        return statement.scalar_subquery()
+
+    return select(
+        count_cases().label("candidate_baseline"),
+        count_cases(institution_range).label("institution_date"),
+        count_cases(entry_range).label("entry_date_candidate"),
+        count_cases(any_hearing_in_range).label("any_hearing_date"),
+        count_cases(latest_hearing_in_range).label("latest_hearing_date"),
+        count_cases(institution_range, entry_range).label(
+            "institution_and_entry"
+        ),
+        count_cases(institution_range, entry_range, any_hearing_in_range).label(
+            "all_three_any_hearing"
+        ),
+        count_cases(
+            institution_range, entry_range, latest_hearing_in_range
+        ).label("all_three_latest_hearing"),
+    )
 
 
 def _build_case_status_lookup_statement(cases, statuses):
@@ -284,6 +343,42 @@ def main() -> int:
                     "  Reconciliation (non-decision + decision + NULL): "
                     f"{int(non_decision + decisions + null_status)}"
                 )
+
+
+            required_parity_columns = {
+                "CaseStatusId", "CaseId", "InstitutionDate", "AddedDatetime"
+            }
+            if (
+                "CaseProceeding" in tables
+                and required_parity_columns.issubset(tables["Cases"].c.keys())
+                and {"CaseId", "DateOfHearing"}.issubset(
+                    tables["CaseProceeding"].c.keys()
+                )
+            ):
+                print("\\nPending report date parity candidates (2025-01-01 to 2026-01-01; aggregate counts only):")
+                print("  Candidate Pending predicate: Cases.CaseStatusId NOT IN (10, 11)")
+                print("  Entry Date candidate: Cases.AddedDatetime (not source-confirmed)")
+                print("  Next Hearing candidates: any dated proceeding vs latest dated proceeding")
+                parity = connection.execute(
+                    _build_pending_date_parity_statement(
+                        tables["Cases"],
+                        tables["CaseProceeding"],
+                        date(2025, 1, 1),
+                        date(2026, 1, 1),
+                    )
+                ).one()
+                labels = (
+                    "Candidate baseline",
+                    "Institution Date",
+                    "Entry Date candidate",
+                    "Any proceeding hearing date",
+                    "Latest proceeding hearing date",
+                    "Institution + Entry",
+                    "All three (any hearing)",
+                    "All three (latest hearing)",
+                )
+                for label, value in zip(labels, parity):
+                    print(f"  {label}: {int(value)}")
 
             if "CaseStatus" in tables and "CaseStatusId" in tables["Cases"].c:
                 print("\nCases joined to CaseStatus lookup (aggregate only):")
