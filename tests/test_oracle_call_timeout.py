@@ -19,7 +19,7 @@ def test_oracle_call_timeout_is_applied_to_new_dbapi_connections():
         enable_oracle_call_timeout(engine, 25_000)
         connection = SimpleNamespace(call_timeout=0)
 
-        engine.dispatch.connect(connection, None)
+        engine.dispatch.checkout(connection, None, None)
 
         assert connection.call_timeout == 25_000
     finally:
