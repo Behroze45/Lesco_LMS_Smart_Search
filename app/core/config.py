@@ -22,6 +22,7 @@ class Settings:
     query_default_limit: int
     query_max_limit: int
     query_max_tables: int
+    oracle_call_timeout_ms: int
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -41,6 +42,7 @@ class Settings:
         default_limit = _positive_int("QUERY_DEFAULT_LIMIT", 100)
         max_limit = _positive_int("QUERY_MAX_LIMIT", 500)
         max_tables = _positive_int("QUERY_MAX_TABLES", 5)
+        oracle_call_timeout_ms = _positive_int("ORACLE_CALL_TIMEOUT_MS", 30_000)
 
         if max_limit > 500:
             raise ValueError("QUERY_MAX_LIMIT cannot exceed the hard ceiling of 500.")
@@ -48,6 +50,10 @@ class Settings:
             raise ValueError("QUERY_MAX_TABLES cannot exceed the hard ceiling of 5.")
         if default_limit > max_limit:
             raise ValueError("QUERY_DEFAULT_LIMIT cannot exceed QUERY_MAX_LIMIT.")
+        if oracle_call_timeout_ms > 120_000:
+            raise ValueError(
+                "ORACLE_CALL_TIMEOUT_MS cannot exceed the hard ceiling of 120000."
+            )
 
         return cls(
             app_env=os.getenv("APP_ENV", "development").strip().lower(),
@@ -69,6 +75,7 @@ class Settings:
             query_default_limit=default_limit,
             query_max_limit=max_limit,
             query_max_tables=max_tables,
+            oracle_call_timeout_ms=oracle_call_timeout_ms,
         )
 
 
