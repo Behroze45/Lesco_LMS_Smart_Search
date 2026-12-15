@@ -79,6 +79,14 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert court.table == "Courts"
     assert court.key_columns == ("CourtId",)
     assert court.key_review == "candidate_key_live_validated_unique"
+    office = ORACLE_ENTITIES["office"]
+    assert office.table == "Offices"
+    assert office.key_columns == ("OfficeId",)
+    assert office.key_review == "candidate_key_live_validated_unique"
+    office_address = ORACLE_ENTITIES["office_address"]
+    assert office_address.table == "OfficeAddress"
+    assert office_address.key_columns == ("OfficeAddressId",)
+    assert office_address.key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -107,6 +115,8 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "court_clerk": {"clerk_name", "subdivision_code", "designation_id"},
         "court_clerk_designation": {"designation_name"},
         "court": {"court_name", "district_id", "status"},
+        "office": {"office_name", "status", "subdivision_code"},
+        "office_address": {"office_name", "office_code", "office_address"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -198,6 +208,16 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "Courts",
             ["CourtId", "CourtName", "DistrctId", "Status",
              "AddedBy", "AddedDatetime", "UpdatedBy", "UpdatedDatetime"],
+        ),
+        _table(
+            "Offices",
+            ["OfficeId", "OfficeName", "Status", "AddedBy", "AddedDatetime",
+             "UpdatedBy", "UpdatedDatetime", "SubdivisionCode"],
+        ),
+        _table(
+            "OfficeAddress",
+            ["OfficeAddressId", "OfficeName", "OfficeCode", "OfficeAddress",
+             "OfficePhone"],
         ),
     )
 
