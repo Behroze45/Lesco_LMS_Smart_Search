@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, or_, select
+from sqlalchemy import MetaData, Table, and_, exists, or_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
@@ -25,6 +25,7 @@ MAX_FILTERS = 20
 MAX_IN_VALUES = 100
 MAX_TEXT_LENGTH = 500
 MAX_OFFSET = 100_000
+MAX_CHILD_ROWS = 5_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,9 +368,27 @@ class OracleReadOnlyDataAccess:
                 )
             if len(referenced_entities) == 1:
                 statement = self._build_statement(tables[request.entity], request)
+                records = connection.execute(statement).mappings().all()
             else:
+                paths = [
+                    self._registry.get_join_path(request.entity, target)
+                    for target in referenced_entities
+                    if target != request.entity
+                ]
+                relationships = {
+                    relationship.name: relationship
+                    for path in paths
+                    for relationship in path
+                }
+                if any(
+                    relationship.cardinality != "many_to_one"
+                    for relationship in relationships.values()
+                ):
+                    return self._execute_one_to_many(
+                        connection, tables, request, tuple(relationships.values())
+                    )
                 statement = self._build_joined_statement(tables, request)
-            records = connection.execute(statement).mappings().all()
+                records = connection.execute(statement).mappings().all()
 
         labels = [
             self._registry.get_field(item.entity, item.field).label
@@ -394,6 +413,215 @@ class OracleReadOnlyDataAccess:
         return [{"title": request.title, "table": SearchResultTable(
             columns=labels, rows=rows
         )}]
+
+    def _execute_one_to_many(
+        self,
+        connection,
+        tables: dict[str, Table],
+        request: OracleQuery,
+        relationships: tuple,
+    ) -> list[dict[str, Any]]:
+        """Paginate unique parents first, then fetch their bounded child rows."""
+        if len(relationships) != 1 or len(tables) != 2:
+            raise ValueError(
+                "Only a direct, single one-to-many relationship is supported."
+            )
+        relationship = relationships[0]
+        if (
+            relationship.cardinality != "one_to_many"
+            or relationship.left_entity != request.entity
+            or relationship.right_entity not in tables
+            or relationship.left_column
+            not in self._registry.get_entity(request.entity).key_columns
+            or relationship.join_type not in {"inner", "left_outer"}
+        ):
+            raise ValueError("Unsafe one-to-many relationship shape.")
+
+        child_entity = relationship.right_entity
+        parent_refs = [
+            self._column_reference(request.entity, item)
+            for item in request.columns
+            if self._column_reference(request.entity, item).entity == request.entity
+        ]
+        child_refs = [
+            self._column_reference(request.entity, item)
+            for item in request.columns
+            if self._column_reference(request.entity, item).entity == child_entity
+        ]
+        if not parent_refs or not child_refs:
+            raise ValueError(
+                "One-to-many results require at least one parent and one child column."
+            )
+
+        parent = tables[request.entity]
+        child = tables[child_entity]
+
+        def condition(item: OracleFilter):
+            target = item.entity or request.entity
+            field = self._registry.get_field(target, item.field)
+            table = tables[target]
+            return self._filter_expression(
+                table.c[field.physical_column], field.data_type, item
+            )
+
+        parent_filters = [
+            condition(item)
+            for item in request.filters
+            if (item.entity or request.entity) == request.entity
+        ]
+        child_filters = [
+            condition(item)
+            for item in request.filters
+            if (item.entity or request.entity) == child_entity
+        ]
+        parent_any = [
+            item for item in request.any_of
+            if (item.entity or request.entity) == request.entity
+        ]
+        child_any = [
+            item for item in request.any_of
+            if (item.entity or request.entity) == child_entity
+        ]
+        if parent_any and child_any:
+            raise ValueError(
+                "OR conditions cannot span parent and child entities in a split result."
+            )
+
+        child_predicates = list(child_filters)
+        if child_any:
+            child_predicates.append(or_(*(condition(item) for item in child_any)))
+        parent_predicates = list(parent_filters)
+        if parent_any:
+            parent_predicates.append(or_(*(condition(item) for item in parent_any)))
+
+        parent_key = parent.c[relationship.left_column]
+        child_key = child.c[relationship.right_column]
+        child_exists = exists(
+            select(1).select_from(child).where(
+                child_key == parent_key,
+                *child_predicates,
+            )
+        ).correlate(parent)
+        if relationship.join_type == "inner" or child_predicates:
+            parent_predicates.append(child_exists)
+
+        parent_labels = [
+            self._registry.get_field(item.entity, item.field).label
+            for item in parent_refs
+        ]
+        child_labels = [
+            self._registry.get_field(item.entity, item.field).label
+            for item in child_refs
+        ]
+        if len(parent_labels) != len(set(parent_labels)):
+            raise ValueError("Parent result contains duplicate labels.")
+        if len(child_labels + ["Parent Case ID"]) != len(
+            set(child_labels + ["Parent Case ID"])
+        ):
+            raise ValueError("Child result contains duplicate labels.")
+
+        parent_selected = [
+            parent.c[
+                self._registry.get_field(item.entity, item.field).physical_column
+            ].label(f"parent_{index}")
+            for index, item in enumerate(parent_refs)
+        ]
+        parent_statement = select(
+            *parent_selected, parent_key.label("__parent_key")
+        ).select_from(parent)
+        if parent_predicates:
+            parent_statement = parent_statement.where(and_(*parent_predicates))
+
+        parent_ordered = set()
+        for item in request.sort_by:
+            target = item.entity or request.entity
+            if target != request.entity:
+                continue
+            field = self._registry.get_field(target, item.field)
+            column = parent.c[field.physical_column]
+            parent_statement = parent_statement.order_by(
+                column.desc() if item.direction == "desc" else column.asc()
+            )
+            parent_ordered.add(field.physical_column)
+        for key_column in self._registry.get_entity(request.entity).key_columns:
+            if key_column not in parent_ordered:
+                parent_statement = parent_statement.order_by(parent.c[key_column].asc())
+        parent_statement = parent_statement.offset(request.offset).limit(request.limit)
+
+        parent_records = connection.execute(parent_statement).mappings().all()
+        parent_ids = [record["__parent_key"] for record in parent_records]
+        parent_rows = []
+        for record in parent_records:
+            parent_rows.append({
+                label: (
+                    record[f"parent_{index}"].isoformat()
+                    if isinstance(record[f"parent_{index}"], (date, datetime))
+                    else "" if record[f"parent_{index}"] is None
+                    else str(record[f"parent_{index}"])
+                )
+                for index, label in enumerate(parent_labels)
+            })
+
+        child_rows = []
+        if parent_ids:
+            child_selected = [
+                child.c[
+                    self._registry.get_field(item.entity, item.field).physical_column
+                ].label(f"child_{index}")
+                for index, item in enumerate(child_refs)
+            ]
+            child_statement = select(
+                *child_selected, child_key.label("__parent_key")
+            ).where(child_key.in_(parent_ids))
+            if child_predicates:
+                child_statement = child_statement.where(and_(*child_predicates))
+            child_ordered = set()
+            for item in request.sort_by:
+                target = item.entity or request.entity
+                if target != child_entity:
+                    continue
+                field = self._registry.get_field(target, item.field)
+                column = child.c[field.physical_column]
+                child_statement = child_statement.order_by(
+                    column.desc() if item.direction == "desc" else column.asc()
+                )
+                child_ordered.add(field.physical_column)
+            for key_column in self._registry.get_entity(child_entity).key_columns:
+                if key_column not in child_ordered:
+                    child_statement = child_statement.order_by(child.c[key_column].asc())
+            child_records = connection.execute(
+                child_statement.limit(MAX_CHILD_ROWS + 1)
+            ).mappings().all()
+            if len(child_records) > MAX_CHILD_ROWS:
+                raise ValueError(
+                    f"Child result exceeds the {MAX_CHILD_ROWS}-row safety limit; "
+                    "narrow the search or reduce the parent page size."
+                )
+            for record in child_records:
+                row = {
+                    label: (
+                        record[f"child_{index}"].isoformat()
+                        if isinstance(record[f"child_{index}"], (date, datetime))
+                        else "" if record[f"child_{index}"] is None
+                        else str(record[f"child_{index}"])
+                    )
+                    for index, label in enumerate(child_labels)
+                }
+                row["Parent Case ID"] = str(record["__parent_key"])
+                child_rows.append(row)
+
+        return [
+            {
+                "title": f"{request.title} — Parent Records",
+                "table": SearchResultTable(columns=parent_labels, rows=parent_rows),
+            },
+            {
+                "title": f"{request.title} — Related Records",
+                "table": SearchResultTable(
+                    columns=child_labels + ["Parent Case ID"], rows=child_rows
+                ),
+            },
+        ]
 
     def _build_joined_statement(
         self, tables: dict[str, Table], request: OracleQuery
