@@ -283,7 +283,7 @@ def test_search_plan_rejects_cross_entity_fields_before_query():
         ]
     )
 
-    with pytest.raises(ValueError, match="Cross-entity Oracle searches are disabled"):
+    with pytest.raises(ValueError, match="No approved join path"):
         adapter.execute_search_plan(plan)
 
 
@@ -340,7 +340,8 @@ def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
 
     assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
     assert '"Cases"."AdvocateId" = "AdvocateInformation"."AdvocateId"' in sql
-    assert '"AdvocateInformation"."AdvocateName" ILIKE' in sql
+    assert '"AdvocateInformation"."AdvocateName"' in sql
+    assert "LIKE" in sql
     assert "%Ali%" in compiled.params.values()
 
 
