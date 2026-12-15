@@ -120,6 +120,50 @@ def main() -> int:
                 """,
                 {"owner": owner},
             )
+            external_table_inventory = _dictionary_rows(
+                connection,
+                """
+                SELECT OWNER, COUNT(*) AS TABLE_COUNT
+                FROM ALL_TABLES
+                WHERE OWNER <> :owner
+                  AND OWNER NOT IN ('SYS', 'SYSTEM')
+                GROUP BY OWNER
+                ORDER BY OWNER
+                """,
+                {"owner": owner},
+            )
+            external_column_conditions = " OR ".join(
+                f"INSTR(UPPER(COLUMN_NAME), :external_term_{index}) > 0"
+                for index, _ in enumerate(DOMAIN_TERMS)
+            )
+            external_column_parameters = {"owner": owner}
+            external_column_parameters.update(
+                {
+                    f"external_term_{index}": term
+                    for index, term in enumerate(DOMAIN_TERMS)
+                }
+            )
+            external_columns = _dictionary_rows(
+                connection,
+                f"""
+                SELECT OWNER, TABLE_NAME, COLUMN_NAME, DATA_TYPE
+                FROM ALL_TAB_COLUMNS
+                WHERE OWNER <> :owner
+                  AND OWNER NOT IN ('SYS', 'SYSTEM')
+                  AND ({external_column_conditions})
+                ORDER BY OWNER, TABLE_NAME, COLUMN_ID
+                """,
+                external_column_parameters,
+            )
+            database_links = _dictionary_rows(
+                connection,
+                """
+                SELECT OWNER, DB_LINK, USERNAME, HOST
+                FROM ALL_DB_LINKS
+                ORDER BY OWNER, DB_LINK
+                """,
+                {},
+            )
             object_inventory = _dictionary_rows(
                 connection,
                 """
@@ -239,6 +283,30 @@ def main() -> int:
     print(f"Schema owner: {owner}")
     print("Dictionary metadata and stored source text only.")
     print("No business rows selected; no procedures or report routines executed.")
+    print("\\nACCESSIBLE NON-LMS TABLE OWNERS")
+    if external_table_inventory:
+        for row in external_table_inventory:
+            print(f"  {row['OWNER']}: {row['TABLE_COUNT']} tables")
+    else:
+        print("  No non-LMS table owners are visible through ALL_TABLES.")
+    print(f"Potential billing/meter columns in non-LMS schemas: {len(external_columns)}")
+    for row in external_columns[:200]:
+        print(
+            f"  {row['OWNER']}.{row['TABLE_NAME']}.{row['COLUMN_NAME']} "
+            f"| {row['DATA_TYPE']}"
+        )
+    if len(external_columns) > 200:
+        print(f"  ... {len(external_columns) - 200} additional columns")
+    print(f"Database links visible: {len(database_links)}")
+    for row in database_links[:50]:
+        print(
+            f"  {row['OWNER']} | {row['DB_LINK']} | "
+            f"username={'set' if row['USERNAME'] else 'none'} | "
+            f"host={row['HOST']}"
+        )
+    if len(database_links) > 50:
+        print(f"  ... {len(database_links) - 50} additional database links")
+
     print(f"Views inspected: {len(views)}")
     print(f"Views with report-related column names: {len(view_columns)}")
     print(
