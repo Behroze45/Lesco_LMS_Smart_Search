@@ -16,6 +16,7 @@ from sqlalchemy import MetaData, Table, and_, or_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
+from app.database.oracle_lms_schema import ORACLE_ENTITIES
 from app.database.oracle_metadata import enable_read_only_transactions
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
@@ -303,7 +304,7 @@ class OracleReadOnlyDataAccess:
             table = Table(
                 entity.physical_table,
                 metadata,
-                schema=self._schema,
+                schema=ORACLE_ENTITIES[request.entity].schema or self._schema,
                 autoload_with=connection,
             )
             statement = self._build_statement(table, request)
