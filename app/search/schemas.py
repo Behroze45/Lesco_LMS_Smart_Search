@@ -14,7 +14,7 @@ from pydantic import (
 
 from app.core.config import settings
 
-EntityType = Literal["case", "advocate", "consumer", "case_proceeding", "direction_case", "tariff", "advocate_payment", "direction_case_action"]
+EntityType = Literal["case", "advocate", "consumer", "case_proceeding", "direction_case", "tariff", "advocate_payment", "direction_case_action", "court_clerk", "court_clerk_designation"]
 
 FilterOperator = Literal[
     "equals",
