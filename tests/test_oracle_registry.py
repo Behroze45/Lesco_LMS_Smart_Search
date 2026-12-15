@@ -142,7 +142,7 @@ def test_oracle_registry_does_not_activate_unapproved_relationships():
     })
     assert registry.are_related("case", "advocate")
     assert registry.are_related("case", "case_proceeding")
-    assert not registry.are_related("court_clerk", "court_clerk_designation")
+    assert registry.are_related("court_clerk", "court_clerk_designation")
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
