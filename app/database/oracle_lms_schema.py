@@ -200,6 +200,21 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             source_case_id=OracleFieldMapping("SourceCaseId", "Source Case ID", "numeric"),
         ),
     ),
+    "advocate_payment": OracleEntityMapping(
+        entity="advocate_payment",
+        table="AdvocatePayments",
+        key_columns=("PaymentId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            amount=OracleFieldMapping("Amount", "Payment Amount", "numeric", sortable=True),
+            payment_type=OracleFieldMapping("PaymentType", "Payment Type", "text", sortable=True),
+            payment_date=OracleFieldMapping("PaymentDate", "Payment Date", "date", sortable=True),
+            status=OracleFieldMapping("Status", "Payment Status", "text", sortable=True),
+            dispatch_number=OracleFieldMapping("DispatchNo", "Dispatch Number", "text"),
+            dispatch_date=OracleFieldMapping("DispatchDate", "Dispatch Date", "date", sortable=True),
+            approved_status=OracleFieldMapping("ApprovedStatus", "Approval Status", "numeric"),
+        ),
+    ),
 })
 
 
