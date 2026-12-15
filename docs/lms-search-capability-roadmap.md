@@ -1,0 +1,102 @@
+# LMS Smart Search — Functional Capability Roadmap
+
+## Purpose
+Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
+
+This roadmap does not enable Oracle search or joins. The current Oracle adapter executes one entity per result table; cross-entity execution remains disabled until planner, registry, adapter, security controls, and integration tests support it.
+
+## Product rules
+1. Preserve existing LMS login/authorization and ordinary manual filters/reports.
+2. Accept natural-language English, Roman Urdu, and Urdu; users must not need Oracle names.
+3. Support combinations of approved fields/conditions. Customer Profile identifiers are for identity resolution, not a whitelist of searchable fields.
+4. Clarify only genuine ambiguity and retain constraints across turns.
+5. Never infer joins from similar column names. Validate cardinality, nulls, unmatched rows, and duplicates.
+6. Keep CNIC, NTN, contact details, addresses, credentials, tokens, document paths, and unapproved customer/billing fields out of LLM context and results.
+7. Keep Oracle read-only and bounded. No unbounded scans of large AMS/CIBS tables.
+
+## Functional scope and priority
+
+### P0 — Legal case search and case management
+Modules/reports: Case Management / Case Details; Pending Cases; Unattended Cases; Stay Orders > 6 Months; Civil & Criminal by Reference; Newly Initiated; Colored Case; Decided Cases; Reconcile Cases.
+
+Expected behavior: search approved case number/title/file/diary/reference/type/status/date/stay fields; combine AND/OR conditions; support date ranges, numeric comparisons, null checks, sorting, and bounded limits. Interpret report language as business intent rather than hard-coded report names. Do not fabricate joined columns.
+
+Readiness: Cases mapping and live metadata validation exist. Exact report definitions (pending, unattended, colored, decided, etc.) must be compared with current LMS behavior. Court and reference lookup joins are not enabled merely because IDs exist on Cases.
+
+### P1 — Advocate and legal-work tracking
+Modules/reports: Advocate Panel / Advocate Details; Daily Diary; Fee Bill; Advocate Efficiency; Counsel-wise; Advocate Fees & Advances; Monthly Payments Due.
+
+Expected behavior: search approved advocate, proceeding, and payment fields independently; support confirmed date/status/fee/payment conditions; combined case/advocate/proceeding results only after the report's relationship is approved; preserve unmatched records where required.
+
+Readiness: AdvocateInformation, CaseProceeding, and AdvocatePayments mappings exist. Cases-to-AdvocateInformation and Cases-to-CaseProceeding have evidence but are not production-ready in the executable registry. CounselEngagements is not a usable allocation mapping based on current investigation. Report formulas still need parity checks.
+
+### P1 — Direction cases, compliance, and office tracking
+Modules/reports: Direction Cases; Clerk Compliance; Office-wise Tracking; Assistant Work Report.
+
+Expected behavior: search file/WP numbers, received/order/deadline/compliance dates, status, action type, and approved office fields. Actions can be returned as a separate result set. Join direction cases, actions, clerks, or offices only after precise relationship/cardinality validation. Do not expose actor IDs or unrestricted instruction text.
+
+Readiness: DirectionCases, DirectionCaseActions, Offices, OfficeAddress, and Court Clerk mappings exist. Evidence does not establish all required links. PartyOfficeInstructions and MultiOfcCases remain excluded pending live row/cardinality and field-sensitivity review.
+
+### P2 — Court and court-clerk operations
+Modules/reports: Court Clerk; Court Clerk Info; Court Clerk Report; Add Court (read-only information only); Court lookup.
+
+Expected behavior: search approved clerk name, subdivision, designation, and court lookup fields. Clerk mobile numbers and internal user references remain excluded. No Add/Update action is permitted.
+
+Readiness: Court Clerk, Court Clerk Designation, and Courts mappings exist. Clerk/designation join is not production-ready. Cases.CourtId does not reliably match Courts.CourtId; do not join until the true court identifier source is resolved.
+
+### P3 — Customer profile and billing/report suite (separate approval gate)
+Modules/reports: Search Consumer / Customer Profile; Billing Parameters; Meter Reading; Billing Details; Bill Adjustment Details; Payment Details; Customer Data Summary; Reference Number History; Deferments (CIBS).
+
+Customer identity-resolution inputs: Reference No, CNIC No, Customer ID, Old Reference No, NTN No, Meter Number. These locate the customer only; after resolution, a query may target any separately approved field in the eight profile modules.
+
+Required controls: data-owner/privacy approval; mask sensitive identifiers before LLM calls and route exact identifier matching in Python; verify source-of-truth and customer joins; establish selective/indexed lookup paths before multi-million-row billing/CIBS queries; preserve existing individual reports as well as any additive combined profile.
+
+Readiness: sources have been discovered but are not generally approved in the Oracle search allowlist. Large AMS/CIBS tables require bounded, index-aware query design. Supplying a customer identifier does not authorize broad exposure.
+
+## Complete supplied report inventory
+1. Search Consumer
+2. Billing Parameters
+3. Meter Reading
+4. Billing Details
+5. Payment Details
+6. Customer Data Summary
+7. Reference Number History
+8. Deferments (CIBS)
+9. Reconcile Cases
+10. Advocate Efficiency Report
+11. Counsel-wise Report
+12. Office-wise Tracking
+13. Stay Orders > 6 Months
+14. Advocate Fees & Advances
+15. Monthly Payments Due
+16. Pending Cases Report
+17. Unattended Cases Report
+18. Civil & Criminal by Reference
+19. Newly Initiated Reports
+20. Assistant Work Report
+21. Court Clerk Report
+22. Colored Case Report
+23. Decided Cases
+
+Module workflows retained: Advocate Panel / Advocate Details; Case Management / Case Details; Direction Cases; Daily Diary; Fee Bill; Party Offices; Court Clerk / Court Clerk Info / Clerk Compliance; Add Court (read-only information only). No separate Consumer Reports section was observed in the LMS menu.
+
+## Delivery gates
+A capability is complete only when:
+1. Business filters, statuses, date rules, and output columns match the existing LMS report/module.
+2. Exact Oracle objects/columns/types are verified; keys are declared or explicitly validated.
+3. Display/filter/sort permissions are explicit and sensitive fields excluded or approved.
+4. Relationship direction, cardinality, nulls, unmatched rows, and duplicate behavior are measured.
+5. Execution supports required query shape with bound parameters, read-only transactions, row/time limits, and index-aware plans.
+6. English/Roman Urdu/Urdu, ambiguity handling, follow-up constraints, and multi-condition plans are regression-tested.
+7. Representative test cases match existing LMS report results/totals on an authorized read-only test dataset.
+
+## Immediate engineering sequence
+1. Freeze opportunistic reference-table expansion. Do not add NatureOfCase, NatureOfDispute, Circle, or other lookup tables unless a named P0/P1 workflow needs them and delivery gates pass.
+2. Confirm exact business definitions and expected columns for P0 case reports.
+3. Close the Oracle planner/registry/adapter integration gap for single-entity case searches before cross-entity plans.
+4. Add report-parity fixtures using approved, non-sensitive test examples.
+5. Validate and enable one relationship at a time, only after production gates pass.
+6. Address advocate, direction/compliance, and court-clerk workflows in priority order.
+7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
+
+Metadata discovery passing is not a user-facing capability. Delivery requires the end-to-end gates above.
