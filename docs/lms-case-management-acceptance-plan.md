@@ -37,14 +37,20 @@ Aggregate investigation update:
 - The LMS Pending Cases report displayed 34,375 records with all report filters blank.
 - Oracle aggregate verification found 51,066 total Cases, 34,375 rows where `CaseStatusId NOT IN (10, 11)`, 16,691 rows where `CaseStatusId IN (10, 11)`, and zero NULL case statuses. The counts reconcile exactly.
 - This is strong evidence for a candidate report predicate that excludes Decision Against (10) and Decision In Favour (11), but it is not proof of the original application SQL. Do not mark the predicate as source-confirmed until the report logic or further parity checks establish it.
-- Date metadata confirms `Cases.InstitutionDate`, `Cases.AddedDatetime`, and `CaseProceeding.DateOfHearing` exist as DATE columns. Aggregate date-range diagnostics are being added; they do not establish report filter semantics or date-boundary inclusivity.
+- Date metadata confirms `Cases.InstitutionDate`, `Cases.AddedDatetime`, and `CaseProceeding.DateOfHearing` exist as DATE columns.
+- Verified date-column aggregates: `Cases.InstitutionDate` has 51,065 populated values (min 2009-03-20; max 5025-07-30); `Cases.AddedDatetime` has 51,066 populated values (2025-09-25 through 2026-12-11); `CaseProceeding.DateOfHearing` has 149,481 populated values and 6,495 NULLs (min 2006-10-02; max 3026-10-05). Outlier future years exist in InstitutionDate and DateOfHearing; stored data must not be silently rewritten or normalized.
+- Year-grouping diagnostics returned 149,480 hearing-date rows while a direct aggregate and year-extraction completeness check both returned 149,481 populated/year-assigned rows. Treat the one-row discrepancy as an unresolved diagnostic/output reconciliation issue, not a missing date.
+- UI date-filter parity tests were run with each filter independently set to 2025-01-01 through 2025-12-31 and all other date filters blank. Results: Institution Date = 12,643; Entry Date = 13,940; Next Hearing = 3,816.
+- Combined UI tests: Institution Date + Entry Date for the same 2025 range = 8,307; all three date filters for the same range = 1,999. The progressively smaller results are consistent with the filters combining as AND predicates, but do not reveal the exact source SQL or duplicate-handling implementation.
+- Same-day Institution Date test (From = To = 2025-01-01; other date filters blank) returned 10 records. This demonstrates that the same-day range is accepted and returns results; it is not sufficient by itself to prove the precise timestamp boundary implementation.
+- The report displays 20 records per page in the supplied examples. Observed page counts: baseline 1,719 pages; Institution Date 2025 = 633; Entry Date 2025 = 697; Next Hearing 2025 = 191; Institution + Entry = 416; all three = 100. Page counts are consistent with the supplied totals and 20-row pagination.
 
 Still unresolved:
-- Exact physical source column for Entry Date.
-- Whether Next Hearing is derived from `Cases`, `CaseProceeding`, or report-specific logic.
+- Exact physical source column and mapping for Entry Date. `Cases.AddedDatetime` is a candidate only, not yet source-confirmed.
+- Whether Next Hearing uses `CaseProceeding.DateOfHearing`, latest dated proceeding, any dated proceeding, or report-specific logic.
 - Whether the report's Pending predicate uses `Cases.Status`, `Cases.CaseStatusId`, `CaseProceeding.CaseStatusId`, another source, or a combination.
-- Date-boundary inclusivity, default date behavior, row ordering, and whether the report suppresses duplicate cases.
-- Representative result counts/parity against the same authorized test dataset.
+- Exact inclusive/exclusive timestamp boundary handling, ordering, and duplicate suppression.
+- Exact SQL/source logic and representative row-level parity. Aggregate count matches are useful evidence but cannot prove the report predicate or source-field mapping.
 
 A read-only inspection utility, `scripts/inspect_oracle_pending_case_metadata.py`, reports date/timestamp column metadata for `Cases` and `CaseProceeding`, and grouped status-value counts for `Cases.Status`, `Cases.CaseStatusId`, `CaseProceeding.CaseStatusId`, `CaseProceeding.HearingDateStatus`, and available `CaseStatus` columns. It deliberately omits case identifiers and business-row values. Its output is descriptive evidence only; it must not be used to infer the Pending report predicate.
 
