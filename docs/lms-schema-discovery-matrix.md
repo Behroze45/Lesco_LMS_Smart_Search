@@ -15,7 +15,7 @@ This is a discovery register. A candidate source is not an approved search entit
 | Declared constraints | 60 PK, 7 UNIQUE, 8 enabled/validated FK constraints in supplied exports | Reviewed |
 | LMS functional scope | 23 supplied reports plus module workflows listed below | Inventoried |
 | Explicit Oracle search mappings | 13 entities | Runtime-validated on 2026-12-15 |
-| Executable cross-entity joins | None | Not enabled; Phase 2 |
+| Executable cross-entity joins | Case → AdvocateInformation LEFT OUTER JOIN only | Enabled after live read-only validation; other joins remain fail-closed |
 | Report-to-source parity | Heuristic source discovery exists; exact existing-LMS report SQL/filter/output parity is not established for every report | Open evidence gate |
 
 ## Oracle object disposition
@@ -74,7 +74,7 @@ Status meanings:
 
 | Relationship | Evidence currently available | Decision |
 |---|---|---|
-| `Cases.AdvocateId -> AdvocateInformation.AdvocateId` | 21,343 matched of 22,036 non-null references; 693 unmatched | Candidate LEFT JOIN; not executable until Phase 2 |
+| `Cases.AdvocateId -> AdvocateInformation.AdvocateId` | Live read-only validation: Cases 51,066 rows; AdvocateInformation 2,217 rows; AdvocateId 0 NULL / 0 duplicate groups; 21,343 matched and 693 unmatched of 22,036 non-null references; LEFT OUTER JOIN returns 51,066 rows | Approved many-to-one LEFT OUTER JOIN; unmatched cases preserved |
 | `CaseProceeding.CaseId -> Cases.CaseId` | 155,975/155,975 matched; parent key unique | Candidate one-to-many; not executable until Phase 2 |
 | `TBL_CourtClerk.DesignationId -> TBL_CourtClerkDesignation.CourtClerkDesignationId` | 156 non-null matches; 138 clerk rows have NULL designation | Candidate LEFT JOIN; not executable until Phase 2 |
 | `Cases.CourtId -> Courts.CourtId` | Only 4 distinct IDs matched from 94 case values | Rejected; do not join |
@@ -125,7 +125,7 @@ Specific unresolved findings:
 - **Reference Number History, Reconcile Cases, and Assistant Work Report:** metadata matches do not establish authoritative history/reconciliation/workflow sources.
 - **Advocate, case, proceedings, office, clerk and court reports:** several plausible candidates surfaced, including history, duplicate, merged, and lowercase/uppercase variants. These must not be treated as interchangeable or enabled from name similarity alone.
 
-Phase 1 discovery inventory is closed at the metadata/catalog level. Business-rule parity, exact report SQL/output definitions, source-of-truth confirmation for unresolved reports, sensitive-field approval, and relationship validation remain explicit delivery gates in later phases. No joins or additional search routes are authorized by this closeout.
+Phase 1 discovery inventory is closed at the metadata/catalog level. Business-rule parity, exact report SQL/output definitions, source-of-truth confirmation for unresolved reports, and sensitive-field approval remain explicit delivery gates in later phases. The Case–Advocate relationship was separately validated read-only during Phase 2 and approved only for a case-preserving LEFT OUTER JOIN.
 
 ## Phase 1 handoff to Phase 2
 
