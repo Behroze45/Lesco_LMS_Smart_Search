@@ -3,13 +3,13 @@
 ## Phase tracking
 
 - Phase 1 — Business schema discovery: **complete (metadata/catalog scope)**. The read-only refresh inspected 112 Oracle tables across 33 module/report profiles; 59 tables matched at least one profile and 53 had no high-signal match. See [LMS schema discovery matrix](lms-schema-discovery-matrix.md). Report business-rule parity and unresolved source confirmation remain later delivery gates.
-- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, many-to-one JOIN execution, and direct one-to-many parent-key pagination/child retrieval are implemented. Case → AdvocateInformation is live-validated and approved as a case-preserving LEFT OUTER JOIN. Other live relationships remain unapproved; unsupported multi-hop/fan-out shapes remain fail-closed. See `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
+- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, many-to-one JOIN execution, and direct one-to-many parent-key pagination/child retrieval are implemented. Case → AdvocateInformation is live-validated and approved as a case-preserving LEFT OUTER JOIN; Case → CaseProceeding is live-validated and approved as a one-to-many INNER JOIN with parent-key pagination and bounded child retrieval. Court Clerk designation remains unapproved; unsupported multi-hop/fan-out shapes remain fail-closed. See `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
 - Phases 3–7 — Implementation and report integration: not complete.
 
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
-This roadmap does not approve relationships by itself. The Oracle adapter executes cross-entity queries only through explicitly approved registry paths. Case → AdvocateInformation is the sole live-approved relationship, with LEFT OUTER semantics preserving unmatched cases. CaseProceeding and Court Clerk designation relationships remain unapproved pending their own live validation and approval. Direct one-to-many execution uses parent-key pagination and bounded child retrieval; unsupported complex paths remain blocked.
+This roadmap does not approve relationships by itself. The Oracle adapter executes cross-entity queries only through explicitly approved registry paths. Two relationships are live-approved: Case → AdvocateInformation with LEFT OUTER semantics preserving unmatched cases, and Case → CaseProceeding with INNER semantics after all 155,976 proceedings matched and the join returned one row per proceeding. Court Clerk designation remains unapproved pending its own live validation. Direct one-to-many execution uses parent-key pagination and bounded child retrieval; unsupported complex paths remain blocked.
 
 ## Product rules
 1. Preserve existing LMS login/authorization and ordinary manual filters/reports.
@@ -34,7 +34,7 @@ Modules/reports: Advocate Panel / Advocate Details; Daily Diary; Fee Bill; Advoc
 
 Expected behavior: search approved advocate, proceeding, and payment fields independently; support confirmed date/status/fee/payment conditions; combined case/advocate/proceeding results only after the report's relationship is approved; preserve unmatched records where required.
 
-Readiness: AdvocateInformation, CaseProceeding, and AdvocatePayments mappings exist. Cases-to-AdvocateInformation and Cases-to-CaseProceeding have evidence but are not production-ready in the executable registry. CounselEngagements is not a usable allocation mapping based on current investigation. Report formulas still need parity checks.
+Readiness: AdvocateInformation, CaseProceeding, and AdvocatePayments mappings exist. Cases-to-AdvocateInformation and Cases-to-CaseProceeding are live-approved in the executable registry; direct one-to-many retrieval uses parent-key pagination and bounded separate child results. CounselEngagements is not a usable allocation mapping based on current investigation. Report formulas still need parity checks.
 
 ### P1 — Direction cases, compliance, and office tracking
 Modules/reports: Direction Cases; Clerk Compliance; Office-wise Tracking; Assistant Work Report.
@@ -101,7 +101,7 @@ A capability is complete only when:
 2. Confirm exact business definitions and expected columns for P0 case reports.
 3. Complete result-integrity handling: parent-key pagination and separate child-result retrieval for direct one-to-many relationships. Implemented and unit-tested; complex/multi-hop fan-out remains blocked.
 4. Add report-parity fixtures using approved, non-sensitive test examples.
-5. Validate and enable one relationship at a time only after live read-only integrity checks, correct outer/inner semantics, and automated adapter tests pass. Case–Advocate is the first approved relationship; remaining relationships are still held.
+5. Validate and enable one relationship at a time only after live read-only integrity checks, correct outer/inner semantics, and automated adapter tests pass. Case–Advocate and Case–CaseProceeding are approved; Court Clerk designation and all other relationships remain held pending validation.
 6. Address advocate, direction/compliance, and court-clerk workflows in priority order.
 7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
 
