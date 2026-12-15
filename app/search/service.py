@@ -329,10 +329,9 @@ def run_search(
     # The model can propose an outcome, but Python validates its exact shape.
     outcome = IntentResponse.model_validate_json(llm_response)
 
-    # A search plan must not be allowed to choose an entity merely because
-    # Qwen found a matching name in one table. Unless the user explicitly
-    # names an LMS record type (or supplies a typed advocate identifier),
-    # require clarification before any database query.
+    # A search plan must not choose an entity merely because Qwen found a
+    # matching name in one table. The original request or accumulated answers
+    # must identify an LMS record type (or provide a typed identifier).
     if outcome.action == "search":
         explicit_entities = mentioned_entity_types(cleaned_query)
         if clarification_response is not None:
