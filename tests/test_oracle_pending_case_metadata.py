@@ -111,7 +111,7 @@ def test_case_proceeding_status_statement_uses_outer_join_and_distinct_cases():
         )
     )
     assert "LEFT OUTER JOIN" in sql
-    assert "count(DISTINCT" in sql
+    assert "count(distinct" in sql.lower()
     assert "GROUP BY" in sql
 
 
