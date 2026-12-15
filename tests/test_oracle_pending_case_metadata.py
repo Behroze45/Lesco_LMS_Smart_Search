@@ -84,3 +84,63 @@ def test_date_completeness_statement_counts_rows_and_non_null_dates():
 
     assert "count(*)" in sql.lower()
     assert 'count("LMS"."Cases"."InstitutionDate")' in sql
+
+
+def test_case_proceeding_status_statement_uses_outer_join_and_distinct_cases():
+    from scripts.inspect_oracle_pending_case_metadata import (
+        _build_case_proceeding_status_statement,
+    )
+
+    metadata = MetaData()
+    cases = Table(
+        "Cases", metadata,
+        Column("CaseId", String(20)),
+        Column("CaseStatusId", String(10)),
+        schema="LMS",
+    )
+    proceedings = Table(
+        "CaseProceeding", metadata,
+        Column("CaseId", String(20)),
+        Column("CaseStatusId", String(10)),
+        schema="LMS",
+    )
+    sql = str(
+        _build_case_proceeding_status_statement(cases, proceedings).compile(
+            dialect=oracle.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    )
+    assert "LEFT OUTER JOIN" in sql
+    assert "count(DISTINCT" in sql
+    assert "GROUP BY" in sql
+
+
+def test_latest_proceeding_statement_uses_max_date_and_distinct_cases():
+    from scripts.inspect_oracle_pending_case_metadata import (
+        _build_latest_proceeding_status_statement,
+    )
+
+    metadata = MetaData()
+    cases = Table(
+        "Cases", metadata,
+        Column("CaseId", String(20)),
+        Column("CaseStatusId", String(10)),
+        schema="LMS",
+    )
+    proceedings = Table(
+        "CaseProceeding", metadata,
+        Column("CaseId", String(20)),
+        Column("CaseStatusId", String(10)),
+        Column("DateOfHearing", String(20)),
+        schema="LMS",
+    )
+    sql = str(
+        _build_latest_proceeding_status_statement(cases, proceedings).compile(
+            dialect=oracle.dialect(),
+            compile_kwargs={"literal_binds": True},
+        )
+    )
+    assert "MAX(" in sql
+    assert "LEFT OUTER JOIN" in sql
+    assert "count(DISTINCT" in sql
+    assert "latest_hearing_dates" in sql
