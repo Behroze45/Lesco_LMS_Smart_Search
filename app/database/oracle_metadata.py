@@ -44,6 +44,33 @@ def enable_read_only_transactions(engine: Engine) -> None:
     engine._oracle_read_only_listener_registered = True
 
 
+def enable_oracle_call_timeout(engine: Engine, timeout_ms: int) -> None:
+    """Apply python-oracledb's per-round-trip timeout to pooled connections.
+
+    This is not a wall-clock limit for an entire multi-round-trip query. The
+    database-side SELECT-only grants and read-only transaction guard remain
+    required independently.
+    """
+    if engine.dialect.name != "oracle":
+        raise ValueError("Oracle call timeout requires an Oracle SQLAlchemy engine.")
+    if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int):
+        raise TypeError("Oracle call timeout must be an integer number of milliseconds.")
+    if not 1 <= timeout_ms <= 120_000:
+        raise ValueError("Oracle call timeout must be between 1 and 120000 ms.")
+
+    configured = getattr(engine, "_oracle_call_timeout_ms", None)
+    if configured is not None:
+        if configured != timeout_ms:
+            raise ValueError("Oracle engine already has a different call timeout.")
+        return
+
+    @event.listens_for(engine, "connect")
+    def _set_call_timeout(dbapi_connection: Any, _connection_record: Any) -> None:
+        dbapi_connection.call_timeout = timeout_ms
+
+    engine._oracle_call_timeout_ms = timeout_ms
+
+
 def inspect_oracle_schema(
     engine: Engine,
     schema: str | None = None,
@@ -101,5 +128,6 @@ __all__ = [
     "OracleColumn",
     "OracleTable",
     "enable_read_only_transactions",
+    "enable_oracle_call_timeout",
     "inspect_oracle_schema",
 ]
