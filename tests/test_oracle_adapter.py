@@ -357,3 +357,50 @@ def test_joined_oracle_search_rejects_unapproved_relationship():
 
     with pytest.raises(ValueError, match="No approved join path"):
         adapter._validate(request)
+
+
+
+def test_left_outer_relationship_cannot_be_traversed_from_non_preserved_side():
+    relationship = RelationshipDefinition(
+        name="case_advocate",
+        left_entity="case",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "advocate"})},
+        relationship_definitions={"case_advocate": relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseNo", String(40)),
+        Column("AdvocateId", Numeric),
+        Column("CaseId", Numeric, primary_key=True),
+    )
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric),
+        Column("AdvocateName", String(200)),
+    )
+    request = OracleQuery(
+        entity="advocate",
+        columns=(
+            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("case", "case_number"),
+        ),
+    )
+
+    with pytest.raises(ValueError, match="preserved left entity"):
+        adapter._build_joined_statement(
+            {"case": case_table, "advocate": advocate_table}, request
+        )
