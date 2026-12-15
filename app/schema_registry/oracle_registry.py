@@ -1,7 +1,7 @@
 """Oracle-backed schema registry projection.
 
-This projects only the reviewed Oracle LMS manifest. Relationships enter
-the active registry only after an explicit production_ready review decision.
+All reviewed relationship evidence is retained for planning and diagnostics.
+Only explicitly approved relationships are traversable as join paths.
 """
 
 from types import MappingProxyType
@@ -10,6 +10,7 @@ from app.database.oracle_lms_schema import ORACLE_ENTITIES, ORACLE_RELATIONSHIPS
 from app.schema_registry.registry import (
     EntityDefinition,
     FieldDefinition,
+    RelationshipDefinition,
     SchemaRegistry,
 )
 
@@ -39,12 +40,30 @@ def build_oracle_schema_registry() -> SchemaRegistry:
             key_review=mapping.key_review,
         )
 
+    relationship_definitions = {
+        item.name: RelationshipDefinition(
+            name=item.name,
+            left_entity=item.left_entity,
+            left_column=item.left_column,
+            right_entity=item.right_entity,
+            right_column=item.right_column,
+            cardinality=item.cardinality,
+            join_type=item.join_type,
+            evidence=item.evidence,
+            approved=item.production_ready,
+        )
+        for item in ORACLE_RELATIONSHIPS
+    }
     relationships = {
         frozenset({item.left_entity, item.right_entity})
-        for item in ORACLE_RELATIONSHIPS
-        if item.production_ready
+        for item in relationship_definitions.values()
+        if item.approved
     }
-    return SchemaRegistry(entities=entities, relationships=relationships)
+    return SchemaRegistry(
+        entities=entities,
+        relationships=relationships,
+        relationship_definitions=relationship_definitions,
+    )
 
 
 # Active Oracle business-data registry; joins remain disabled by default.
