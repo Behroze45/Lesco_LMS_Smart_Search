@@ -130,7 +130,7 @@ def main() -> int:
         "Inspection only; candidate tables and columns are not approved "
         "report sources or search permissions."
     )
-    return 0 if not missing else 0
+    return 0
 
 
 if __name__ == "__main__":
