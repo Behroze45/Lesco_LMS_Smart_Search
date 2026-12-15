@@ -136,8 +136,10 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
 def test_oracle_registry_does_not_activate_unapproved_relationships():
     registry = build_oracle_schema_registry()
 
-    assert registry.relationships == frozenset()
-    assert not registry.are_related("case", "advocate")
+    assert registry.relationships == frozenset({
+        frozenset({"case", "advocate"}),
+    })
+    assert registry.are_related("case", "advocate")
     assert not registry.are_related("case", "case_proceeding")
     assert not registry.are_related("court_clerk", "court_clerk_designation")
 
@@ -169,7 +171,8 @@ def test_oracle_registry_retains_join_evidence_without_activating_it():
     assert case_advocate.cardinality == "many_to_one"
     assert case_advocate.join_type == "left_outer"
     assert case_advocate.evidence
-    assert not case_advocate.approved
+    assert case_advocate.approved
+    assert registry.get_join_path("case", "advocate")[0] == case_advocate
 
     assert set(registry.relationship_definitions) == {
         "case_advocate",
