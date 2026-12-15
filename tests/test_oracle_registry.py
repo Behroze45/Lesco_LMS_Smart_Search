@@ -12,6 +12,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "advocate",
         "case_proceeding",
         "direction_case",
+        "tariff",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -28,6 +29,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert advocate.key_columns == ("AdvocateId",)
     assert advocate.key_review == "candidate_key_not_declared_primary_key"
     assert proceeding.physical_table == "CaseProceeding"
+    tariff = ORACLE_SCHEMA_REGISTRY.get_entity("tariff")
+    assert tariff.physical_table == "TBL_MD_TARIFFS"
+    assert tariff.key_columns == ("TRF_CODE",)
+    assert tariff.key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -37,6 +42,9 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     assert case_number.physical_column == "CaseNo"
     assert case_number.displayable
     assert case_number.filterable
+    tariff_code = ORACLE_SCHEMA_REGISTRY.get_field("tariff", "tariff_code")
+    assert tariff_code.physical_column == "TRF_CODE"
+    assert tariff_code.displayable and tariff_code.filterable
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
