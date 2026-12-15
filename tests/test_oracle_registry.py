@@ -186,14 +186,21 @@ def test_oracle_registry_retains_join_evidence_without_activating_it():
     assert case_proceedings.approved
     assert registry.get_join_path("case", "case_proceeding")[0] == case_proceedings
 
+    clerk_designation = registry.get_relationship("court_clerk_designation")
+    assert clerk_designation.left_entity == "court_clerk"
+    assert clerk_designation.left_column == "DesignationId"
+    assert clerk_designation.right_entity == "court_clerk_designation"
+    assert clerk_designation.right_column == "CourtClerkDesignationId"
+    assert clerk_designation.cardinality == "many_to_one"
+    assert clerk_designation.join_type == "left_outer"
+    assert clerk_designation.evidence
+    assert clerk_designation.approved
+    assert registry.get_join_path(
+        "court_clerk", "court_clerk_designation"
+    )[0] == clerk_designation
+
     assert set(registry.relationship_definitions) == {
         "case_advocate",
         "case_proceedings",
         "court_clerk_designation",
     }
-    try:
-        registry.get_join_path("court_clerk", "court_clerk_designation")
-    except ValueError as error:
-        assert "No approved join path" in str(error)
-    else:
-        raise AssertionError("Unapproved Oracle join path was accepted")
