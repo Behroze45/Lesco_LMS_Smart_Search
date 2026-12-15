@@ -331,7 +331,7 @@ def main() -> int:
                         print(f"    (capped at {MAX_STATUS_GROUPS} groups)")
 
             if "CaseStatusId" in tables["Cases"].c:
-                print("\\nPending report candidate: excluding decision statuses 10 and 11")
+                print("\nPending report candidate: excluding decision statuses 10 and 11")
                 total, non_decision, decisions, null_status = connection.execute(
                     _build_pending_candidate_count_statement(tables["Cases"])
                 ).one()
@@ -355,7 +355,7 @@ def main() -> int:
                     tables["CaseProceeding"].c.keys()
                 )
             ):
-                print("\\nPending report date parity candidates (2025-01-01 to 2026-01-01; aggregate counts only):")
+                print("\nPending report date parity candidates (2025-01-01 to 2026-01-01; aggregate counts only):")
                 print("  Candidate Pending predicate: Cases.CaseStatusId NOT IN (10, 11)")
                 print("  Entry Date candidate: Cases.AddedDatetime (not source-confirmed)")
                 print("  Next Hearing candidates: any dated proceeding vs latest dated proceeding")
