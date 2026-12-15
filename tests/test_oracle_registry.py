@@ -138,9 +138,10 @@ def test_oracle_registry_does_not_activate_unapproved_relationships():
 
     assert registry.relationships == frozenset({
         frozenset({"case", "advocate"}),
+        frozenset({"case", "case_proceeding"}),
     })
     assert registry.are_related("case", "advocate")
-    assert not registry.are_related("case", "case_proceeding")
+    assert registry.are_related("case", "case_proceeding")
     assert not registry.are_related("court_clerk", "court_clerk_designation")
 
 
@@ -173,6 +174,17 @@ def test_oracle_registry_retains_join_evidence_without_activating_it():
     assert case_advocate.evidence
     assert case_advocate.approved
     assert registry.get_join_path("case", "advocate")[0] == case_advocate
+
+    case_proceedings = registry.get_relationship("case_proceedings")
+    assert case_proceedings.left_entity == "case"
+    assert case_proceedings.left_column == "CaseId"
+    assert case_proceedings.right_entity == "case_proceeding"
+    assert case_proceedings.right_column == "CaseId"
+    assert case_proceedings.cardinality == "one_to_many"
+    assert case_proceedings.join_type == "inner"
+    assert case_proceedings.evidence
+    assert case_proceedings.approved
+    assert registry.get_join_path("case", "case_proceeding")[0] == case_proceedings
 
     assert set(registry.relationship_definitions) == {
         "case_advocate",
