@@ -3,13 +3,13 @@
 ## Phase tracking
 
 - Phase 1 — Business schema discovery: **complete (metadata/catalog scope)**. The read-only refresh inspected 112 Oracle tables across 33 module/report profiles; 59 tables matched at least one profile and 53 had no high-signal match. See [LMS schema discovery matrix](lms-schema-discovery-matrix.md). Report business-rule parity and unresolved source confirmation remain later delivery gates.
-- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, and Oracle multi-entity JOIN compilation/execution are implemented. Live Oracle relationships remain unapproved. Fan-out joins (one-to-many/many-to-many) are explicitly rejected until parent-key pagination and child-result handling are implemented. See the Phase 2 implementation and tests in `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
+- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, many-to-one JOIN execution, and direct one-to-many parent-key pagination/child retrieval are implemented. Case → AdvocateInformation is live-validated and approved as a case-preserving LEFT OUTER JOIN. Other live relationships remain unapproved; unsupported multi-hop/fan-out shapes remain fail-closed. See `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
 - Phases 3–7 — Implementation and report integration: not complete.
 
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
-This roadmap does not approve any live Oracle relationship by itself. The Oracle adapter can compile and execute cross-entity queries only through explicitly approved registry paths. No live relationship is currently production-approved; one-to-many and many-to-many joins are additionally blocked until parent-key pagination and child-result handling are available.
+This roadmap does not approve relationships by itself. The Oracle adapter executes cross-entity queries only through explicitly approved registry paths. Case → AdvocateInformation is the sole live-approved relationship, with LEFT OUTER semantics preserving unmatched cases. CaseProceeding and Court Clerk designation relationships remain unapproved pending their own live validation and approval. Direct one-to-many execution uses parent-key pagination and bounded child retrieval; unsupported complex paths remain blocked.
 
 ## Product rules
 1. Preserve existing LMS login/authorization and ordinary manual filters/reports.
@@ -99,9 +99,9 @@ A capability is complete only when:
 ## Immediate engineering sequence
 1. Freeze opportunistic reference-table expansion. Do not add NatureOfCase, NatureOfDispute, Circle, or other lookup tables unless a named P0/P1 workflow needs them and delivery gates pass.
 2. Confirm exact business definitions and expected columns for P0 case reports.
-3. Complete result-integrity handling: parent-key pagination and separate child-result retrieval for one-to-many relationships. Until then, keep fan-out joins blocked.
+3. Complete result-integrity handling: parent-key pagination and separate child-result retrieval for direct one-to-many relationships. Implemented and unit-tested; complex/multi-hop fan-out remains blocked.
 4. Add report-parity fixtures using approved, non-sensitive test examples.
-5. Validate and enable one many-to-one relationship at a time, only after production gates pass; do not promote live relationships solely because compilation tests pass.
+5. Validate and enable one relationship at a time only after live read-only integrity checks, correct outer/inner semantics, and automated adapter tests pass. Case–Advocate is the first approved relationship; remaining relationships are still held.
 6. Address advocate, direction/compliance, and court-clerk workflows in priority order.
 7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
 
