@@ -2,7 +2,7 @@
 
 ## Phase tracking
 
-- Phase 1 — Business schema discovery: inventory and evidence consolidated in [LMS schema discovery matrix](lms-schema-discovery-matrix.md). The final live report-source metadata refresh remains to be run against the configured read-only Oracle connection; report business-rule parity is tracked separately in implementation/testing phases.
+- Phase 1 — Business schema discovery: **complete (metadata/catalog scope)**. The read-only refresh inspected 112 Oracle tables across 33 module/report profiles; 59 tables matched at least one profile and 53 had no high-signal match. See [LMS schema discovery matrix](lms-schema-discovery-matrix.md). Report business-rule parity and unresolved source confirmation remain later delivery gates.
 - Phase 2 — Search planner and relationship architecture: not started.
 - Phases 3–7 — Implementation and report integration: not complete.
 
