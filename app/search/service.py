@@ -338,8 +338,10 @@ def run_search(
             explicit_entities.update(
                 mentioned_entity_types(clarification_response)
             )
-        if clarified_entity is not None:
+        if isinstance(clarified_entity, str):
             explicit_entities.add(clarified_entity)
+        elif clarified_entity is not None:
+            explicit_entities.update(clarified_entity)
         identifier_kinds = {
             item.kind for item in masked_query.replacements.values()
         }
