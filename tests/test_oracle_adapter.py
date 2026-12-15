@@ -497,7 +497,7 @@ def test_one_to_many_search_paginates_parents_before_fetching_children():
     assert '"CaseProceeding"' in child_sql
     assert "OFFSET" not in child_sql
     assert "FETCH FIRST" in child_sql
-    assert 42 in connection.statements[1].compile(
+    assert [42] in connection.statements[1].compile(
         dialect=oracle.dialect()
     ).params.values()
     assert results[0]["table"].rows == [{"Case Number": "W.P. 123"}]
