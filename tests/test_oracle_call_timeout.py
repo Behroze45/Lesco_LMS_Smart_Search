@@ -13,7 +13,7 @@ def _oracle_engine():
     )
 
 
-def test_oracle_call_timeout_is_applied_to_new_dbapi_connections():
+def test_oracle_call_timeout_is_applied_on_pool_checkout():
     engine = _oracle_engine()
     try:
         enable_oracle_call_timeout(engine, 25_000)
@@ -26,14 +26,14 @@ def test_oracle_call_timeout_is_applied_to_new_dbapi_connections():
         engine.dispose()
 
 
-def test_oracle_call_timeout_registration_is_idempotent_for_same_value():
+def test_oracle_call_timeout_registration_is_idempotent():
     engine = _oracle_engine()
     try:
         enable_oracle_call_timeout(engine, 10_000)
         enable_oracle_call_timeout(engine, 10_000)
         connection = SimpleNamespace(call_timeout=0)
 
-        engine.dispatch.connect(connection, None)
+        engine.dispatch.checkout(connection, None, None)
 
         assert connection.call_timeout == 10_000
     finally:
