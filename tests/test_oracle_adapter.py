@@ -851,6 +851,99 @@ def test_one_to_many_rejects_or_group_spanning_parent_and_child_entities():
         )
 
 
+
+
+def test_left_outer_one_to_many_child_filter_selects_only_matching_parents():
+    relationship = RelationshipDefinition(
+        name="case_proceedings_outer",
+        left_entity="case",
+        left_column="CaseId",
+        right_entity="case_proceeding",
+        right_column="CaseId",
+        cardinality="one_to_many",
+        join_type="left_outer",
+        evidence="Test-only approved relationship.",
+        approved=True,
+    )
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={frozenset({"case", "case_proceeding"})},
+        relationship_definitions={relationship.name: relationship},
+    )
+    adapter = _adapter(registry)
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+    )
+    proceeding_table = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+    )
+
+    class FakeResult:
+        def __init__(self, records):
+            self._records = records
+
+        def mappings(self):
+            return self
+
+        def all(self):
+            return self._records
+
+    class FakeConnection:
+        def __init__(self):
+            self.statements = []
+
+        def execute(self, statement):
+            self.statements.append(statement)
+            if len(self.statements) == 1:
+                return FakeResult([{"parent_0": "W.P. 789", "__parent_key": 91}])
+            return FakeResult([
+                {"child_0": date(2026, 12, 15), "__parent_key": 91}
+            ])
+
+    connection = FakeConnection()
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+        filters=(
+            OracleFilter(
+                "hearing_date",
+                "equals",
+                date(2026, 12, 15),
+                entity="case_proceeding",
+            ),
+        ),
+        limit=10,
+    )
+
+    results = adapter._execute_one_to_many(
+        connection,
+        {"case": case_table, "case_proceeding": proceeding_table},
+        request,
+        (relationship,),
+    )
+
+    parent_compiled = connection.statements[0].compile(dialect=oracle.dialect())
+    child_compiled = connection.statements[1].compile(dialect=oracle.dialect())
+    assert "EXISTS" in str(parent_compiled)
+    assert date(2026, 12, 15) in parent_compiled.params.values()
+    assert date(2026, 12, 15) in child_compiled.params.values()
+    assert results[0]["table"].rows == [{"Case Number": "W.P. 789"}]
+    assert results[1]["table"].rows == [{
+        "Hearing Date": "2026-12-15",
+        "Parent Case ID": "91",
+    }]
+
 def test_left_outer_one_to_many_keeps_parents_without_children():
     relationship = RelationshipDefinition(
         name="case_proceedings_outer",
