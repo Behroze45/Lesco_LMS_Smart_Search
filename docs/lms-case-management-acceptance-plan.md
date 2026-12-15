@@ -33,6 +33,12 @@ Output columns shown:
 - Defendant
 - Advocate
 
+Aggregate investigation update:
+- The LMS Pending Cases report displayed 34,375 records with all report filters blank.
+- Oracle aggregate verification found 51,066 total Cases, 34,375 rows where `CaseStatusId NOT IN (10, 11)`, 16,691 rows where `CaseStatusId IN (10, 11)`, and zero NULL case statuses. The counts reconcile exactly.
+- This is strong evidence for a candidate report predicate that excludes Decision Against (10) and Decision In Favour (11), but it is not proof of the original application SQL. Do not mark the predicate as source-confirmed until the report logic or further parity checks establish it.
+- Date metadata confirms `Cases.InstitutionDate`, `Cases.AddedDatetime`, and `CaseProceeding.DateOfHearing` exist as DATE columns. Aggregate date-range diagnostics are being added; they do not establish report filter semantics or date-boundary inclusivity.
+
 Still unresolved:
 - Exact physical source column for Entry Date.
 - Whether Next Hearing is derived from `Cases`, `CaseProceeding`, or report-specific logic.
