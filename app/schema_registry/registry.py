@@ -4,6 +4,7 @@ These definitions describe the local development schema only. Production LMS
 metadata must be reviewed against the approved LMS API or Oracle schema.
 """
 
+from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -29,14 +30,36 @@ class EntityDefinition:
     key_review: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class RelationshipDefinition:
+    """Reviewed relationship metadata; approval is independent of evidence."""
+
+    name: str
+    left_entity: str
+    left_column: str
+    right_entity: str
+    right_column: str
+    cardinality: str
+    join_type: str
+    evidence: str
+    approved: bool = False
+
+    def connects(self, first: str, second: str) -> bool:
+        return {first, second} == {self.left_entity, self.right_entity}
+
+
 class SchemaRegistry:
     def __init__(
         self,
         entities: Mapping[str, EntityDefinition],
         relationships: set[frozenset[str]],
+        relationship_definitions: Mapping[str, RelationshipDefinition] | None = None,
     ) -> None:
         self._entities = MappingProxyType(dict(entities))
         self._relationships = frozenset(relationships)
+        self._relationship_definitions = MappingProxyType(
+            dict(relationship_definitions or {})
+        )
 
     @property
     def entities(self) -> Mapping[str, EntityDefinition]:
@@ -44,7 +67,13 @@ class SchemaRegistry:
 
     @property
     def relationships(self) -> frozenset[frozenset[str]]:
+        """Return entity pairs approved for relationship-aware operations."""
         return self._relationships
+
+    @property
+    def relationship_definitions(self) -> Mapping[str, RelationshipDefinition]:
+        """Return all documented relationships, including unapproved ones."""
+        return self._relationship_definitions
 
     def get_entity(self, entity: str) -> EntityDefinition:
         try:
@@ -61,8 +90,52 @@ class SchemaRegistry:
                 f"Unknown LMS field: {entity}.{field}"
             ) from None
 
+    def get_relationship(self, name: str) -> RelationshipDefinition:
+        try:
+            return self._relationship_definitions[name]
+        except KeyError:
+            raise ValueError(f"Unknown LMS relationship: {name}") from None
+
     def are_related(self, first: str, second: str) -> bool:
+        self.get_entity(first)
+        self.get_entity(second)
         return first == second or frozenset({first, second}) in self._relationships
+
+    def get_join_path(
+        self, first: str, second: str
+    ) -> tuple[RelationshipDefinition, ...]:
+        """Return the shortest approved path; never traverse unapproved edges."""
+        self.get_entity(first)
+        self.get_entity(second)
+        if first == second:
+            return ()
+
+        adjacency: dict[str, list[tuple[str, RelationshipDefinition]]] = {
+            name: [] for name in self._entities
+        }
+        for relationship in self._relationship_definitions.values():
+            if not relationship.approved:
+                continue
+            adjacency[relationship.left_entity].append(
+                (relationship.right_entity, relationship)
+            )
+            adjacency[relationship.right_entity].append(
+                (relationship.left_entity, relationship)
+            )
+
+        queue = deque([(first, ())])
+        visited = {first}
+        while queue:
+            entity, path = queue.popleft()
+            for neighbor, relationship in adjacency[entity]:
+                if neighbor in visited:
+                    continue
+                next_path = (*path, relationship)
+                if neighbor == second:
+                    return next_path
+                visited.add(neighbor)
+                queue.append((neighbor, next_path))
+        raise ValueError(f"No approved join path between {first} and {second}")
 
 
 def _field(
@@ -134,5 +207,6 @@ __all__ = [
     "SCHEMA_REGISTRY",
     "EntityDefinition",
     "FieldDefinition",
+    "RelationshipDefinition",
     "SchemaRegistry",
 ]
