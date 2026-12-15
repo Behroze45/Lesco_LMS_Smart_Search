@@ -289,23 +289,7 @@ def test_search_plan_rejects_cross_entity_fields_before_query():
 
 
 def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
-    relationship = RelationshipDefinition(
-        name="case_advocate",
-        left_entity="case",
-        left_column="AdvocateId",
-        right_entity="advocate",
-        right_column="AdvocateId",
-        cardinality="many_to_one",
-        join_type="left_outer",
-        evidence="Test-only approved relationship.",
-        approved=True,
-    )
-    registry = SchemaRegistry(
-        entities=ORACLE_SCHEMA_REGISTRY.entities,
-        relationships={frozenset({"case", "advocate"})},
-        relationship_definitions={"case_advocate": relationship},
-    )
-    adapter = _adapter(registry)
+    adapter = _adapter()
     metadata = MetaData()
     case_table = Table(
         "Cases",
@@ -348,10 +332,10 @@ def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
 def test_joined_oracle_search_rejects_unapproved_relationship():
     adapter = _adapter()
     request = OracleQuery(
-        entity="case",
+        entity="court_clerk",
         columns=(
-            OracleFieldReference("case", "case_number"),
-            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("court_clerk", "clerk_name"),
+            OracleFieldReference("court_clerk_designation", "designation_name"),
         ),
     )
 
