@@ -87,7 +87,7 @@ def main() -> int:
             views = _dictionary_rows(
                 connection,
                 """
-                SELECT VIEW_NAME
+                SELECT VIEW_NAME, TEXT
                 FROM ALL_VIEWS
                 WHERE OWNER = :owner
                 ORDER BY VIEW_NAME
@@ -109,8 +109,8 @@ def main() -> int:
                 """
                 SELECT SYNONYM_NAME, TABLE_OWNER, TABLE_NAME, DB_LINK
                 FROM ALL_SYNONYMS
-                WHERE OWNER = :owner
-                ORDER BY SYNONYM_NAME
+                WHERE OWNER = :owner OR OWNER = 'PUBLIC'
+                ORDER BY OWNER, SYNONYM_NAME
                 """,
                 {"owner": owner},
             )
@@ -162,8 +162,9 @@ def main() -> int:
                 for column in columns
                 if _contains_domain_term(column["name"])
             ]
-            if matched:
-                view_columns.append((view_name, matched))
+            definition_terms = _contains_domain_term(row.get("TEXT") or "")
+            if matched or definition_terms:
+                view_columns.append((view_name, matched, definition_terms))
 
         materialized_view_columns = []
         for row in materialized_views:
@@ -227,8 +228,10 @@ def main() -> int:
     print(f"PL/SQL objects with matching source: {len(grouped_source)}")
 
     print("\nREPORT-RELATED VIEWS")
-    for view_name, columns in view_columns[:MAX_OBJECTS]:
+    for view_name, columns, definition_terms in view_columns[:MAX_OBJECTS]:
         print(f"  VIEW {view_name}")
+        if definition_terms:
+            print(f"    definition terms: {','.join(definition_terms)}")
         for column_name, data_type in columns[:MAX_COLUMNS_PER_VIEW]:
             print(f"    {column_name} | {data_type}")
 
