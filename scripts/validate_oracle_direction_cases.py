@@ -44,11 +44,7 @@ def _count(connection, statement) -> int:
     return int(connection.execute(statement).scalar_one() or 0)
 
 
-def _count_where(table: Table, condition) -> int:
-    return _count_placeholder(table, condition)
-
-
-def _count_placeholder(table: Table, condition):
+def _count_where(table: Table, condition):
     return select(func.count()).select_from(table).where(condition)
 
 
@@ -157,7 +153,7 @@ def main() -> int:
 
                 non_null = _count(
                     connection,
-                    _count_placeholder(
+                    _count_where(
                         direction_cases,
                         direction_cases.c[source_column].is_not(None),
                     ),
