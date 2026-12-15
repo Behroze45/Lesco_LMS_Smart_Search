@@ -268,7 +268,29 @@ def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
 def test_search_plan_rejects_unapproved_cross_entity_fields_before_query():
     from types import SimpleNamespace
 
-    adapter = _adapter()
+    approved = ORACLE_SCHEMA_REGISTRY.get_relationship("court_clerk_designation")
+    unapproved = RelationshipDefinition(
+        name=approved.name,
+        left_entity=approved.left_entity,
+        left_column=approved.left_column,
+        right_entity=approved.right_entity,
+        right_column=approved.right_column,
+        cardinality=approved.cardinality,
+        join_type=approved.join_type,
+        evidence=approved.evidence,
+        approved=False,
+    )
+    definitions = dict(ORACLE_SCHEMA_REGISTRY.relationship_definitions)
+    definitions[unapproved.name] = unapproved
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={
+            frozenset({"case", "advocate"}),
+            frozenset({"case", "case_proceeding"}),
+        },
+        relationship_definitions=definitions,
+    )
+    adapter = _adapter(registry)
     plan = SimpleNamespace(
         result_tables=[
             SimpleNamespace(
@@ -335,7 +357,29 @@ def test_approved_case_advocate_join_compiles_with_explicit_outer_join():
 
 
 def test_joined_oracle_search_rejects_unapproved_relationship():
-    adapter = _adapter()
+    approved = ORACLE_SCHEMA_REGISTRY.get_relationship("court_clerk_designation")
+    unapproved = RelationshipDefinition(
+        name=approved.name,
+        left_entity=approved.left_entity,
+        left_column=approved.left_column,
+        right_entity=approved.right_entity,
+        right_column=approved.right_column,
+        cardinality=approved.cardinality,
+        join_type=approved.join_type,
+        evidence=approved.evidence,
+        approved=False,
+    )
+    definitions = dict(ORACLE_SCHEMA_REGISTRY.relationship_definitions)
+    definitions[unapproved.name] = unapproved
+    registry = SchemaRegistry(
+        entities=ORACLE_SCHEMA_REGISTRY.entities,
+        relationships={
+            frozenset({"case", "advocate"}),
+            frozenset({"case", "case_proceeding"}),
+        },
+        relationship_definitions=definitions,
+    )
+    adapter = _adapter(registry)
     request = OracleQuery(
         entity="court_clerk",
         columns=(
