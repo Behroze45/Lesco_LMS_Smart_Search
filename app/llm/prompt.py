@@ -36,7 +36,7 @@ def build_prompt(
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
             "instead of guessing whether the user means an advocate, case, case "
-            "proceeding, or direction case."
+            "proceeding, direction case, or tariff reference."
         )
         identifier_guidance = (
             "No phone, CNIC, enrollment number, or contact field is approved in "
