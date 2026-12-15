@@ -245,7 +245,7 @@ def main() -> int:
             f"{label}: non-null={non_null}, matched={matched}, "
             f"unmatched={non_null - matched}"
         )
-    print(f"Read-only transaction guard was enabled; no writes were attempted.")
+    print("Read-only transaction guard was enabled; no writes were attempted.")
 
     valid = (
         null_clerk_ids == 0
