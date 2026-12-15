@@ -1,5 +1,11 @@
 # LMS Smart Search — Functional Capability Roadmap
 
+## Phase tracking
+
+- Phase 1 — Business schema discovery: inventory and evidence consolidated in [LMS schema discovery matrix](lms-schema-discovery-matrix.md). The final live report-source metadata refresh remains to be run against the configured read-only Oracle connection; report business-rule parity is tracked separately in implementation/testing phases.
+- Phase 2 — Search planner and relationship architecture: not started.
+- Phases 3–7 — Implementation and report integration: not complete.
+
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
