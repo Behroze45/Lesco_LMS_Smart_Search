@@ -274,6 +274,40 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             ),
         ),
     ),
+    "office": OracleEntityMapping(
+        entity="office",
+        table="Offices",
+        key_columns=("OfficeId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            office_name=OracleFieldMapping(
+                "OfficeName", "Office Name", "text", sortable=True
+            ),
+            status=OracleFieldMapping(
+                "Status", "Office Status", "numeric", sortable=True
+            ),
+            subdivision_code=OracleFieldMapping(
+                "SubdivisionCode", "Subdivision Code", "text", sortable=True
+            ),
+        ),
+    ),
+    "office_address": OracleEntityMapping(
+        entity="office_address",
+        table="OfficeAddress",
+        key_columns=("OfficeAddressId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            office_name=OracleFieldMapping(
+                "OfficeName", "Office Name", "text", sortable=True
+            ),
+            office_code=OracleFieldMapping(
+                "OfficeCode", "Office Code", "numeric", sortable=True
+            ),
+            office_address=OracleFieldMapping(
+                "OfficeAddress", "Office Address", "text"
+            ),
+        ),
+    ),
     "court": OracleEntityMapping(
         entity="court",
         table="Courts",
