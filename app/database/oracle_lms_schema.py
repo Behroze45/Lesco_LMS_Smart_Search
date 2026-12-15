@@ -352,11 +352,15 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         cardinality="many_to_one",
         join_type="left_outer",
         evidence=(
-            "Live test validation: AdvocateInformation.AdvocateId has 2,217 non-null "
-            "unique values and zero duplicate groups; 21,343 of 22,036 non-null "
-            "Cases.AdvocateId references matched, with 693 unmatched. LEFT OUTER JOIN "
-            "preserves cases without an advocate match."
+            "Live read-only test validation: Cases has 51,066 rows and declared "
+            "primary key CaseId with zero NULLs; AdvocateInformation has 2,217 rows "
+            "and AdvocateId has zero NULLs and zero duplicate groups. Of 22,036 "
+            "non-null Cases.AdvocateId references, 21,343 matched and 693 were "
+            "unmatched. A live LEFT OUTER JOIN returned exactly 51,066 rows, "
+            "preserving every case. Approved for case-to-advocate LEFT OUTER JOIN "
+            "only; unmatched advocate details remain NULL."
         ),
+        production_ready=True,
     ),
     OracleRelationshipMapping(
         name="case_proceedings",
