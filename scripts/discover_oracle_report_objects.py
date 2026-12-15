@@ -62,7 +62,13 @@ def _owner() -> str:
 
 
 def _dictionary_rows(connection, statement: str, parameters: dict):
-    return connection.execute(text(statement), parameters).mappings().all()
+    rows = connection.execute(text(statement), parameters).mappings().all()
+    # Oracle drivers may expose dictionary column labels with different case.
+    # Normalize labels so ALL_* dictionary queries behave consistently.
+    return [
+        {str(key).upper(): value for key, value in row.items()}
+        for row in rows
+    ]
 
 
 def main() -> int:
