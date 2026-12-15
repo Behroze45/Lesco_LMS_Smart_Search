@@ -64,7 +64,7 @@ def enable_oracle_call_timeout(engine: Engine, timeout_ms: int) -> None:
             raise ValueError("Oracle engine already has a different call timeout.")
         return
 
-    @event.listens_for(engine, "checkout")
+    @event.listens_for(engine.pool, "checkout")
     def _set_call_timeout(
         dbapi_connection: Any, _connection_record: Any, _connection_proxy: Any
     ) -> None:
