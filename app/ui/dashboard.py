@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
+from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
 from app.security.authentication import authenticate
@@ -85,7 +86,7 @@ def _login_screen():
     st.caption("Development demo accounts: admin / admin123 · employee / employee123")
 
 
-def _execution_snapshot(execution):
+def _execution_snapshot(execution, clarification_context=None):
     if execution.action == "search" and execution.plan is not None:
         return {
             "action": "search",
@@ -103,11 +104,14 @@ def _execution_snapshot(execution):
             "llm_elapsed": execution.llm_elapsed_seconds,
             "database_elapsed": execution.database_elapsed_seconds,
         }
-    return {
+    snapshot = {
         "action": execution.action,
         "clarification": execution.clarification_question,
         "elapsed": execution.elapsed_seconds,
     }
+    if execution.action == "clarify" and clarification_context is not None:
+        snapshot["clarification_context"] = clarification_context
+    return snapshot
 
 
 def _render_snapshot(snapshot, turn_index):
@@ -115,6 +119,12 @@ def _render_snapshot(snapshot, turn_index):
     if action == "search":
         tables = snapshot.get("tables", [])
         total = sum(len(table.get("rows", [])) for table in tables)
+        if tables and total == 0:
+            st.info("No records found.")
+            timing = snapshot.get("elapsed")
+            if timing is not None:
+                st.caption(f"Completed in {timing:.2f} seconds.")
+            return
         metrics = st.columns(2)
         metrics[0].metric("Result sets", len(tables))
         metrics[1].metric("Records returned", total)
@@ -137,7 +147,7 @@ def _render_snapshot(snapshot, turn_index):
                     key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
                 )
             else:
-                st.caption("No records matched this part of the request.")
+                st.caption("No records found for this part of the request.")
         timing = snapshot.get("elapsed")
         if timing is not None:
             st.caption(f"Completed in {timing:.2f} seconds.")
@@ -253,16 +263,24 @@ def main():
             is_clarification = bool(
                 previous and previous.get("response", {}).get("action") == "clarify"
             )
+            clarification_context = None
+            clarification_response = None
             with st.spinner("Understanding your request and searching LMS records..."):
                 if is_clarification:
-                    original_query = previous["query"]
-                    entity_hints = mentioned_entity_types(cleaned)
+                    clarification_context, clarification_response = (
+                        extend_clarification_context(previous, cleaned)
+                    )
+                    original_query = clarification_context["original_query"]
+                    entity_hints = mentioned_entity_types(clarification_response)
                     if is_missing_value_request(original_query):
                         all_entity_answers = {
                             "all", "all entities", "all four", "all 4",
                             "sab", "sabhi", "saary", "chaaron",
                         }
-                        if cleaned.casefold().strip() in all_entity_answers:
+                        if any(
+                            answer.casefold().strip() in all_entity_answers
+                            for answer in clarification_context["answers"]
+                        ):
                             entity_hints = (
                                 {"advocate", "case", "case_proceeding", "direction_case"}
                                 if settings.database_type == "oracle"
@@ -277,16 +295,26 @@ def main():
                         original_query,
                         show_llm_metrics=True,
                         clarified_entity=selected_entity,
-                        clarification_response=cleaned,
+                        clarification_response=clarification_response,
                         data_access=data_access,
                     )
-                    transcript[-1]["response"] = _execution_snapshot(execution)
                 else:
                     execution = run_search(
                         cleaned,
                         show_llm_metrics=True,
                         data_access=data_access,
                     )
+                if execution.action == "clarify":
+                    if clarification_context is None:
+                        clarification_context = {
+                            "original_query": cleaned,
+                            "answers": [],
+                        }
+                    transcript[-1]["response"] = _execution_snapshot(
+                        execution,
+                        clarification_context=clarification_context,
+                    )
+                else:
                     transcript[-1]["response"] = _execution_snapshot(execution)
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
