@@ -21,7 +21,21 @@ MAX_STATUS_GROUPS = 50
 
 def _safe_label(value: object) -> str:
     """Keep aggregate labels on one line and bounded in length."""
-    return str(value).replace("\\r", " ").replace("\\n", " ")[:80]
+    return str(value).replace("\r", " ").replace("\n", " ")[:80]
+
+
+def _build_status_statement(column, table):
+    """Build a bounded aggregate using Oracle-safe, non-reserved aliases."""
+    return (
+        select(
+            column.label("status_value"),
+            func.count().label("row_count"),
+        )
+        .select_from(table)
+        .group_by(column)
+        .order_by(func.count().desc(), column)
+        .limit(MAX_STATUS_GROUPS)
+    )
 
 
 def main() -> int:
@@ -64,7 +78,7 @@ def main() -> int:
             if missing:
                 print(f"Tables not found in configured schema: {', '.join(missing)}")
 
-            print("\\nDate/time columns (metadata only):")
+            print("\nDate/time columns (metadata only):")
             for table_name in ("Cases", "CaseProceeding"):
                 table = tables.get(table_name)
                 if table is None:
@@ -83,7 +97,7 @@ def main() -> int:
                 for column_name, data_type in date_columns:
                     print(f"    {column_name}: {data_type}")
 
-            print("\\nStatus distributions (value + count; maximum 50 groups each):")
+            print("\nStatus distributions (value + count; maximum 50 groups each):")
             for table_name, column_names in STATUS_COLUMNS.items():
                 table = tables.get(table_name)
                 if table is None:
@@ -93,13 +107,7 @@ def main() -> int:
                         print(f"  {table_name}.{column_name}: column not found")
                         continue
                     column = table.c[column_name]
-                    statement = (
-                        select(column.label("status_value"), func.count().label("rows"))
-                        .select_from(table)
-                        .group_by(column)
-                        .order_by(func.count().desc(), column)
-                        .limit(MAX_STATUS_GROUPS)
-                    )
+                    statement = _build_status_statement(column, table)
                     rows = connection.execute(statement).all()
                     print(f"  {table_name}.{column_name}:")
                     if not rows:
@@ -119,7 +127,7 @@ def main() -> int:
     finally:
         engine.dispose()
 
-    print("\\nInspection complete.")
+    print("\nInspection complete.")
     print("These aggregates describe stored values only; they do NOT establish")
     print("the Pending Cases report predicate or its date-boundary semantics.")
     print("No writes were attempted; the Oracle read-only transaction guard was enabled.")
