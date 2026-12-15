@@ -1,9 +1,8 @@
-"""Validate reviewed LMS Oracle mappings against the configured test database.
+"""Validate reviewed LMS and AMS Oracle mappings against the test database.
 
-This command reads Oracle dictionary metadata only. It does not read business
+This command reads Oracle dictionary metadata only; it does not read business
 rows, create or alter objects, or execute Smart Search queries.
 """
-
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -24,15 +23,24 @@ def main() -> int:
     )
     from app.database.oracle_metadata import inspect_oracle_schema
 
-    table_names = tuple(
-        sorted({entity.table for entity in ORACLE_ENTITIES.values()})
-    )
     try:
-        tables = inspect_oracle_schema(
+        lms_tables = inspect_oracle_schema(
             engine,
             schema=settings.oracle_schema,
-            table_names=table_names,
+            table_names=tuple(
+                entity.table for entity in ORACLE_ENTITIES.values()
+                if entity.schema is None
+            ),
         )
+        ams_tables = inspect_oracle_schema(
+            engine,
+            schema="AMS",
+            table_names=tuple(
+                entity.table for entity in ORACLE_ENTITIES.values()
+                if entity.schema == "AMS"
+            ),
+        )
+        tables = (*lms_tables, *ams_tables)
         errors = validate_oracle_mappings(tables)
     except SQLAlchemyError as error:
         print(
@@ -43,12 +51,15 @@ def main() -> int:
     finally:
         engine.dispose()
 
-    print("LESCO LMS Oracle mapping validation")
-    print(f"Mapped tables expected: {len(table_names)}")
+    print("LESCO LMS / AMS Oracle mapping validation")
+    print(f"Mapped entities expected: {len(ORACLE_ENTITIES)}")
     print(f"Mapped tables inspected: {len(tables)}")
-    for table_name in table_names:
-        present = any(table.name == table_name for table in tables)
-        print(f"  {'OK' if present else 'MISSING'}  {table_name}")
+    for entity in ORACLE_ENTITIES.values():
+        present = any(table.name == entity.table for table in tables)
+        qualified_name = (
+            f"{entity.schema}.{entity.table}" if entity.schema else entity.table
+        )
+        print(f"  {'OK' if present else 'MISSING'}  {qualified_name}")
 
     if errors:
         print(f"FAILED: {len(errors)} mapping issue(s) found.")
