@@ -24,10 +24,21 @@ def build_prompt(
             for name, mapping in ORACLE_ENTITIES.items()
         )
         relationship_guidance = (
-            "No cross-entity relationships are currently approved for search. "
-            "Each result table must use fields from its own base_entity only. "
-            "If a request requires joining cases to advocates or proceedings, "
-            "clarify that linked results are not enabled yet; do not invent a join."
+            "Only these cross-entity relationships are approved: case to advocate "
+            "through a many-to-one LEFT OUTER JOIN that preserves every case, "
+            "including cases with no matched advocate; case to case_proceeding "
+            "through a one-to-many INNER relationship whose results are returned "
+            "as separate parent-case and related-proceeding tables with parent-key "
+            "pagination and bounded child retrieval; and court_clerk to "
+            "court_clerk_designation through a many-to-one LEFT OUTER JOIN. "
+            "For case plus advocate, a single case-based result table may include "
+            "approved fields from both entities. For case plus proceedings, "
+            "request the case fields and proceeding fields in the same case-based "
+            "result table; Python splits the result into linked parent and child "
+            "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
+            "or assume multi-hop/fan-out paths are supported. Keep case as the "
+            "base entity when the user asks for cases with advocate or proceeding "
+            "details."
         )
         dataset_examples = (
             "Separate independent requested datasets into separate result_tables. "
