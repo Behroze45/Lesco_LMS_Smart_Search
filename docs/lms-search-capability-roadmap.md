@@ -3,13 +3,13 @@
 ## Phase tracking
 
 - Phase 1 — Business schema discovery: **complete (metadata/catalog scope)**. The read-only refresh inspected 112 Oracle tables across 33 module/report profiles; 59 tables matched at least one profile and 53 had no high-signal match. See [LMS schema discovery matrix](lms-schema-discovery-matrix.md). Report business-rule parity and unresolved source confirmation remain later delivery gates.
-- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, many-to-one JOIN execution, and direct one-to-many parent-key pagination/child retrieval are implemented. Case → AdvocateInformation is live-validated and approved as a case-preserving LEFT OUTER JOIN; Case → CaseProceeding is live-validated and approved as a one-to-many INNER JOIN with parent-key pagination and bounded child retrieval. Court Clerk designation remains unapproved; unsupported multi-hop/fan-out shapes remain fail-closed. See `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
+- Phase 2 — Search planner and relationship architecture: **in progress**. Typed relationship metadata, approved-path validation, many-to-one JOIN execution, and direct one-to-many parent-key pagination/child retrieval are implemented. Case → AdvocateInformation is live-validated and approved as a case-preserving LEFT OUTER JOIN; Case → CaseProceeding is live-validated and approved as a one-to-many INNER JOIN with parent-key pagination and bounded child retrieval. Court Clerk → Designation is now live-validated and approved as a many-to-one LEFT OUTER JOIN; unsupported multi-hop/fan-out shapes remain fail-closed. See `app/schema_registry/`, `app/data_access/oracle_adapter.py`, and `tests/test_oracle_adapter.py`.
 - Phases 3–7 — Implementation and report integration: not complete.
 
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
-This roadmap does not approve relationships by itself. The Oracle adapter executes cross-entity queries only through explicitly approved registry paths. Two relationships are live-approved: Case → AdvocateInformation with LEFT OUTER semantics preserving unmatched cases, and Case → CaseProceeding with INNER semantics after all 155,976 proceedings matched and the join returned one row per proceeding. Court Clerk designation remains unapproved pending its own live validation. Direct one-to-many execution uses parent-key pagination and bounded child retrieval; unsupported complex paths remain blocked.
+This roadmap does not approve relationships by itself. The Oracle adapter executes cross-entity queries only through explicitly approved registry paths. Three relationships are live-approved: Case → AdvocateInformation with LEFT OUTER semantics preserving unmatched cases; Case → CaseProceeding with INNER semantics after all 155,976 proceedings matched and the join returned one row per proceeding; and Court Clerk → Designation with LEFT OUTER semantics preserving all 294 clerk rows. Clerk and designation IDs passed live uniqueness checks but have no declared primary-key constraints. Direct one-to-many execution uses parent-key pagination and bounded child retrieval; unsupported complex paths remain blocked.
 
 ## Product rules
 1. Preserve existing LMS login/authorization and ordinary manual filters/reports.
@@ -48,7 +48,7 @@ Modules/reports: Court Clerk; Court Clerk Info; Court Clerk Report; Add Court (r
 
 Expected behavior: search approved clerk name, subdivision, designation, and court lookup fields. Clerk mobile numbers and internal user references remain excluded. No Add/Update action is permitted.
 
-Readiness: Court Clerk, Court Clerk Designation, and Courts mappings exist. Clerk/designation join is not production-ready. Cases.CourtId does not reliably match Courts.CourtId; do not join until the true court identifier source is resolved.
+Readiness: Court Clerk, Court Clerk Designation, and Courts mappings exist. Clerk/designation join is live-approved as a many-to-one LEFT OUTER JOIN. Clerk and designation keys are live-validated unique, although Oracle declares no primary keys on those columns. Cases.CourtId does not reliably match Courts.CourtId; do not join until the true court identifier source is resolved.
 
 ### P3 — Customer profile and billing/report suite (separate approval gate)
 Modules/reports: Search Consumer / Customer Profile; Billing Parameters; Meter Reading; Billing Details; Bill Adjustment Details; Payment Details; Customer Data Summary; Reference Number History; Deferments (CIBS).
@@ -101,7 +101,7 @@ A capability is complete only when:
 2. Confirm exact business definitions and expected columns for P0 case reports.
 3. Complete result-integrity handling: parent-key pagination and separate child-result retrieval for direct one-to-many relationships. Implemented and unit-tested; complex/multi-hop fan-out remains blocked.
 4. Add report-parity fixtures using approved, non-sensitive test examples.
-5. Validate and enable one relationship at a time only after live read-only integrity checks, correct outer/inner semantics, and automated adapter tests pass. Case–Advocate and Case–CaseProceeding are approved; Court Clerk designation and all other relationships remain held pending validation.
+5. Validate and enable one relationship at a time only after live read-only integrity checks, correct outer/inner semantics, and automated adapter tests pass. Case–Advocate, Case–CaseProceeding, and Court Clerk–Designation are approved; all other relationships remain held pending validation.
 6. Address advocate, direction/compliance, and court-clerk workflows in priority order.
 7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
 
