@@ -783,7 +783,7 @@ def test_many_to_one_join_supports_cross_entity_and_or_filters_and_sorting():
     assert '"Cases"."Status" =' in sql
     assert '"AdvocateInformation"."Status" =' in sql
     assert " OR " in sql
-    assert '"AdvocateInformation"."AdvocateName" LIKE' in sql
+    assert 'lower("advocateinformation"."advocatename") like lower(' in sql.lower()
     assert '"AdvocateInformation"."AdvocateType" =' in sql
     assert '"AdvocateInformation"."AdvocateName" DESC' in sql
     assert '"Cases"."InstitutionDate" ASC' in sql
