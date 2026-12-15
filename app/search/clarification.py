@@ -35,8 +35,11 @@ def extend_clarification_context(
         raise ValueError("The original search query is missing.")
 
     answers.append(cleaned_answer)
+    combined = "\n".join(answers)
+    if len(combined) > 500:
+        raise ValueError("Please keep clarification answers within 500 characters.")
     context = {"original_query": original_query, "answers": answers}
-    return context, "\n".join(answers)
+    return context, combined
 
 
 __all__ = ["extend_clarification_context"]
