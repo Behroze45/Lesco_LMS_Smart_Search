@@ -4,7 +4,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.core.config import settings
-from app.database.oracle_metadata import enable_read_only_transactions
+from app.database.oracle_metadata import (
+    enable_oracle_call_timeout,
+    enable_read_only_transactions,
+)
 
 connect_args = (
     {"check_same_thread": False}
@@ -20,6 +23,7 @@ engine = create_engine(
 
 if settings.database_type == "oracle":
     enable_read_only_transactions(engine)
+    enable_oracle_call_timeout(engine, settings.oracle_call_timeout_ms)
 
 SessionLocal = sessionmaker(
     autocommit=False,
