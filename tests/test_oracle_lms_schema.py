@@ -91,7 +91,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         },
         "direction_case_action": {
             "direction_case_id", "action_type", "compliance_status",
-            "action_date", "remarks", "office_id",
+            "action_date", "remarks", "office_id", "added_datetime",
         },
     }
     for entity, fields in expected.items():
