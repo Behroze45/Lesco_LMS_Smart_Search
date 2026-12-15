@@ -50,6 +50,22 @@ def _build_date_completeness_statement(table, column):
     ).select_from(table)
 
 
+def _build_date_range_summary_statement(table, column, distinct_key=None):
+    """Summarize date coverage and range without returning business records."""
+    columns = [
+        func.count().label("total_rows"),
+        func.count(column).label("populated_rows"),
+        func.count(func.distinct(column)).label("distinct_dates"),
+        func.min(column).label("minimum_date"),
+        func.max(column).label("maximum_date"),
+    ]
+    if distinct_key is not None:
+        columns.append(
+            func.count(func.distinct(distinct_key)).label("distinct_entities")
+        )
+    return select(*columns).select_from(table)
+
+
 def _build_pending_candidate_count_statement(cases):
     """Count non-decision, decision, and NULL case statuses in one aggregate."""
     status_id = cases.c.CaseStatusId
@@ -339,6 +355,34 @@ def main() -> int:
                         f"  {table_name}.{column_name}: {int(total)} / "
                         f"{int(populated)} / {int(total - populated)}"
                     )
+
+            print("\\nDate range summaries (aggregate only; no individual records):")
+            for table_name, column_names in DATE_CHECKS.items():
+                table = tables.get(table_name)
+                if table is None:
+                    continue
+                for column_name in column_names:
+                    if column_name not in table.c:
+                        continue
+                    distinct_key = (
+                        table.c.CaseId
+                        if table_name == "CaseProceeding" and "CaseId" in table.c
+                        else None
+                    )
+                    summary = connection.execute(
+                        _build_date_range_summary_statement(
+                            table, table.c[column_name], distinct_key
+                        )
+                    ).one()
+                    total_rows, populated_rows, distinct_dates, minimum_date, maximum_date = summary[:5]
+                    print(f"  {table_name}.{column_name}:")
+                    print(f"    Rows: {int(total_rows)}; populated dates: {int(populated_rows)}; NULL: {int(total_rows - populated_rows)}")
+                    print(f"    Distinct date values: {int(distinct_dates)}")
+                    print(f"    Minimum date: {_safe_label(minimum_date) if minimum_date is not None else '(NONE)'}")
+                    print(f"    Maximum date: {_safe_label(maximum_date) if maximum_date is not None else '(NONE)'}")
+                    if distinct_key is not None:
+                        print(f"    Distinct cases with a dated proceeding: {int(summary[5])}")
+                        print("    Note: proceeding rows and distinct cases are separate counts.")
 
     except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(
