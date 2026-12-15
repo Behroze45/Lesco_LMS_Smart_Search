@@ -1,8 +1,16 @@
 from app.data_access.oracle_adapter import (
     OracleFieldReference,
     OracleFilter,
+    OracleReadOnlyDataAccess,
     OracleSort,
 )
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+
+def _adapter():
+    adapter = object.__new__(OracleReadOnlyDataAccess)
+    adapter._registry = ORACLE_SCHEMA_REGISTRY
+    return adapter
 from app.search.schemas import (
     FieldReference,
     FilterCondition,
