@@ -52,10 +52,7 @@ def _build_date_completeness_statement(table, column):
 
 def _build_case_status_lookup_statement(cases, statuses):
     """Count cases by lookup label using a LEFT OUTER JOIN."""
-    status_name = func.coalesce(
-        statuses.c.CaseStatusName,
-        "(NO LOOKUP MATCH)",
-    )
+    status_name = statuses.c.CaseStatusName
     return (
         select(
             cases.c.CaseStatusId.label("status_id"),
@@ -166,7 +163,8 @@ def main() -> int:
                 for status_id, status_name, count in rows:
                     display_id = "(NULL)" if status_id is None else str(status_id)
                     print(
-                        f"  ID {display_id} — {_safe_label(status_name)}: "
+                        f"  ID {display_id} — "
+                        f"{_safe_label(status_name) if status_name is not None else '(NO LOOKUP MATCH)'}: "
                         f"{int(count)}"
                     )
 
