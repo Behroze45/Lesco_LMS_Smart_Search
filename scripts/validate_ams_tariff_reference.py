@@ -1,14 +1,15 @@
 """Validate the small AMS tariff reference table before enabling search.
 
-TBL_MD_TARIFFS is estimated at 62 rows. This script reads at most 100
-reference rows, checks TRF_CODE null/duplicate counts, and prints only
-allowlisted tariff-description fields. It does not touch large billing tables.
+Uses Oracle dictionary SQL and explicitly quoted owner/table identifiers because
+SQLAlchemy reflection may not resolve cross-schema AMS objects for this account.
+Only the small tariff reference table is read; large billing tables are untouched.
 """
-from sqlalchemy import MetaData, Table, func, select
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 
+OWNER = "AMS"
 TABLE_NAME = "TBL_MD_TARIFFS"
 DISPLAY_CANDIDATES = (
     "TRF_CODE",
@@ -18,6 +19,14 @@ DISPLAY_CANDIDATES = (
     "GENERALMETER_CATEGORY",
     "INDUSTRIALMETER_CATEGORY",
 )
+
+
+def _rows(connection, statement: str, parameters: dict | None = None):
+    result = connection.execute(text(statement), parameters or {}).mappings().all()
+    return [
+        {str(key).upper(): value for key, value in row.items()}
+        for row in result
+    ]
 
 
 def main() -> int:
@@ -31,43 +40,60 @@ def main() -> int:
     enable_read_only_transactions(engine)
     try:
         with engine.connect() as connection, connection.begin():
-            metadata = MetaData()
-            table = Table(
-                TABLE_NAME,
-                metadata,
-                schema="AMS",
-                autoload_with=connection,
+            columns = _rows(
+                connection,
+                """
+                SELECT COLUMN_NAME
+                FROM ALL_TAB_COLUMNS
+                WHERE OWNER = :owner AND TABLE_NAME = :table_name
+                ORDER BY COLUMN_ID
+                """,
+                {"owner": OWNER, "table_name": TABLE_NAME},
             )
-            available = set(table.c.keys())
+            available = {row["COLUMN_NAME"] for row in columns}
+            if not available:
+                print(
+                    "FAILED: Oracle dictionary did not expose "
+                    "AMS.TBL_MD_TARIFFS columns."
+                )
+                return 1
             if "TRF_CODE" not in available:
                 print("FAILED: AMS.TBL_MD_TARIFFS.TRF_CODE is missing.")
                 return 1
 
-            code = table.c.TRF_CODE
-            summary = connection.execute(
-                select(
-                    func.count().label("ROW_COUNT"),
-                    func.count(code).label("NON_NULL_CODES"),
-                    func.count(func.distinct(code)).label("DISTINCT_CODES"),
-                )
-            ).mappings().one()
-
-            duplicate_codes = connection.execute(
-                select(code, func.count().label("OCCURRENCES"))
-                .group_by(code)
-                .having(func.count() > 1)
-                .limit(10)
-            ).mappings().all()
-
+            summary_rows = _rows(
+                connection,
+                """
+                SELECT COUNT(*) AS ROW_COUNT,
+                       COUNT(TRF_CODE) AS NON_NULL_CODES,
+                       COUNT(DISTINCT TRF_CODE) AS DISTINCT_CODES
+                FROM "AMS"."TBL_MD_TARIFFS"
+                """,
+            )
+            summary = summary_rows[0]
+            duplicate_codes = _rows(
+                connection,
+                """
+                SELECT TRF_CODE, COUNT(*) AS OCCURRENCES
+                FROM "AMS"."TBL_MD_TARIFFS"
+                GROUP BY TRF_CODE
+                HAVING COUNT(*) > 1
+                FETCH FIRST 10 ROWS ONLY
+                """,
+            )
             selected_names = [
                 name for name in DISPLAY_CANDIDATES if name in available
             ]
-            statement = (
-                select(*(table.c[name] for name in selected_names))
-                .order_by(code.asc())
-                .limit(100)
+            select_list = ", ".join(f'"{name}"' for name in selected_names)
+            rows = _rows(
+                connection,
+                f"""
+                SELECT {select_list}
+                FROM "AMS"."TBL_MD_TARIFFS"
+                ORDER BY "TRF_CODE"
+                FETCH FIRST 100 ROWS ONLY
+                """,
             )
-            rows = connection.execute(statement).mappings().all()
     except SQLAlchemyError as error:
         print(f"FAILED: {type(error).__name__}: {error}")
         return 1
@@ -80,7 +106,7 @@ def main() -> int:
     is_unique = row_count == non_null == distinct
 
     print("AMS TARIFF REFERENCE VALIDATION")
-    print(f"Table: AMS.{TABLE_NAME}")
+    print(f"Table: {OWNER}.{TABLE_NAME}")
     print(f"Rows: {row_count}")
     print(f"Non-null TRF_CODE values: {non_null}")
     print(f"Distinct TRF_CODE values: {distinct}")
@@ -88,9 +114,7 @@ def main() -> int:
     print("Duplicate TRF_CODE values:")
     if duplicate_codes:
         for item in duplicate_codes:
-            print(
-                f"  {item['TRF_CODE']} | occurrences={item['OCCURRENCES']}"
-            )
+            print(f"  {item['TRF_CODE']} | occurrences={item['OCCURRENCES']}")
     else:
         print("  None")
 
@@ -98,10 +122,7 @@ def main() -> int:
     print("  " + ", ".join(selected_names))
     print("Tariff reference rows (maximum 100):")
     for row in rows:
-        values = " | ".join(
-            f"{name}={row[name]}" for name in selected_names
-        )
-        print(f"  {values}")
+        print("  " + " | ".join(f"{name}={row[name]}" for name in selected_names))
 
     if not is_unique:
         print(
@@ -112,7 +133,7 @@ def main() -> int:
 
     print(
         "PASS: TRF_CODE is unique and non-null. "
-        "This validates a candidate key only; registry integration is the next step."
+        "This validates a candidate key only; registry integration is next."
     )
     return 0
 
