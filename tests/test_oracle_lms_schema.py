@@ -60,6 +60,10 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert ORACLE_ENTITIES["tariff"].schema == "AMS"
     assert ORACLE_ENTITIES["tariff"].key_columns == ("TRF_CODE",)
     assert ORACLE_ENTITIES["tariff"].key_review == "candidate_key_live_validated_unique"
+    payment = ORACLE_ENTITIES["advocate_payment"]
+    assert payment.table == "AdvocatePayments"
+    assert payment.key_columns == ("PaymentId",)
+    assert payment.key_review == "declared_primary_key"
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -77,6 +81,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
         "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
         "tariff": {"tariff_code", "abbreviation", "description"},
+        "advocate_payment": {
+            "amount", "payment_type", "payment_date", "status",
+            "dispatch_number", "dispatch_date", "approved_status",
+        },
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -135,6 +143,12 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
              "ComplianceDeadline", "ReceivedOn", "NatureOfCase", "DirectionTo",
              "ComplianceStatus", "Status"],
             ["DirectionCaseId"],
+        ),
+        _table(
+            "AdvocatePayments",
+            ["PaymentId", "Amount", "PaymentType", "PaymentDate", "Status",
+             "DispatchNo", "DispatchDate", "ApprovedStatus"],
+            ["PaymentId"],
         ),
     )
 
