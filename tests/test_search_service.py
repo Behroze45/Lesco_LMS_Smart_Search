@@ -68,6 +68,36 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertEqual(outcome.results, [])
         self.assertIn("advocate", outcome.clarification_question)
 
+    def test_unresolved_entity_after_follow_up_never_executes_search(self):
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Ahmed Ali records",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(entity="case", field="case_number"),
+                    ],
+                )
+            ],
+            explanation="Showing matching records.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        with patch("app.search.service.ask_ollama", return_value=response):
+            outcome = run_search(
+                "show records for Ahmed Ali",
+                clarification_response="the one from Lahore",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        fake_db.execute_search.assert_not_called()
+
     def test_clarified_entity_is_passed_to_prompt_builder(self):
         plan = SearchPlan(
             operation="search",
