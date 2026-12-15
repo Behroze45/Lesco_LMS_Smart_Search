@@ -34,6 +34,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert tariff.physical_table == "TBL_MD_TARIFFS"
     assert tariff.key_columns == ("TRF_CODE",)
     assert tariff.key_review == "candidate_key_live_validated_unique"
+    payment = ORACLE_SCHEMA_REGISTRY.get_entity("advocate_payment")
+    assert payment.physical_table == "AdvocatePayments"
+    assert payment.key_columns == ("PaymentId",)
+    assert payment.key_review == "declared_primary_key"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -46,6 +50,11 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     tariff_code = ORACLE_SCHEMA_REGISTRY.get_field("tariff", "tariff_code")
     assert tariff_code.physical_column == "TRF_CODE"
     assert tariff_code.displayable and tariff_code.filterable
+    payment_amount = ORACLE_SCHEMA_REGISTRY.get_field(
+        "advocate_payment", "amount"
+    )
+    assert payment_amount.physical_column == "Amount"
+    assert payment_amount.displayable and payment_amount.filterable
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
