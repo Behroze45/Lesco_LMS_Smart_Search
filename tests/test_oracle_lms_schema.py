@@ -68,6 +68,13 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert action.table == "DirectionCaseActions"
     assert action.key_columns == ("ActionId",)
     assert action.key_review == "declared_primary_key"
+    clerk = ORACLE_ENTITIES["court_clerk"]
+    assert clerk.table == "TBL_CourtClerk"
+    assert clerk.key_columns == ("CourtClerkId",)
+    assert clerk.key_review == "candidate_key_live_validated_unique"
+    designation = ORACLE_ENTITIES["court_clerk_designation"]
+    assert designation.table == "TBL_CourtClerkDesignation"
+    assert designation.key_columns == ("CourtClerkDesignationId",)
 
 
 def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
@@ -93,6 +100,8 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "direction_case_id", "action_type", "compliance_status",
             "action_date", "remarks", "office_id", "added_datetime",
         },
+        "court_clerk": {"clerk_name", "subdivision_code", "designation_id"},
+        "court_clerk_designation": {"designation_name"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -114,8 +123,15 @@ def test_oracle_relationships_are_marked_unverified_for_production():
     assert {item.name for item in ORACLE_RELATIONSHIPS} == {
         "case_advocate",
         "case_proceedings",
+        "court_clerk_designation",
     }
     assert all(not item.production_ready for item in ORACLE_RELATIONSHIPS)
+    clerk_relation = next(
+        item for item in ORACLE_RELATIONSHIPS
+        if item.name == "court_clerk_designation"
+    )
+    assert clerk_relation.join_type == "left_outer"
+    assert clerk_relation.cardinality == "many_to_one"
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
     )
@@ -163,6 +179,15 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             ["ActionId", "DirectionCaseId", "ActionType", "ComplianceStatus",
              "ActionDate", "Remarks", "OfficeId"],
             ["ActionId"],
+        ),
+        _table(
+            "TBL_CourtClerk",
+            ["CourtClerkId", "CourtClerkName", "SubDivisionCode", "DesignationId",
+             "UserIdRef", "MobileNo", "OfficeAddressId"],
+        ),
+        _table(
+            "TBL_CourtClerkDesignation",
+            ["CourtClerkDesignationId", "CourtClerkDesignationName"],
         ),
     )
 
