@@ -215,6 +215,32 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             approved_status=OracleFieldMapping("ApprovedStatus", "Approval Status", "numeric"),
         ),
     ),
+    "direction_case_action": OracleEntityMapping(
+        entity="direction_case_action",
+        table="DirectionCaseActions",
+        key_columns=("ActionId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            direction_case_id=OracleFieldMapping(
+                "DirectionCaseId", "Direction Case ID", "numeric",
+                displayable=False, filterable=True,
+            ),
+            action_type=OracleFieldMapping(
+                "ActionType", "Action Type", "text", sortable=True
+            ),
+            compliance_status=OracleFieldMapping(
+                "ComplianceStatus", "Compliance Status", "text", sortable=True
+            ),
+            action_date=OracleFieldMapping(
+                "ActionDate", "Action Date", "date", sortable=True
+            ),
+            remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
+            office_id=OracleFieldMapping(
+                "OfficeId", "Office ID", "numeric",
+                displayable=False, filterable=True,
+            ),
+        ),
+    ),
 })
 
 
