@@ -246,9 +246,12 @@ class OracleReadOnlyDataAccess:
 
     def _build_statement(self, table: Table, request: OracleQuery):
         selected = [
-            table.c[self._registry.get_field(request.entity, name).physical_column]
-            .label(name)
-            for name in request.columns
+            table.c[
+                self._registry.get_field(
+                    request.entity, self._column_reference(request.entity, item).field
+                ).physical_column
+            ].label(f"result_{index}")
+            for index, item in enumerate(request.columns)
         ]
         statement = select(*selected).select_from(table)
         conditions = [
@@ -327,6 +330,7 @@ class OracleReadOnlyDataAccess:
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Run one reviewed single-entity SELECT and normalize its result."""
         self._validate(request)
+        self._validate(request)
         entity = self._registry.get_entity(request.entity)
         column_refs = [
             self._column_reference(request.entity, item) for item in request.columns
@@ -349,7 +353,6 @@ class OracleReadOnlyDataAccess:
                     schema=mapping.schema or self._schema,
                     autoload_with=connection,
                 )
-            self._validate(request)
             if len(referenced_entities) == 1:
                 statement = self._build_statement(tables[request.entity], request)
             else:
@@ -439,14 +442,7 @@ class OracleReadOnlyDataAccess:
                 left.c[relationship.left_column]
                 == right.c[relationship.right_column]
             )
-            next_table = (
-                right
-                if relationship.left_entity in connected
-                else left
-            )
             # Determine the newly introduced side from the relationship path.
-            joined_entities = set(statement.get_final_froms()[0].c.keys())
-            del joined_entities  # SQLAlchemy FROM inspection is not entity-aware.
             already_joined = {request.entity}
             for prior in ordered_relationships:
                 if prior is relationship:
@@ -454,10 +450,9 @@ class OracleReadOnlyDataAccess:
                 already_joined.update(
                     {prior.left_entity, prior.right_entity}
                 )
-            if relationship.left_entity in already_joined:
-                next_table = right
-            else:
-                next_table = left
+            next_table = (
+                right if relationship.left_entity in already_joined else left
+            )
             statement = statement.join(
                 next_table, condition, isouter=relationship.join_type == "left_outer"
             )
