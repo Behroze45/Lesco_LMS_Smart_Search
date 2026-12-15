@@ -107,3 +107,92 @@ def test_field_permissions_default_to_deny():
     assert not field.displayable
     assert not field.filterable
     assert not field.sortable
+
+
+def test_relationship_metadata_requires_explicit_approval_for_join_paths():
+    from app.schema_registry.registry import (
+        EntityDefinition,
+        RelationshipDefinition,
+        SchemaRegistry,
+    )
+
+    entities = {
+        name: EntityDefinition(name=name, fields={})
+        for name in ("case", "advocate", "office")
+    }
+    relationship = RelationshipDefinition(
+        name="case_advocate",
+        left_entity="case",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence="Live key and match-rate validation.",
+        approved=False,
+    )
+    registry = SchemaRegistry(
+        entities=entities,
+        relationships=set(),
+        relationship_definitions={"case_advocate": relationship},
+    )
+
+    assert registry.get_relationship("case_advocate").left_column == "AdvocateId"
+    assert not registry.are_related("case", "advocate")
+    try:
+        registry.get_join_path("case", "advocate")
+    except ValueError as error:
+        assert "No approved join path" in str(error)
+    else:
+        raise AssertionError("Unapproved relationship was traversed")
+
+
+def test_join_path_uses_only_approved_relationships_and_finds_shortest_path():
+    from app.schema_registry.registry import (
+        EntityDefinition,
+        RelationshipDefinition,
+        SchemaRegistry,
+    )
+
+    entities = {
+        name: EntityDefinition(name=name, fields={})
+        for name in ("case", "advocate", "office")
+    }
+    relationships = {
+        "case_advocate": RelationshipDefinition(
+            name="case_advocate",
+            left_entity="case",
+            left_column="AdvocateId",
+            right_entity="advocate",
+            right_column="AdvocateId",
+            cardinality="many_to_one",
+            join_type="left_outer",
+            evidence="validated",
+            approved=True,
+        ),
+        "advocate_office": RelationshipDefinition(
+            name="advocate_office",
+            left_entity="advocate",
+            left_column="OfficeId",
+            right_entity="office",
+            right_column="OfficeId",
+            cardinality="many_to_one",
+            join_type="left_outer",
+            evidence="not approved",
+            approved=False,
+        ),
+    }
+    registry = SchemaRegistry(
+        entities=entities,
+        relationships={frozenset({"case", "advocate"})},
+        relationship_definitions=relationships,
+    )
+
+    path = registry.get_join_path("case", "advocate")
+    assert [item.name for item in path] == ["case_advocate"]
+    try:
+        registry.get_join_path("case", "office")
+    except ValueError as error:
+        assert "No approved join path" in str(error)
+    else:
+        raise AssertionError("Path through an unapproved edge was accepted")
