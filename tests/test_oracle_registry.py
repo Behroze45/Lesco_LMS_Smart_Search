@@ -133,12 +133,13 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     assert practice_status.physical_column == "Status"
 
 
-def test_oracle_registry_does_not_activate_unapproved_relationships():
+def test_oracle_registry_activates_only_live_approved_relationships():
     registry = build_oracle_schema_registry()
 
     assert registry.relationships == frozenset({
         frozenset({"case", "advocate"}),
         frozenset({"case", "case_proceeding"}),
+        frozenset({"court_clerk", "court_clerk_designation"}),
     })
     assert registry.are_related("case", "advocate")
     assert registry.are_related("case", "case_proceeding")
