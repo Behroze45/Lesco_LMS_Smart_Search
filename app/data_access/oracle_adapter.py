@@ -341,6 +341,12 @@ class OracleReadOnlyDataAccess:
             item.entity or request.entity
             for item in (*request.filters, *request.any_of, *request.sort_by)
         )
+        # Reflect intermediate entities on approved paths as well as explicitly
+        # selected entities; a valid path may contain bridge entities.
+        for target in tuple(referenced_entities):
+            for relationship in self._registry.get_join_path(request.entity, target):
+                referenced_entities.add(relationship.left_entity)
+                referenced_entities.add(relationship.right_entity)
         metadata = MetaData()
         with self._engine.connect() as connection, connection.begin():
             tables = {}
