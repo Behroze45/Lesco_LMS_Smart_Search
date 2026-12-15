@@ -75,7 +75,7 @@ Status meanings:
 | Relationship | Evidence currently available | Decision |
 |---|---|---|
 | `Cases.AdvocateId -> AdvocateInformation.AdvocateId` | Live read-only validation: Cases 51,066 rows; AdvocateInformation 2,217 rows; AdvocateId 0 NULL / 0 duplicate groups; 21,343 matched and 693 unmatched of 22,036 non-null references; LEFT OUTER JOIN returns 51,066 rows | Approved many-to-one LEFT OUTER JOIN; unmatched cases preserved |
-| `CaseProceeding.CaseId -> Cases.CaseId` | 155,975/155,975 matched; parent key unique | Candidate one-to-many; not executable until Phase 2 |
+| `Cases.CaseId -> CaseProceeding.CaseId` | Live read-only validation: 51,066 cases; 155,976 proceedings; proceeding ID non-null/unique; 155,976/155,976 references matched; INNER JOIN returns 155,976 rows; all 51,066 cases have proceedings | Approved one-to-many INNER JOIN; parent-key pagination and bounded separate child retrieval |
 | `TBL_CourtClerk.DesignationId -> TBL_CourtClerkDesignation.CourtClerkDesignationId` | 156 non-null matches; 138 clerk rows have NULL designation | Candidate LEFT JOIN; not executable until Phase 2 |
 | `Cases.CourtId -> Courts.CourtId` | Only 4 distinct IDs matched from 94 case values | Rejected; do not join |
 | `Cases.CustomerId -> tbl_customers.customerid` | 46,742/51,065 matched; 4,323 unmatched | Candidate only; customer privacy/identity gate applies |
@@ -84,7 +84,7 @@ Status meanings:
 | `PartyOfficeInstructions.OfficeAddressId -> OfficeAddress.OfficeAddressId` | Declared/validated constraint in supplied export | Relationship exists; instruction text requires data-owner review |
 | CIBS customer/user/operation-unit references | Aggregate validation scripts and prior outputs show candidate matches; no general search approval | Held for Phase 6 |
 
-No join is enabled by this register. The detailed constraints and validation evidence remain in `docs/oracle-schema-review.md` and the targeted read-only validation scripts.
+Only the explicitly approved Case–Advocate LEFT OUTER JOIN and Case–CaseProceeding INNER JOIN are enabled. All other relationships remain disabled. The detailed constraints and validation evidence remain in `docs/oracle-schema-review.md` and the targeted read-only validation scripts.
 
 ## Phase 1 closeout boundary
 
@@ -125,7 +125,7 @@ Specific unresolved findings:
 - **Reference Number History, Reconcile Cases, and Assistant Work Report:** metadata matches do not establish authoritative history/reconciliation/workflow sources.
 - **Advocate, case, proceedings, office, clerk and court reports:** several plausible candidates surfaced, including history, duplicate, merged, and lowercase/uppercase variants. These must not be treated as interchangeable or enabled from name similarity alone.
 
-Phase 1 discovery inventory is closed at the metadata/catalog level. Business-rule parity, exact report SQL/output definitions, source-of-truth confirmation for unresolved reports, and sensitive-field approval remain explicit delivery gates in later phases. The Case–Advocate relationship was separately validated read-only during Phase 2 and approved only for a case-preserving LEFT OUTER JOIN.
+Phase 1 discovery inventory is closed at the metadata/catalog level. Business-rule parity, exact report SQL/output definitions, source-of-truth confirmation for unresolved reports, and sensitive-field approval remain explicit delivery gates in later phases. The Case–Advocate and Case–CaseProceeding relationships were separately validated read-only during Phase 2 and approved with their respective LEFT OUTER and INNER semantics.
 
 ## Phase 1 handoff to Phase 2
 
