@@ -165,7 +165,7 @@ def test_live_validated_case_relationships_are_production_ready():
         item for item in ORACLE_RELATIONSHIPS
         if item.name == "court_clerk_designation"
     )
-    assert not clerk_relation.production_ready
+    assert clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
     advocate_relation = next(
