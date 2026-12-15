@@ -20,6 +20,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "court",
         "office",
         "office_address",
+        "area_of_practice",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -65,6 +66,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert office_address.physical_table == "OfficeAddress"
     assert office_address.key_columns == ("OfficeAddressId",)
     assert office_address.key_review == "candidate_key_live_validated_unique"
+    practice = ORACLE_SCHEMA_REGISTRY.get_entity("area_of_practice")
+    assert practice.physical_table == "AreaOfPractice"
+    assert practice.key_columns == ("AreaOfPracticeId",)
+    assert practice.key_review == "candidate_key_live_validated_unique"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
@@ -117,6 +122,15 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     )
     assert address_text.physical_column == "OfficeAddress"
     assert address_text.displayable and address_text.filterable
+    practice_name = ORACLE_SCHEMA_REGISTRY.get_field(
+        "area_of_practice", "name"
+    )
+    assert practice_name.physical_column == "AreaOfPracticeName"
+    assert practice_name.displayable and practice_name.filterable
+    practice_status = ORACLE_SCHEMA_REGISTRY.get_field(
+        "area_of_practice", "status"
+    )
+    assert practice_status.physical_column == "Status"
 
 
 def test_oracle_registry_does_not_activate_unapproved_relationships():
