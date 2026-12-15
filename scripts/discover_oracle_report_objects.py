@@ -115,8 +115,30 @@ def main() -> int:
                 """
                 SELECT SYNONYM_NAME, TABLE_OWNER, TABLE_NAME, DB_LINK
                 FROM ALL_SYNONYMS
-                WHERE OWNER = :owner OR OWNER = 'PUBLIC'
-                ORDER BY OWNER, SYNONYM_NAME
+                WHERE OWNER = :owner
+                ORDER BY SYNONYM_NAME
+                """,
+                {"owner": owner},
+            )
+            object_inventory = _dictionary_rows(
+                connection,
+                """
+                SELECT OBJECT_TYPE, COUNT(*) AS OBJECT_COUNT
+                FROM ALL_OBJECTS
+                WHERE OWNER = :owner
+                GROUP BY OBJECT_TYPE
+                ORDER BY OBJECT_TYPE
+                """,
+                {"owner": owner},
+            )
+            source_inventory = _dictionary_rows(
+                connection,
+                """
+                SELECT TYPE, COUNT(DISTINCT NAME) AS OBJECT_COUNT
+                FROM ALL_SOURCE
+                WHERE OWNER = :owner
+                GROUP BY TYPE
+                ORDER BY TYPE
                 """,
                 {"owner": owner},
             )
@@ -227,8 +249,17 @@ def main() -> int:
         "Materialized views with relevant columns/query terms: "
         f"{len(materialized_view_columns)}"
     )
-    print(f"Synonyms inspected: {len(synonyms)}")
-    print(f"Potentially relevant synonyms: {len(relevant_synonyms)}")
+    print(f"LMS-owned synonyms inspected: {len(synonyms)}")
+    print(f"Potentially relevant LMS-owned synonyms: {len(relevant_synonyms)}")
+    print("\\nLMS OBJECT INVENTORY")
+    for row in object_inventory:
+        print(f"  {row['OBJECT_TYPE']}: {row['OBJECT_COUNT']}")
+    print("\\nLMS STORED SOURCE INVENTORY")
+    if source_inventory:
+        for row in source_inventory:
+            print(f"  {row['TYPE']}: {row['OBJECT_COUNT']} objects")
+    else:
+        print("  No stored PL/SQL source is visible for this schema.")
     print(f"PL/SQL object candidates by name: {len(relevant_objects)}")
     print(f"Stored-source lines matching report terms: {len(source_matches)}")
     print(f"PL/SQL objects with matching source: {len(grouped_source)}")
