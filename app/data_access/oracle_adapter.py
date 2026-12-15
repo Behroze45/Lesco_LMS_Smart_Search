@@ -437,6 +437,17 @@ class OracleReadOnlyDataAccess:
         if connected != set(tables):
             raise ValueError("Could not construct a complete approved join tree.")
 
+        # Reject row-multiplying relationships before resolving selected columns.
+        # OFFSET/LIMIT over joined rows can split or duplicate parent records.
+        if any(
+            relationship.cardinality != "many_to_one"
+            for relationship in ordered_relationships
+        ):
+            raise ValueError(
+                "One-to-many and many-to-many joins require a parent-key "
+                "pagination strategy and are not enabled."
+            )
+
         references = [
             self._column_reference(request.entity, item) for item in request.columns
         ]
@@ -448,15 +459,6 @@ class OracleReadOnlyDataAccess:
         ]
         statement = select(*selected).select_from(tables[request.entity])
         for relationship in ordered_relationships:
-            # Row-level OFFSET/LIMIT is safe only when each base row can match
-            # at most one row on the joined side. One-to-many and many-to-many
-            # paths need parent-key pagination plus a separate child retrieval
-            # strategy; reject them rather than silently splitting parent rows.
-            if relationship.cardinality != "many_to_one":
-                raise ValueError(
-                    "One-to-many and many-to-many joins require a parent-key "
-                    "pagination strategy and are not enabled."
-                )
             left = tables[relationship.left_entity]
             right = tables[relationship.right_entity]
             if relationship.join_type not in {"inner", "left_outer"}:
