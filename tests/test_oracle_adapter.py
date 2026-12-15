@@ -265,20 +265,25 @@ def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
     assert captured[0].title == "Matching cases"
 
 
-def test_search_plan_rejects_cross_entity_fields_before_query():
+def test_search_plan_rejects_unapproved_cross_entity_fields_before_query():
     from types import SimpleNamespace
 
     adapter = _adapter()
     plan = SimpleNamespace(
         result_tables=[
             SimpleNamespace(
-                base_entity="case",
-                columns=[SimpleNamespace(entity="advocate", field="name")],
+                base_entity="court_clerk",
+                columns=[
+                    SimpleNamespace(
+                        entity="court_clerk_designation",
+                        field="designation_name",
+                    )
+                ],
                 filters=[],
                 any_of=[],
                 sort_by=[],
                 limit=10,
-                title="Unapproved join",
+                title="Unapproved clerk designation join",
             )
         ]
     )
