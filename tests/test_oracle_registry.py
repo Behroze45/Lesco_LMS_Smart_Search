@@ -180,7 +180,7 @@ def test_oracle_registry_retains_join_evidence_without_activating_it():
         "court_clerk_designation",
     }
     try:
-        registry.get_join_path("case", "advocate")
+        registry.get_join_path("court_clerk", "court_clerk_designation")
     except ValueError as error:
         assert "No approved join path" in str(error)
     else:
