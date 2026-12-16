@@ -43,7 +43,9 @@ def _is_safe_same_origin(candidate: str, origin: str) -> bool:
 def _redact_url(url: str) -> str:
     """Remove query/fragment data and numeric record IDs from captured URLs."""
     parsed = urllib.parse.urlparse(url)
-    safe_path = "/".join("{record}" if part.isdigit() else part for part in parsed.path.split("/"))
+    safe_path = "/".join(
+        "{record}" if part.isdigit() else part for part in parsed.path.split("/")
+    )
     return urllib.parse.urlunparse(
         (parsed.scheme, parsed.netloc, safe_path, "", "", "")
     )
@@ -51,7 +53,10 @@ def _redact_url(url: str) -> str:
 
 async def _expand_safe_controls(page, playwright_error) -> None:
     """Expand only known navigation groups and the non-submitting filter panel."""
-    for label in ("Advocate Panel", "Case Management", "Court Clerk", "Reports", "Show all filters"):
+    safe_labels = (
+        "Advocate Panel", "Case Management", "Court Clerk", "Reports", "Show all filters"
+    )
+    for label in safe_labels:
         locator = page.get_by_role("button", name=label, exact=True)
         try:
             count = await locator.count()
@@ -105,7 +110,9 @@ async def _capture_page(page) -> dict:
           // Capture navigation links only. Never collect links from data tables,
           // result rows, or ordinary page content where record identifiers appear.
           const links = [...document.querySelectorAll(
-            'nav a[href], aside a[href], [class*="sidebar" i] a[href], [class*="menu" i] a[href]'
+            'nav a[href], aside a[href], [role="navigation"] a[href], ' +
+            '[role="menu"] a[href], [role="menuitem"][href], ' +
+            '[class*="sidebar" i] a[href], [class*="menu" i] a[href]'
           )].filter(el => visible(el) && !el.closest('table,[role="row"],tbody'))
             .map(el => {
               const u = new URL(el.href, location.href);
@@ -118,8 +125,8 @@ async def _capture_page(page) -> dict:
                 href: u.toString()
               };
             }).filter(x => x && x.href && x.text);
-          // Record menu-like controls for diagnosis, but never click them:
-          // buttons may also perform Add/Save/Delete or other business actions.
+          // Record menu-like controls for diagnosis. Only explicit allowlisted
+          // navigation groups are toggled; business-action buttons are never clicked.
           const menuControls = [...document.querySelectorAll(
             'nav button, nav [role="button"], nav [role="menuitem"], ' +
             'aside button, aside [role="button"], aside [role="menuitem"], ' +
@@ -133,7 +140,7 @@ async def _capture_page(page) -> dict:
             aria_expanded: el.getAttribute('aria-expanded'),
             aria_controls: el.getAttribute('aria-controls'),
             class_name: String(el.className || '').slice(0, 160)
-          })).filter(x => x.text || x.aria_controls || x.href);
+          })).filter(x => x.text || x.aria_controls);
           const buttons = unique([...document.querySelectorAll('button,[role="button"]')]
             .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label') || el.title)));
           const breadcrumbs = unique([...document.querySelectorAll(
