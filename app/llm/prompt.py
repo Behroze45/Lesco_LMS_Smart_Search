@@ -30,10 +30,13 @@ def build_prompt(
             "For standalone Advocate Panel or Advocate Details searches, use "
             "advocate as the base_entity and search only advocate records. Do not "
             "add case fields or a case join unless the user explicitly asks for "
-            "cases allocated to, assigned to, or linked with an advocate. The "
-            "advocate entity exposes only its approved fields; station and office "
-            "lookup labels are not approved fields, and contact, email, CNIC, NTN, "
-            "banking and document fields are excluded."
+            "cases allocated to, assigned to, or linked with an advocate. All "
+            "mapped AdvocateInformation fields are available for filtering and "
+            "display, including contact, CNIC, NTN, email, banking, document and "
+            "fee fields. The LLM receives query text and schema metadata only; "
+            "never send database result rows or field values to the LLM. Keep "
+            "technical audit fields out of ordinary directory results unless "
+            "explicitly requested."
         )
         relationship_guidance = (
             "Only these cross-entity relationships are approved: case to advocate "
@@ -62,9 +65,10 @@ def build_prompt(
             "proceeding, direction case, or tariff reference."
         )
         identifier_guidance = (
-            "No phone, CNIC, enrollment number, or contact field is approved in "
-            "the current Oracle search schema. Never route a masked identifier "
-            "to another field. Ask for a supported search criterion."
+            "Phone and CNIC values are masked before the LLM call and remain "
+            "opaque placeholders. Route each placeholder only to its exact "
+            "mapped field; never infer another destination. Database result "
+            "values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
@@ -123,7 +127,8 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - {value_guidance}
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. For "complete/full details", include every
-  approved user-facing field of that entity. Never include id or foreign keys.
+  mapped displayable field of that entity. Do not invent fields. Technical
+  identifiers may be shown when explicitly requested.
 - {advocate_panel_guidance}
 - {relationship_guidance}
 - Sort only when requested.
