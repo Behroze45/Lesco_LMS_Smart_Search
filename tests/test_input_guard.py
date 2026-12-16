@@ -162,11 +162,28 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "could not safely map"):
             validate_sensitive_identifier_usage(plan, masked.replacements)
 
-    def test_rejects_cnic_without_verified_schema_field(self):
-        masked = mask_sensitive_identifiers("Search CNIC 35202-1234567-1")
-        plan = self.make_plan("__CNIC_1__")
-        with self.assertRaisesRegex(ValueError, "not configured"):
-            validate_sensitive_identifier_usage(plan, masked.replacements)
+    def test_routes_cnic_to_verified_advocate_field(self):
+        masked = mask_sensitive_identifiers("Search advocate CNIC 35202-1234567-1")
+        plan = self.make_plan("__CNIC_1__", field="cnic")
+        validate_sensitive_identifier_usage(plan, masked.replacements)
+        self.assertEqual(plan.result_tables[0].filters[0].field, "cnic")
+
+    def test_masks_labelled_bank_account_number(self):
+        result = mask_sensitive_identifiers(
+            "Find advocate with bank account number 1234567890123456"
+        )
+        self.assertNotIn("1234567890123456", result.text)
+        self.assertIn("__BANK_ACCOUNT_1__", result.text)
+        self.assertEqual(
+            result.replacements["__BANK_ACCOUNT_1__"].value,
+            "1234567890123456",
+        )
+
+    def test_masks_pakistani_iban_without_label(self):
+        iban = "PK36SCBL0000001123456702"
+        result = mask_sensitive_identifiers(f"Find advocate {iban}")
+        self.assertNotIn(iban, result.text)
+        self.assertIn("__BANK_ACCOUNT_1__", result.text)
 
     def test_rejects_token_embedded_in_other_text(self):
         masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
