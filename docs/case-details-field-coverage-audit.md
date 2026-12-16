@@ -88,3 +88,17 @@ The next read-only inspection is implemented in `scripts/inspect_oracle_case_det
 - One-to-many values have an explicit latest/current/aggregate rule, with duplicate and tie behavior documented.
 - Search result columns, pagination, and CSV/TSV exports preserve the same reviewed field set.
 - Automated tests cover the approved mappings and reject unresolved joins/lookups.
+
+
+## Live lookup-label inspection (2026-12-16)
+
+The user ran `scripts.inspect_oracle_case_detail_lookup_values.py` against the read-only LMS test schema. The output confirms:
+
+- `CaseStatus`: 18 rows, all `Status=1`; `CaseStatusId=13` is labelled `Pending`.
+- `NatureOfCase`: 29 rows; 28 active and one inactive (`Test`, ID 15). Non-NULL `CaseTypeId` values are 3 and 10; 17 entries have NULL `CaseTypeId`.
+- `NatureOfDispute`: 45 rows, all active. Its non-NULL `CaseTypeId` is 3; 14 entries have NULL `CaseTypeId`.
+- Neither lookup's `CaseTypeId` classification has yet been proven to correspond to `Cases.CaseType`. Do not translate Civil or other CaseType labels to numeric values using these IDs.
+
+The lookup labels and active flags are now known, but a production search mapping still requires confirmation of the CaseType master/source and the correct semantics for NULL CaseTypeId entries. `CaseStatusId=13` is a verified lookup label, but it must not be conflated with the separate Pending Cases report predicate, whose total-count evidence did not match a simple CaseStatusId=13 filter.
+
+A new metadata-only discovery script, `scripts/discover_oracle_case_type_lookup.py`, searches `ALL_TAB_COLUMNS` for tables and columns whose names indicate CaseType/category metadata. It does not query business rows or enable a mapping. Its output is the next evidence needed to identify the correct master table and label column.
