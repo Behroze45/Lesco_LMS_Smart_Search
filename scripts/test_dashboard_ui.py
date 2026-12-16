@@ -24,8 +24,8 @@ def _parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = _parse_args()
-    username = os.getenv("LESC0_SMART_SEARCH_USERNAME", "admin")
-    password = os.getenv("LESC0_SMART_SEARCH_PASSWORD", "admin123")
+    username = os.getenv("LESCO_SMART_SEARCH_USERNAME", "admin")
+    password = os.getenv("LESCO_SMART_SEARCH_PASSWORD", "admin123")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -81,7 +81,8 @@ def main() -> int:
 
             metric_text = page.locator('[data-testid="stMetric"]').all_inner_texts()
             safe_metrics = [
-                " ".join(item.split()) for item in metric_text
+                " ".join(item.split())
+                for item in metric_text
                 if "Result sets" in item or "Records returned" in item
             ]
             print(f"Dashboard UI: PASS ({category})")
