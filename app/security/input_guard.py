@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -16,7 +16,8 @@ _DIGIT_TRANSLATION = str.maketrans(
 
 _IDENTIFIER_PATTERN = re.compile(
     r"(?<![A-Za-z0-9])(?:"
-    r"(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
+    r"(?P<BANK_ACCOUNT>PK\d{2}[A-Z0-9]{4}\d{16})"
+    r"|(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
     r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
     r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
     r"|(?P<ADVOCATE_ENROLLMENT>ADV-\d+)"
@@ -28,6 +29,15 @@ _IDENTIFIER_PATTERN = re.compile(
 _NTN_CONTEXT_PATTERN = re.compile(
     r"\bNTN\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
     r"(?P<value>\d{7}(?:-\d{1,2})?)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+# Bank-account values are masked only when labelled, unless they use the
+# unambiguous Pakistani IBAN format above.
+_BANK_ACCOUNT_CONTEXT_PATTERN = re.compile(
+    r"\\b(?:bank\\s+account|account\\s+number|account\\s+no\\.?|iban)\\s*"
+    r"(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
+    r"(?P<value>(?:PK\\d{2}[A-Z0-9]{4}\\d{16}|\\d{10,24}))(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -117,13 +127,17 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
         )
 
     def replace_match(match: re.Match[str]) -> str:
-        for kind in ("CNIC", "PHONE", "ADVOCATE_ENROLLMENT", "EMAIL"):
+        for kind in ("BANK_ACCOUNT", "CNIC", "PHONE", "ADVOCATE_ENROLLMENT", "EMAIL"):
             if match.group(kind) is not None:
                 return add_replacement(kind, match.group(kind))
         raise ValueError("Unsupported sensitive identifier pattern.")
 
-    # Explicit labels disambiguate numeric NTN/enrollment values. Unlabelled
-    # seven-digit numbers remain untouched to avoid masking case/file numbers.
+    # Contextual labels disambiguate account, NTN and enrollment values.
+    # Unlabelled numeric case/file numbers remain untouched.
+    contextual_text = _BANK_ACCOUNT_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "BANK_ACCOUNT"),
+        normalized_query,
+    )
     contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "ADVOCATE_ENROLLMENT"),
         normalized_query,
