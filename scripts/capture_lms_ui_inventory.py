@@ -11,7 +11,6 @@ import argparse
 import asyncio
 import csv
 import json
-import re
 import urllib.parse
 from collections import deque
 from pathlib import Path
@@ -44,7 +43,7 @@ def _is_safe_same_origin(candidate: str, origin: str) -> bool:
 def _redact_url(url: str) -> str:
     """Remove query/fragment data and numeric record IDs from captured URLs."""
     parsed = urllib.parse.urlparse(url)
-    safe_path = re.sub(r"/\\d+(?=/|$)", "/{record}", parsed.path)
+    safe_path = "/".join("{record}" if part.isdigit() else part for part in parsed.path.split("/"))
     return urllib.parse.urlunparse(
         (parsed.scheme, parsed.netloc, safe_path, "", "", "")
     )
@@ -113,7 +112,7 @@ async def _capture_page(page) -> dict:
               if (u.origin !== location.origin) return null;
               u.search = '';
               u.hash = '';
-              u.pathname = u.pathname.replace(/\\/\\d+(?=\\/|$)/g, '/{record}');
+              u.pathname = u.pathname.split('/').map(part => part && [...part].every(ch => ch >= '0' && ch <= '9') ? '{record}' : part).join('/');
               return {
                 text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
                 href: u.toString()
