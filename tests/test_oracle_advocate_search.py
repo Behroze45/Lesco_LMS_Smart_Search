@@ -11,6 +11,8 @@ from app.data_access.oracle_adapter import (
     OracleSort,
 )
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
+from app.search.service import _apply_oracle_advocate_directory_columns
 
 
 def _adapter():
@@ -80,6 +82,35 @@ def test_advocate_panel_exposes_only_approved_profile_fields():
         )
     )
     assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "office")
+
+
+def test_advocate_directory_includes_every_displayable_field():
+    plan = SearchPlan(
+        operation="search",
+        result_tables=[
+            ResultTablePlan(
+                title="Advocate Directory",
+                base_entity="advocate",
+                columns=[FieldReference(entity="advocate", field="name")],
+                limit=100,
+            )
+        ],
+        explanation="Advocate directory",
+    )
+
+    expanded = _apply_oracle_advocate_directory_columns(plan)
+    selected = {
+        column.field for column in expanded.result_tables[0].columns
+    }
+    expected = {
+        name
+        for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("advocate").fields.items()
+        if field.displayable
+    }
+
+    assert selected == expected
+    assert {"cnic", "bank_account_no", "contact_no", "email"} <= selected
+    assert expanded.result_tables[0].limit == 500
 
 
 def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filters():
