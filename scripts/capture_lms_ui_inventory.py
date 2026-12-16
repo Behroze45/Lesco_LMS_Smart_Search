@@ -75,7 +75,7 @@ async def _capture_page(page) -> dict:
               label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder')),
               placeholder: clean(el.getAttribute('placeholder'))
             })).filter(x => !['password','hidden','file'].includes(x.type));
-          const links = [...document.querySelectorAll('a[href]')].map(el => ({
+          const links = [...document.querySelectorAll('nav a[href], [role="navigation"] a[href], aside a[href], [class*="sidebar" i] a[href], [class*="menu" i] a[href]')].map(el => ({
             text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
             href: el.href
           })).filter(x => x.href && x.text);
