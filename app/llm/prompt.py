@@ -65,10 +65,10 @@ def build_prompt(
             "proceeding, direction case, or tariff reference."
         )
         identifier_guidance = (
-            "Phone and CNIC values are masked before the LLM call and remain "
-            "opaque placeholders. Route each placeholder only to its exact "
-            "mapped field; never infer another destination. Database result "
-            "values are never included in LLM prompts."
+            "Phone, CNIC, NTN and email identifiers are masked before the LLM "
+            "call and remain opaque placeholders. Python routes each placeholder "
+            "only to its exact mapped field after planning; never infer another "
+            "destination. Database result values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
