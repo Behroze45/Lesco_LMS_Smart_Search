@@ -39,7 +39,7 @@ def _load_schema_catalog(
     catalog: dict[str, dict[str, dict[str, Any]]] = {}
     for table in tables:
         if not isinstance(table, dict):
-            raise ValueError("Schema export contains a malformed table entry.")
+            raise TypeError("Schema export contains a malformed table entry.")
         table_name = str(table.get("table_name") or "").strip()
         columns = table.get("columns")
         if not table_name or not isinstance(columns, list):
@@ -52,7 +52,7 @@ def _load_schema_catalog(
         column_map: dict[str, dict[str, Any]] = {}
         for column in columns:
             if not isinstance(column, dict):
-                raise ValueError(f"Malformed column entry in table {table_name}.")
+                raise TypeError(f"Malformed column entry in table {table_name}.")
             column_name = str(column.get("column_name") or "").strip()
             if not column_name:
                 raise ValueError(f"Unnamed column found in table {table_name}.")
@@ -173,8 +173,10 @@ def _write_summary(
         "# LMS UI / Oracle schema metadata reconciliation",
         "",
         "- This report checks candidate table/column existence only.",
-        "- It does not approve field semantics, sensitivity, joins, report logic, "
-        "or Smart Search exposure.",
+        (
+            "- It does not approve field semantics, sensitivity, joins, report logic, "
+            "or Smart Search exposure."
+        ),
         "- No Oracle connection or business-row query is performed by this utility.",
         "",
         "## Inventory totals",
@@ -185,8 +187,10 @@ def _write_summary(
         f"- UI mapping rows: {len(mapping_rows)}",
         f"- UI routes represented in mapping CSV: {route_count}",
         f"- Distinct table/column candidate pairs: {len(candidate_pairs)}",
-        "- Oracle columns not referenced by current candidate map: "
-        f"{len(unreferenced_rows)}",
+        (
+            "- Oracle columns not referenced by current candidate map: "
+            f"{len(unreferenced_rows)}"
+        ),
         "",
         "## Candidate validation results",
         "",
@@ -200,16 +204,20 @@ def _write_summary(
             "",
             "## Interpretation",
             "",
-            "A result of column_exists_metadata_only_semantics_not_approved "
-            "means only that the exact-case Oracle table and column occur in the "
-            "supplied dictionary export. It is not proof that the UI field uses "
-            "that column. Business meaning, lookup labels, sensitive-data policy, "
-            "relationship integrity, and report parity remain separate gates.",
+            (
+                "A result of column_exists_metadata_only_semantics_not_approved "
+                "means only that the exact-case Oracle table and column occur in the "
+                "supplied dictionary export. It is not proof that the UI field uses "
+                "that column. Business meaning, lookup labels, sensitive-data policy, "
+                "relationship integrity, and report parity remain separate gates."
+            ),
             "",
-            "Rows in oracle_columns_not_referenced_by_ui_candidates.csv are "
-            "not proven unused. They are simply absent from the current first-pass "
-            "candidate set and need classification against the full module/report "
-            "inventory.",
+            (
+                "Rows in oracle_columns_not_referenced_by_ui_candidates.csv are "
+                "not proven unused. They are simply absent from the current first-pass "
+                "candidate set and need classification against the full module/report "
+                "inventory."
+            ),
             "",
         ]
     )
@@ -263,7 +271,7 @@ def main() -> int:
         mapping_fields, mapping_rows = _read_csv(mapping_path)
         schema_payload = json.loads(schema_path.read_text(encoding="utf-8"))
         if not isinstance(schema_payload, dict):
-            raise ValueError("Oracle schema JSON root must be an object.")
+            raise TypeError("Oracle schema JSON root must be an object.")
         catalog = _load_schema_catalog(schema_payload)
         reconciled_rows = _reconcile_mapping_rows(mapping_rows, catalog)
         unreferenced_rows = _unreferenced_columns(catalog, mapping_rows)
