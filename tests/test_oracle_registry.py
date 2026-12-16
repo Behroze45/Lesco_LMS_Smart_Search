@@ -140,10 +140,20 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"case", "advocate"}),
         frozenset({"case", "case_proceeding"}),
         frozenset({"court_clerk", "court_clerk_designation"}),
+        frozenset({"direction_case", "court"}),
+        frozenset({"direction_case", "office"}),
+        frozenset({"direction_case", "case"}),
+        frozenset({"direction_case_action", "direction_case"}),
+        frozenset({"direction_case_action", "office"}),
+        frozenset({"advocate_payment", "advocate"}),
+        frozenset({"advocate_payment", "case"}),
     })
-    assert registry.are_related("case", "advocate")
-    assert registry.are_related("case", "case_proceeding")
-    assert registry.are_related("court_clerk", "court_clerk_designation")
+    for relationship in registry.relationship_definitions.values():
+        assert relationship.approved
+        assert relationship.evidence
+        assert registry.are_related(
+            relationship.left_entity, relationship.right_entity
+        )
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
@@ -162,7 +172,7 @@ def test_oracle_registry_rejects_unknown_entities_and_fields():
         raise AssertionError("Unknown Oracle field was accepted")
 
 
-def test_oracle_registry_retains_join_evidence_without_activating_it():
+def test_oracle_registry_retains_and_activates_reviewed_relationships():
     registry = build_oracle_schema_registry()
 
     case_advocate = registry.get_relationship("case_advocate")
@@ -204,4 +214,11 @@ def test_oracle_registry_retains_join_evidence_without_activating_it():
         "case_advocate",
         "case_proceedings",
         "court_clerk_designation",
+        "direction_case_court",
+        "direction_case_office",
+        "direction_case_source_case",
+        "direction_case_action_parent",
+        "direction_case_action_office",
+        "advocate_payment_advocate",
+        "advocate_payment_case",
     }
