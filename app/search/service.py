@@ -268,6 +268,47 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
     })
 
 
+def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize broad directory requests for mapped Oracle legal modules."""
+    if settings.database_type != "oracle" or not plan.result_tables:
+        return False
+    entities = {table.base_entity for table in plan.result_tables}
+    if len(entities) != 1:
+        return False
+    entity = next(iter(entities))
+    if entity not in {"direction_case", "direction_case_action"}:
+        return False
+    normalized = user_query.casefold()
+    if entity == "direction_case":
+        subject = r"\b(direction\s+cases?|court\s+directions?|writ\s+petitions?)\b"
+    else:
+        subject = r"\b(direction\s+case\s+actions?|compliance\s+actions?)\b"
+    request = r"\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\b"
+    return bool(re.search(subject, normalized) and re.search(request, normalized))
+
+
+def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
+    """Return all reviewed display fields for Direction Cases or their actions."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    updated_tables = []
+    for table in plan.result_tables:
+        entity = ORACLE_SCHEMA_REGISTRY.get_entity(table.base_entity)
+        columns = [
+            FieldReference(entity=table.base_entity, field=name)
+            for name, definition in entity.fields.items()
+            if definition.displayable
+        ]
+        if not columns:
+            raise ValueError(
+                f"No directory fields are configured for {table.base_entity}."
+            )
+        updated_tables.append(
+            table.model_copy(update={"columns": columns, "limit": 500})
+        )
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
     """Replace planner-selected columns with every approved display field."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
@@ -485,6 +526,8 @@ def run_search(
     plan = enforce_identifier_routes(plan, masked_query.replacements)
     if _is_advocate_directory_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_directory_columns(plan)
+    elif _is_oracle_directory_request(cleaned_query, plan):
+        plan = _apply_oracle_entity_directory_columns(plan)
     elif settings.database_type == "oracle" and _is_full_detail_request(cleaned_query):
         plan = _apply_oracle_full_detail_columns(plan)
     plan = normalize_search_plan(plan)
