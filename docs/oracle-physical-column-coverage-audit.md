@@ -35,7 +35,7 @@ Files are written under `.local_audit/field_coverage/` and must remain local:
 |---|---|
 | `mapped_allowlisted` | Explicit registry mapping exists and is displayable. |
 | `mapped_restricted_projection` | Mapped but not displayable by default; filter-only. |
-| `internal_key_only` | Internal identity key, not an ordinary result field. |
+| `internal_key_only` | Identity key retained internally only when no explicit displayable field mapping exists. |
 | `unmapped_column_review_required` | Column belongs to a mapped table but has no explicit field mapping. |
 | `table_not_in_registry` | Table is outside the current allowlist and needs table-level classification. |
 
