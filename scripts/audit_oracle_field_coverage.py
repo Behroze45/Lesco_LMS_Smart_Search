@@ -129,10 +129,6 @@ def build_audit_rows(
 
 def write_summary(path: Path, rows: list[dict[str, str]], table_count: int) -> None:
     counts = Counter(row["coverage_status"] for row in rows)
-    table_status = Counter(
-        row["table_name"] for row in rows
-        if row["coverage_status"] == "table_not_in_registry"
-    )
     lines = [
         "# Oracle physical-column coverage audit",
         "",
