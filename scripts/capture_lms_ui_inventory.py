@@ -15,7 +15,6 @@ import urllib.parse
 from collections import deque
 from pathlib import Path
 
-
 MAX_PAGES_DEFAULT = 150
 NAVIGATION_TIMEOUT_MS = 20_000
 SETTLE_MS = 900
