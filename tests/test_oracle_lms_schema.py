@@ -111,7 +111,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "advocate": {"father_name", "authority_name", "notification_number", "total_fee"},
         "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
         "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
-        "tariff": {"tariff_code", "abbreviation", "description"},
+        "tariff": {"tariff_code", "tariff_id", "abbreviation", "description", "general_meter_category", "industrial_meter_category"},
         "advocate_payment": {
             "amount", "payment_type", "payment_date", "status",
             "dispatch_number", "dispatch_date", "approved_status",
@@ -150,6 +150,13 @@ def test_live_validated_case_relationships_are_production_ready():
         "case_advocate",
         "case_proceedings",
         "court_clerk_designation",
+        "direction_case_court",
+        "direction_case_office",
+        "direction_case_source_case",
+        "direction_case_action_parent",
+        "direction_case_action_office",
+        "advocate_payment_advocate",
+        "advocate_payment_case",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -177,6 +184,21 @@ def test_live_validated_case_relationships_are_production_ready():
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
     )
     assert advocate_relation.join_type == "left_outer"
+    for relation_name in {
+        "direction_case_court",
+        "direction_case_office",
+        "direction_case_source_case",
+        "direction_case_action_parent",
+        "direction_case_action_office",
+        "advocate_payment_advocate",
+        "advocate_payment_case",
+    }:
+        relation = next(
+            item for item in ORACLE_RELATIONSHIPS if item.name == relation_name
+        )
+        assert relation.production_ready
+        assert relation.join_type == "left_outer"
+        assert relation.cardinality == "many_to_one"
 
 
 def test_validate_oracle_mappings_accepts_matching_metadata():
