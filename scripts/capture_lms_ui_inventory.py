@@ -132,7 +132,6 @@ async def _capture_page(page) -> dict:
             text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
             aria_expanded: el.getAttribute('aria-expanded'),
             aria_controls: el.getAttribute('aria-controls'),
-            href: el.getAttribute('href'),
             class_name: String(el.className || '').slice(0, 160)
           })).filter(x => x.text || x.aria_controls || x.href);
           const buttons = unique([...document.querySelectorAll('button,[role="button"]')]
@@ -218,7 +217,7 @@ async def _run(args: argparse.Namespace) -> int:
                         queue.append(target)
             except PlaywrightError as error:
                 pages.append({
-                    "url": url,
+                    "url": _redact_url(url),
                     "title": "",
                     "capture_error": f"{type(error).__name__}: {str(error)[:180]}",
                 })
