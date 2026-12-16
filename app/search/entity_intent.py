@@ -64,11 +64,33 @@ def mentioned_entity_types(query: str) -> set[str]:
         entity_terms.pop("consumer", None)
         entity_terms.update(_ORACLE_ENTITY_TERMS)
 
+    matches = {}
     for entity, terms in entity_terms.items():
+        spans = []
         for term in terms:
-            if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", normalized):
-                found.add(entity)
-                break
+            spans.extend(
+                match.span()
+                for match in re.finditer(
+                    rf"(?<!\\w){re.escape(term)}(?!\\w)",
+                    normalized,
+                )
+            )
+        if spans:
+            matches[entity] = spans
+
+    for entity, spans in matches.items():
+        if any(
+            not any(
+                other_entity != entity
+                and other_start <= start
+                and end <= other_end
+                and (other_start, other_end) != (start, end)
+                for other_entity, other_spans in matches.items()
+                for other_start, other_end in other_spans
+            )
+            for start, end in spans
+        ):
+            found.add(entity)
 
     return found
 
