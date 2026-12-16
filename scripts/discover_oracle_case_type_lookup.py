@@ -25,7 +25,10 @@ def main() -> int:
 
     statement = text(
         """
-        SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE
+        SELECT
+            TABLE_NAME AS "table_name",
+            COLUMN_NAME AS "column_name",
+            DATA_TYPE AS "data_type"
         FROM ALL_TAB_COLUMNS
         WHERE OWNER = :owner
           AND (
@@ -62,8 +65,8 @@ def main() -> int:
         print("Output capped at 300 columns; refine discovery before inspection.")
     for row in rows[:300]:
         print(
-            f'{row["TABLE_NAME"]}.{row["COLUMN_NAME"]}: '
-            f'{row["DATA_TYPE"]}'
+            f'{row["table_name"]}.{row["column_name"]}: '
+            f'{row["data_type"]}'
         )
     print("Discovery complete. No lookup mapping or join was enabled.")
     return 0
