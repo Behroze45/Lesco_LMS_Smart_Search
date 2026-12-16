@@ -325,3 +325,35 @@ objects. Missing mappings or mismatches produce a non-zero exit status.
 
 This is a live schema compatibility gate only; it does not enable Smart Search
 queries or activate any relationship.
+
+
+## Additional LMS module integration (read-only test validation)
+
+The following modules are now included in the Oracle search registry: Court Clerk,
+Court Clerk Designation, Courts, Offices, Office Address, Area of Practice,
+Direction Cases, Direction Case Actions, Advocate Payments, and the AMS tariff
+reference. Their directory fields remain restricted to the reviewed manifest.
+An empty source table is a valid search outcome and is rendered as
+`No records found.`; the application does not synthesize placeholder rows.
+
+The Court Clerk to Designation LEFT OUTER JOIN is supported by live test data:
+294 clerk rows are preserved and all 156 non-null designation references match.
+Courts, Offices, and OfficeAddress each have a non-null, unique candidate key
+in the supplied read-only validation; these are not relabelled as declared
+primary keys and no joins between these three directories are inferred.
+
+The following additional LEFT OUTER JOIN paths are enabled using unique target
+keys (declared primary keys where available, otherwise the read-only validated
+candidate keys): DirectionCases to Courts, Offices, and Cases; DirectionCaseActions
+to DirectionCases and Offices; and AdvocatePayments to AdvocateInformation and
+Cases. The three source tables DirectionCases, DirectionCaseActions, and
+AdvocatePayments currently contain zero rows. Therefore their live reference
+match rates are unknown, not assumed to be 100%. LEFT OUTER JOIN semantics
+preserve source rows and leave unmatched target fields NULL if data is later
+populated. Re-run the aggregate validators after those modules receive data.
+
+The AMS tariff table `AMS.TBL_MD_TARIFFS` has 62 rows and a unique, non-null
+`TRF_CODE`. The registry includes tariff ID, abbreviation, description, and
+the general/industrial meter category codes. Category codes are treated as
+text so leading zeroes such as `000` are preserved. Runtime Oracle metadata
+validation remains the final check of the physical column types.
