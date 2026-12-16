@@ -261,13 +261,20 @@ class OracleReadOnlyDataAccess:
         column = table.c.get(physical_name)
         if column is not None:
             return column
+        normalized_name = physical_name.casefold()
         matches = [
             candidate
             for candidate in table.columns
-            if candidate.name == physical_name
+            if candidate.name.casefold() == normalized_name
+            or candidate.key.casefold() == normalized_name
         ]
         if len(matches) == 1:
             return matches[0]
+        if len(matches) > 1:
+            raise ValueError(
+                f"Reviewed Oracle column {physical_name!r} is ambiguous "
+                f"in reflected table {table.name!r}."
+            )
         raise ValueError(
             f"Reviewed Oracle column {physical_name!r} was not found "
             f"in reflected table {table.name!r}."
