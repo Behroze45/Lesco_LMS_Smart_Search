@@ -112,28 +112,28 @@ def test_oracle_manifest_exposes_all_mapped_advocate_fields():
 
 def test_oracle_manifest_includes_reviewed_business_detail_fields():
     expected = {
-        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status", "accused_status", "accused_status_other", "challan_date", "conviction_date", "conviction_type", "detection_bill_amount", "detection_bill_date", "fine_amount", "imprisonment_term", "investigation_status", "instalment_amount", "instalment_count", "instalments_paid", "payment_status", "probation_fine", "recovery_remarks", "recovery_updated_at", "settled", "settlement_amount", "settlement_date", "stay_vacated_date", "added_by", "added_datetime", "advocate_id", "billing_verification", "billing_verification_date", "circle_code", "customer_id", "document_name", "document_path", "parties_info", "party_office_ids", "recovery_updated_by", "updated_by", "updated_datetime"},
+        "case": {"case_id", "engagement_letter_number", "fir_number", "facts_of_case", "trial_status", "accused_status", "accused_status_other", "challan_date", "conviction_date", "conviction_type", "detection_bill_amount", "detection_bill_date", "fine_amount", "imprisonment_term", "investigation_status", "instalment_amount", "instalment_count", "instalments_paid", "payment_status", "probation_fine", "recovery_remarks", "recovery_updated_at", "settled", "settlement_amount", "settlement_date", "stay_vacated_date", "added_by", "added_datetime", "advocate_id", "billing_verification", "billing_verification_date", "circle_code", "customer_id", "document_name", "document_path", "parties_info", "party_office_ids", "recovery_updated_by", "updated_by", "updated_datetime"},
         "advocate": {"father_name", "authority_name", "notification_number", "total_fee", "cnic"},
-        "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount", "added_by", "added_datetime", "updated_by", "updated_datetime"},
-        "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date", "remarks", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "case_proceeding": {"case_proceeding_id", "disputed_amount", "deferred_amount", "recovered_amount", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "direction_case": {"direction_case_id", "time_limit", "action_by", "forwarded_details", "compliance_date", "remarks", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "tariff": {"tariff_code", "tariff_id", "abbreviation", "description", "general_meter_category", "industrial_meter_category"},
         "advocate_payment": {
-            "amount", "payment_type", "payment_date", "status",
+            "payment_id", "amount", "payment_type", "payment_date", "status",
             "dispatch_number", "dispatch_date", "approved_status",
             "advocate_id", "case_id", "diary_number", "advance_fee",
             "remaining_fee", "total_fee", "remarks", "added_by",
             "added_datetime", "updated_by", "updated_datetime",
         },
         "direction_case_action": {
-            "direction_case_id", "action_type", "compliance_status",
+            "action_id", "direction_case_id", "action_type", "compliance_status",
             "action_date", "remarks", "office_id", "added_datetime", "added_by",
         },
-        "court_clerk": {"clerk_name", "subdivision_code", "designation_id", "mobile_no", "office_address_id", "user_id_ref"},
-        "court_clerk_designation": {"designation_name"},
-        "court": {"court_name", "district_id", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"},
-        "office": {"office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
-        "office_address": {"office_name", "office_code", "office_address", "office_phone"},
-        "area_of_practice": {"name", "status"},
+        "court_clerk": {"court_clerk_id", "clerk_name", "subdivision_code", "designation_id", "mobile_no", "office_address_id", "user_id_ref"},
+        "court_clerk_designation": {"court_clerk_designation_id", "designation_name"},
+        "court": {"court_id", "court_name", "district_id", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
+        "area_of_practice": {"area_of_practice_id", "name", "status"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
