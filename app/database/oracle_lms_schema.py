@@ -301,7 +301,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         fields=_fields(
             direction_case_id=OracleFieldMapping(
                 "DirectionCaseId", "Direction Case ID", "numeric",
-                displayable=False, filterable=True,
+                displayable=True, filterable=True,
             ),
             action_type=OracleFieldMapping(
                 "ActionType", "Action Type", "text", sortable=True
@@ -315,7 +315,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
             office_id=OracleFieldMapping(
                 "OfficeId", "Office ID", "numeric",
-                displayable=False, filterable=True,
+                displayable=True, filterable=True,
             ),
             added_datetime=OracleFieldMapping(
                 "AddedDatetime", "Added Date/Time", "date", sortable=True
