@@ -277,21 +277,21 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
         return False
     entity = next(iter(entities))
     subject_patterns = {
-        "direction_case": r"\\b(direction\\s+cases?|court\\s+directions?|writ\\s+petitions?)\\b",
-        "direction_case_action": r"\\b(direction\\s+case\\s+actions?|compliance\\s+actions?)\\b",
-        "advocate_payment": r"\\b(advocate\\s+payments?|fee\\s+payments?|monthly\\s+payments\\s+due)\\b",
-        "court_clerk": r"\\b(court\\s+clerks?|clerks?)\\b",
-        "court": r"\\b(court\\s+records?|court\\s+lists?|courts)\\b",
-        "office": r"\\b(office\\s+records?|office\\s+lists?|offices)\\b",
-        "office_address": r"\\b(office\\s+addresses?|party\\s+office\\s+addresses?)\\b",
-        "area_of_practice": r"\\b(areas?\\s+of\\s+practice|practice\\s+areas?)\\b",
-        "tariff": r"\\b(tariffs?|tariff\\s+codes?)\\b",
+        "direction_case": r"\b(direction\s+cases?|court\s+directions?|writ\s+petitions?)\b",
+        "direction_case_action": r"\b(direction\s+case\s+actions?|compliance\s+actions?)\b",
+        "advocate_payment": r"\b(advocate\s+payments?|fee\s+payments?|monthly\s+payments\s+due)\b",
+        "court_clerk": r"\b(court\s+clerks?|clerks?)\b",
+        "court": r"\b(court\s+records?|court\s+lists?|courts)\b",
+        "office": r"\b(office\s+records?|office\s+lists?|offices)\b",
+        "office_address": r"\b(office\s+addresses?|party\s+office\s+addresses?)\b",
+        "area_of_practice": r"\b(areas?\s+of\s+practice|practice\s+areas?)\b",
+        "tariff": r"\b(tariffs?|tariff\s+codes?)\b",
     }
     subject = subject_patterns.get(entity)
     if subject is None:
         return False
     normalized = user_query.casefold()
-    request = r"\\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\\b"
+    request = r"\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\b"
     return bool(re.search(subject, normalized) and re.search(request, normalized))
 
 
