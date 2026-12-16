@@ -31,7 +31,6 @@ def test_ui_crawler_skips_destructive_or_export_routes():
     assert _is_safe_same_origin("https://lms.example/cases/update/7", "lms.example")
 
 
-
 def test_redact_url_removes_query_fragment_and_numeric_record_ids():
     assert _redact_url(
         "https://lms.example/app/case-details/65023?caseId=65023#documents"
