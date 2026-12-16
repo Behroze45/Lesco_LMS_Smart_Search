@@ -43,8 +43,8 @@ def _snippet(value: object) -> str:
     """Bound source output and redact common inline secret assignments."""
     line = " ".join(str(value or "").split())
     line = re.sub(
-        r"(?i)(password|passwd|secret|api[_-]?key|token)\\s*[:=]\\s*(['\"]).*?\\2",
-        r"\\1=<redacted>",
+        r"(?i)(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*(['\"]).*?\2",
+        r"\1=<redacted>",
         line,
     )
     return line[:220]
@@ -155,7 +155,7 @@ def main() -> int:
     print(f"Source lines matching report terms (capped at {SOURCE_LIMIT}): {len(source)}")
     print(f"Stored objects with matching source: {len(grouped)}")
 
-    print("\\nMATCHING STORED SOURCE")
+    print("\nMATCHING STORED SOURCE")
     if not grouped:
         print("  No accessible stored source matched the Pending Cases terms.")
     for (object_type, object_name), lines in sorted(grouped.items())[:MAX_OBJECTS]:
@@ -167,7 +167,7 @@ def main() -> int:
         if len(lines) > MAX_LINES_PER_OBJECT:
             print(f"    ... {len(lines) - MAX_LINES_PER_OBJECT} additional matching lines")
 
-    print("\\nRELATED VIEWS")
+    print("\nRELATED VIEWS")
     view_matches = 0
     for row in views:
         definition = str(row.get("TEXT") or "")
@@ -178,7 +178,7 @@ def main() -> int:
     if not view_matches:
         print("  No matching view definitions visible.")
 
-    print("\\nRELATED MATERIALIZED VIEWS")
+    print("\nRELATED MATERIALIZED VIEWS")
     mview_matches = 0
     for row in materialized_views:
         definition = str(row.get("QUERY") or "")
@@ -189,7 +189,7 @@ def main() -> int:
     if not mview_matches:
         print("  No matching materialized-view definitions visible.")
 
-    print("\\nDEPENDENCIES ON CASE TABLES")
+    print("\nDEPENDENCIES ON CASE TABLES")
     if dependencies:
         for row in dependencies[:MAX_OBJECTS]:
             print(
@@ -200,7 +200,7 @@ def main() -> int:
     else:
         print("  No dependencies on Cases/CaseProceeding/CaseStatus visible.")
 
-    print("\\nTRIGGERS ON CASE TABLES")
+    print("\nTRIGGERS ON CASE TABLES")
     if triggers:
         for row in triggers[:MAX_OBJECTS]:
             print(
@@ -211,7 +211,7 @@ def main() -> int:
     else:
         print("  No triggers on Cases/CaseProceeding/CaseStatus visible.")
 
-    print("\\nINTERPRETATION")
+    print("\nINTERPRETATION")
     print(
         "A matching source line is a discovery lead, not proof that it powers "
         "the LMS report. Follow dependencies and verify the report entry point."
