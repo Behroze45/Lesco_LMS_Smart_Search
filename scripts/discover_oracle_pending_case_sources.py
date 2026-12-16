@@ -79,11 +79,14 @@ def main() -> int:
                 connection,
                 f"""
                 SELECT NAME, TYPE, LINE, TEXT
-                FROM ALL_SOURCE
-                WHERE OWNER = :owner
-                  AND ({source_conditions})
-                  AND ROWNUM <= :row_limit
-                ORDER BY TYPE, NAME, LINE
+                FROM (
+                    SELECT NAME, TYPE, LINE, TEXT
+                    FROM ALL_SOURCE
+                    WHERE OWNER = :owner
+                      AND ({source_conditions})
+                    ORDER BY TYPE, NAME, LINE
+                )
+                WHERE ROWNUM <= :row_limit
                 """,
                 {**source_parameters, "row_limit": SOURCE_LIMIT},
             )
