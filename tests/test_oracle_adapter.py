@@ -61,6 +61,18 @@ def test_oracle_query_resolves_all_uppercase_reflected_column_keys():
     assert "00000-0000000-0" in compiled.params.values()
 
 
+def test_oracle_column_resolves_case_normalized_reflection_name():
+    adapter = _adapter()
+    metadata = MetaData()
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("cnic", String(100), key="cnic"),
+    )
+
+    assert adapter._column(advocate_table, "CNIC") is advocate_table.c.cnic
+
+
 def test_oracle_query_compiles_only_allowlisted_physical_columns():
     adapter = _adapter()
     statement = adapter._build_statement(
