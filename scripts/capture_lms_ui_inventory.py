@@ -13,7 +13,7 @@ import csv
 import json
 from collections import deque
 from pathlib import Path
-from urllib.parse import urljoin, urlparse, urlunparse
+import urllib.parse
 
 
 MAX_PAGES_DEFAULT = 150
@@ -21,18 +21,20 @@ NAVIGATION_TIMEOUT_MS = 20_000
 SETTLE_MS = 900
 SKIP_URL_PARTS = (
     "logout", "signout", "delete", "remove", "save", "submit",
-    "update", "insert", "export", "download", "print",
+    "insert", "export", "download", "print",
 )
 
 
 def _normalise_url(url: str) -> str:
-    parsed = urlparse(url)
+    parsed = urllib.parse.urlparse(url)
     path = parsed.path.rstrip("/") or "/"
-    return urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
+    if parsed.fragment:
+        path = parsed.path or "/"
+    return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
 
 
 def _is_safe_same_origin(candidate: str, origin: str) -> bool:
-    parsed = urlparse(candidate)
+    parsed = urllib.parse.urlparse(candidate)
     if parsed.scheme not in {"http", "https"} or parsed.netloc != origin:
         return False
     lowered = parsed.path.casefold()
@@ -96,13 +98,13 @@ async def _capture_page(page) -> dict:
 
 async def _run(args: argparse.Namespace) -> int:
     try:
-        from playwright.async_api import async_playwright
+        from playwright.async_api import Error as PlaywrightError, async_playwright
     except ImportError:
         print("Playwright is missing. Run with: uv run --with playwright python -m scripts.capture_lms_ui_inventory")
         return 2
 
     start_url = args.start_url
-    parsed_start = urlparse(start_url)
+    parsed_start = urllib.parse.urlparse(start_url)
     if parsed_start.scheme not in {"http", "https"} or not parsed_start.netloc:
         print("ERROR: --start-url must be a complete http(s) URL.")
         return 2
@@ -129,7 +131,7 @@ async def _run(args: argparse.Namespace) -> int:
 
         try:
             await page.goto(start_url, wait_until="domcontentloaded")
-        except Exception as error:
+        except PlaywrightError as error:
             print(f"Initial navigation notice: {type(error).__name__}: {error}")
 
         print("\nBrowser khul gaya hai. Original LMS mein normal login kar lein.")
@@ -150,7 +152,7 @@ async def _run(args: argparse.Namespace) -> int:
                 print(f"[{len(pages):03d}] {metadata['title'] or '(untitled)'} | {page.url}")
 
                 for link in metadata["navigation_links"]:
-                    target = _normalise_url(urljoin(page.url, link["href"]))
+                    target = _normalise_url(urllib.parse.urljoin(page.url, link["href"]))
                     if target not in visited and _is_safe_same_origin(target, origin):
                         queue.append(target)
             except Exception as error:
