@@ -139,11 +139,40 @@ def main() -> int:
                 )
                 return 2
 
+            structure = latest_message.evaluate(
+                """element => {
+                    const testIds = Array.from(
+                        element.querySelectorAll("[data-testid]")
+                    ).map(node => node.getAttribute("data-testid"));
+                    const uniqueTestIds = [...new Set(testIds)];
+                    return {
+                        textLength: (element.innerText || "").trim().length,
+                        testIds: uniqueTestIds,
+                        dataFrames: element.querySelectorAll(
+                            '[data-testid="stDataFrame"]'
+                        ).length,
+                        metrics: element.querySelectorAll(
+                            '[data-testid="stMetric"]'
+                        ).length,
+                        alerts: element.querySelectorAll(
+                            '[data-testid="stAlert"]'
+                        ).length,
+                        tables: element.querySelectorAll("table").length,
+                        images: element.querySelectorAll("img").length
+                    };
+                }"""
+            )
             print(
                 "Dashboard UI: response rendered but remains unclassified. "
-                "Inspect the local browser session; response content was not "
-                "copied to the terminal."
+                "Structural diagnostics (no response text or row data):"
             )
+            print(f"Assistant text length: {structure['textLength']}")
+            print(f"Rendered dataframes: {structure['dataFrames']}")
+            print(f"Rendered metrics: {structure['metrics']}")
+            print(f"Rendered alerts: {structure['alerts']}")
+            print(f"Rendered HTML tables: {structure['tables']}")
+            print(f"Rendered images: {structure['images']}")
+            print("Rendered component types: " + ", ".join(structure["testIds"]))
             return 2
         except PlaywrightTimeoutError:
             print(
