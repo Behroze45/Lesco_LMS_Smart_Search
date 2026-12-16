@@ -162,4 +162,5 @@ def test_advocate_registry_maps_all_physical_advocate_information_columns():
         field.physical_column for field in advocate.fields.values()
     } == expected_physical_columns
     assert all(field.displayable for field in advocate.fields.values())
-    assert "cnic" not in advocate.fields
+    assert advocate.fields["cnic"].displayable
+    assert advocate.fields["cnic"].filterable
