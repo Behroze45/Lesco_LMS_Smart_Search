@@ -56,8 +56,9 @@ def _fields(**items: OracleFieldMapping) -> Mapping[str, OracleFieldMapping]:
     return MappingProxyType(dict(items))
 
 
-# Key columns are included for internal query identity only and are never
-# displayable/filterable. Sensitive identifiers and document paths are omitted.
+# Primary keys remain internal identity columns. Other reviewed business,
+# contact, financial, document and audit fields remain available to Smart Search;
+# sensitive query values are masked before the LLM and restored only in Python.
 ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
     "tariff": OracleEntityMapping(
         entity="tariff",
@@ -666,10 +667,13 @@ def validate_oracle_mappings(
             errors.append(f"Missing mapped table: {entity.table}")
             continue
 
-        columns_by_name = {column.name: column for column in table.columns}
+        # Oracle drivers may normalize unquoted identifiers (for example CNIC)
+        # to lowercase during reflection. Resolve names case-insensitively while
+        # preserving the exact physical spelling in the manifest and SQL layer.
+        columns_by_name = {column.name.casefold(): column for column in table.columns}
         available_columns = set(columns_by_name)
         for key_column in entity.key_columns:
-            if key_column not in available_columns:
+            if key_column.casefold() not in available_columns:
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
 
         if entity.key_review == "declared_primary_key":
@@ -681,7 +685,7 @@ def validate_oracle_mappings(
                 )
 
         for logical_name, field in entity.fields.items():
-            if field.column not in available_columns:
+            if field.column.casefold() not in available_columns:
                 errors.append(
                     f"Missing mapped column: {entity.table}.{field.column} "
                     f"(logical field {entity.entity}.{logical_name})"
@@ -689,13 +693,13 @@ def validate_oracle_mappings(
                 continue
 
             actual_type = _logical_oracle_type(
-                columns_by_name[field.column].data_type
+                columns_by_name[field.column.casefold()].data_type
             )
             if actual_type != field.data_type:
                 errors.append(
                     f"Data-type mismatch for {entity.table}.{field.column}: "
                     f"expected {field.data_type}, found "
-                    f"{actual_type or columns_by_name[field.column].data_type}"
+                    f"{actual_type or columns_by_name[field.column.casefold()].data_type}"
                 )
 
     for relation in ORACLE_RELATIONSHIPS:
