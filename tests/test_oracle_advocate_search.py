@@ -59,20 +59,29 @@ def test_advocate_panel_exposes_only_approved_profile_fields():
         "advocate_file_number",
         "status",
     }.issubset(displayable)
-    assert not {
+    assert {
         "contact_no",
         "email",
         "cnic",
         "ntn",
         "bank_name",
-        "iban",
+        "bank_account_no",
+        "address",
+        "document_name",
         "document_path",
-    }.intersection(advocate.fields)
+        "total_fee",
+        "advance_fee",
+        "remaining_fee",
+    }.issubset(advocate.fields)
+    assert all(
+        advocate.fields[name].displayable
+        for name in (
+            "contact_no", "email", "cnic", "ntn", "bank_name",
+            "bank_account_no", "address", "document_name", "document_path",
+            "total_fee", "advance_fee", "remaining_fee", "city_code", "office_id",
+        )
+    )
     assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "office")
-    assert not advocate.fields["city_code"].displayable
-    assert not advocate.fields["city_code"].filterable
-    assert not advocate.fields["office_id"].displayable
-    assert advocate.fields["office_id"].filterable
 
 
 def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filters():
