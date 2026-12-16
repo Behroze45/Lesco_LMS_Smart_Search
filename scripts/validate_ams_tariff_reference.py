@@ -33,7 +33,9 @@ def _logical_type(data_type: str) -> str | None:
     normalized = data_type.upper().strip()
     if normalized.startswith(("NUMBER", "FLOAT", "INTEGER", "DECIMAL")):
         return "numeric"
-    if normalized.startswith(("VARCHAR", "NVARCHAR", "CHAR", "NCHAR", "CLOB", "NCLOB", "LONG")):
+    if normalized.startswith(
+        ("VARCHAR", "NVARCHAR", "CHAR", "NCHAR", "CLOB", "NCLOB", "LONG")
+    ):
         return "text"
     if normalized.startswith(("DATE", "TIMESTAMP")):
         return "date"
@@ -147,23 +149,27 @@ def main() -> int:
         actual = column_types.get(name)
         passed = actual == expected
         type_checks.append(passed)
-        print(f"  {name}: expected={expected}, actual={actual or 'unsupported/missing'}, {'PASS' if passed else 'FAIL'}")
+        status = "PASS" if passed else "FAIL"
+        print(
+            f"  {name}: expected={expected}, "
+            f"actual={actual or 'unsupported/missing'}, {status}"
+        )
     print("Available reviewed display columns:")
     print("  " + ", ".join(selected_names))
     print("Tariff reference rows (maximum 100):")
     for row in rows:
         print("  " + " | ".join(f"{name}={row[name]}" for name in selected_names))
 
-    if not is_unique:
+    if not is_unique or not all(type_checks):
         print(
-            "NOT READY: TRF_CODE cannot be used as the entity key. "
-            "No Smart Search route has been enabled."
+            "NOT READY: tariff key or mapped column types do not match the "
+            "reviewed registry. Correct the mapping before deployment."
         )
         return 1
 
     print(
-        "PASS: TRF_CODE is unique and non-null. "
-        "This validates a candidate key only; registry integration is next."
+        "PASS: TRF_CODE is unique and non-null; all six mapped physical "
+        "column types match the registry."
     )
     return 0
 
