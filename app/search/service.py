@@ -211,6 +211,62 @@ def _is_full_detail_request(user_query: str) -> bool:
     return any(pattern.search(user_query) for pattern in _FULL_DETAIL_PATTERNS)
 
 
+def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize a broad advocate directory request for LMS-style default columns."""
+    if settings.database_type != "oracle":
+        return False
+    if not plan.result_tables or any(
+        table.base_entity != "advocate" for table in plan.result_tables
+    ):
+        return False
+    normalized = user_query.casefold()
+    return bool(
+        re.search(r"\\b(advocates?|wakeel|wakeelon|lawyers?)\\b", normalized)
+        and re.search(
+            r"\\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\\b",
+            normalized,
+        )
+    )
+
+
+def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
+    """Use the original Advocate Details business columns, excluding unrelated fees."""
+    directory_fields = (
+        "name",
+        "father_name",
+        "advocate_type",
+        "appointment_type",
+        "city_code",
+        "office_id",
+        "contact_no",
+        "email",
+        "cnic",
+        "ntn",
+        "bank_account_no",
+        "bank_name",
+        "address",
+        "appointment_date",
+        "appointment_duration",
+        "expiry_date",
+        "authority_name",
+        "notification_number",
+        "advocate_file_number",
+        "status",
+        "document_name",
+        "document_path",
+    )
+    columns = [
+        FieldReference(entity="advocate", field=name)
+        for name in directory_fields
+    ]
+    return plan.model_copy(update={
+        "result_tables": [
+            table.model_copy(update={"columns": columns})
+            for table in plan.result_tables
+        ]
+    })
+
+
 def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
     """Replace planner-selected columns with every approved display field."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
@@ -426,7 +482,9 @@ def run_search(
 
     # Python owns identifier routing and all final plan validation.
     plan = enforce_identifier_routes(plan, masked_query.replacements)
-    if settings.database_type == "oracle" and _is_full_detail_request(cleaned_query):
+    if _is_advocate_directory_request(cleaned_query, plan):
+        plan = _apply_oracle_advocate_directory_columns(plan)
+    elif settings.database_type == "oracle" and _is_full_detail_request(cleaned_query):
         plan = _apply_oracle_full_detail_columns(plan)
     plan = normalize_search_plan(plan)
     validate_search_plan(plan)
