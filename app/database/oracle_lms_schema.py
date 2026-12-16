@@ -156,6 +156,20 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             settlement_amount=OracleFieldMapping("SettlementAmount", "Settlement Amount", "numeric"),
             settlement_date=OracleFieldMapping("SettlementDate", "Settlement Date", "date"),
             stay_vacated_date=OracleFieldMapping("StayVacatedDate", "Stay Vacated Date", "date"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
+            billing_verification=OracleFieldMapping("BillingVerification", "Billing Verification", "numeric"),
+            billing_verification_date=OracleFieldMapping("BillingVerificationDate", "Billing Verification Date", "date"),
+            circle_code=OracleFieldMapping("CircleCode", "Circle Code", "text"),
+            customer_id=OracleFieldMapping("CustomerId", "Customer ID", "numeric"),
+            document_name=OracleFieldMapping("DocumentName", "Document Name", "text"),
+            document_path=OracleFieldMapping("DocumentPath", "Document Path", "text"),
+            parties_info=OracleFieldMapping("PartiesInfo", "Parties Information", "text"),
+            party_office_ids=OracleFieldMapping("PartyOfficeIds", "Party Office IDs", "text"),
+            recovery_updated_by=OracleFieldMapping("RecoveryUpdatedBy", "Recovery Updated By", "numeric"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "advocate": OracleEntityMapping(
@@ -195,6 +209,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             user_id=OracleFieldMapping("UserId", "User ID", "numeric"),
             bank_account_no=OracleFieldMapping("BankAccountNo", "Bank Account / IBAN", "text"),
             bank_name=OracleFieldMapping("BankName", "Bank Name", "text"),
+            cnic=OracleFieldMapping("CNIC", "CNIC", "text"),
         ),
     ),
     "case_proceeding": OracleEntityMapping(
@@ -212,6 +227,10 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             disputed_amount=OracleFieldMapping("DisputedAmount", "Disputed Amount", "numeric"),
             deferred_amount=OracleFieldMapping("DeferredAmount", "Deferred Amount", "numeric"),
             recovered_amount=OracleFieldMapping("RecoveredAmount", "Recovered Amount", "numeric"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "direction_case": OracleEntityMapping(
@@ -240,6 +259,11 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             connected_file_number=OracleFieldMapping("ConnectedFileNo", "Connected File Number", "text"),
             compliance_date=OracleFieldMapping("ComplianceDate", "Compliance Date", "date"),
             source_case_id=OracleFieldMapping("SourceCaseId", "Source Case ID", "numeric"),
+            remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "advocate_payment": OracleEntityMapping(
@@ -255,6 +279,17 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             dispatch_number=OracleFieldMapping("DispatchNo", "Dispatch Number", "text"),
             dispatch_date=OracleFieldMapping("DispatchDate", "Dispatch Date", "date", sortable=True),
             approved_status=OracleFieldMapping("ApprovedStatus", "Approval Status", "numeric"),
+            advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            diary_number=OracleFieldMapping("DiaryNo", "Diary Number", "text"),
+            advance_fee=OracleFieldMapping("AdvanceFee", "Advance Fee", "numeric"),
+            remaining_fee=OracleFieldMapping("RemainingFee", "Remaining Fee", "numeric"),
+            total_fee=OracleFieldMapping("TotalFee", "Total Fee", "numeric"),
+            remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "direction_case_action": OracleEntityMapping(
@@ -284,6 +319,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             added_datetime=OracleFieldMapping(
                 "AddedDatetime", "Added Date/Time", "date", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
         ),
     ),
     "court_clerk": OracleEntityMapping(
@@ -300,8 +336,11 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             ),
             designation_id=OracleFieldMapping(
                 "DesignationId", "Designation ID", "numeric",
-                displayable=False, filterable=True,
+                displayable=True, filterable=True,
             ),
+            mobile_no=OracleFieldMapping("MobileNo", "Mobile Number", "text"),
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
+            user_id_ref=OracleFieldMapping("UserIdRef", "User ID Reference", "numeric"),
         ),
     ),
     "court_clerk_designation": OracleEntityMapping(
@@ -328,9 +367,17 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             status=OracleFieldMapping(
                 "Status", "Office Status", "numeric", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
             subdivision_code=OracleFieldMapping(
                 "SubdivisionCode", "Subdivision Code", "text", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "office_address": OracleEntityMapping(
@@ -348,6 +395,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             office_address=OracleFieldMapping(
                 "OfficeAddress", "Office Address", "text"
             ),
+            office_phone=OracleFieldMapping("OfficePhone", "Office Phone", "text"),
         ),
     ),
     "court": OracleEntityMapping(
@@ -365,6 +413,10 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             status=OracleFieldMapping(
                 "Status", "Court Status", "numeric", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
     "area_of_practice": OracleEntityMapping(
@@ -376,9 +428,17 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             name=OracleFieldMapping(
                 "AreaOfPracticeName", "Area of Practice", "text", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
             status=OracleFieldMapping(
                 "Status", "Status", "numeric", sortable=True
             ),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     )
 })
