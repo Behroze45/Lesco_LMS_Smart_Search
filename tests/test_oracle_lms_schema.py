@@ -288,6 +288,27 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
     assert validate_oracle_mappings(tables) == ()
 
 
+def test_oracle_mapping_validation_accepts_driver_normalized_cnic_name():
+    table = _table("AdvocateInformation", ["AdvocateId"])
+    columns = tuple(
+        OracleColumn(
+            "cnic" if column.name == "CNIC" else column.name,
+            column.data_type,
+            column.nullable,
+        )
+        for column in table.columns
+    )
+    normalized = OracleTable(
+        name=table.name,
+        columns=columns,
+        primary_key=table.primary_key,
+        foreign_keys=table.foreign_keys,
+    )
+
+    errors = validate_oracle_mappings((normalized,))
+    assert not any("AdvocateInformation.CNIC" in error for error in errors)
+
+
 def test_validate_oracle_mappings_rejects_physical_type_mismatch():
     tables = (
         _table(
