@@ -22,8 +22,10 @@ interchangeable with `ADVOCATE_INFORMATION`.
 
 ## Column and key verification
 
-The current column export confirms every allowlisted physical column exists.
-The manifest's logical types are aligned to the exported Oracle types:
+The runtime metadata check is authoritative for the live test database. It
+identified `AdvocateInformation.CNIC` as absent, so CNIC is deliberately not
+mapped until its exact physical column name is verified. The manifest's
+remaining logical types are aligned to the exported Oracle types:
 `NUMBER` fields are numeric, `DATE` fields are dates, and
 `VARCHAR2`/`NVARCHAR2` fields are text. The runtime metadata
 validator now checks these types as well as column existence and declared
@@ -69,8 +71,10 @@ are integrated and covered by tests.
 - User activity/network logs.
 - Customer table `TBL_CUSTOMERS` until a separate privacy and field approval.
 - History, deleted-history, backup, duplicate, and staging objects.
-- Sensitive advocate fields including CNIC, NTN, contact, email, address,
-  document paths, and unverified enrollment-number aliases.
+- Sensitive advocate fields including NTN, contact, email, address, and
+  document paths remain excluded from LLM planning. CNIC is not mapped because
+  `AdvocateInformation.CNIC` is absent from live runtime metadata; do not infer
+  or substitute a similarly named column without verification.
 - Court lookup joins remain disabled because the earlier key-match check did
   not support a reliable `Cases.CourtId -> Courts.CourtId` relationship.
 
