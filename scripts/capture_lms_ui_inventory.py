@@ -11,9 +11,9 @@ import argparse
 import asyncio
 import csv
 import json
+import urllib.parse
 from collections import deque
 from pathlib import Path
-import urllib.parse
 
 
 MAX_PAGES_DEFAULT = 150
