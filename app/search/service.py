@@ -232,6 +232,7 @@ def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
 def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
     """Use the original Advocate Details business columns, excluding unrelated fees."""
     directory_fields = (
+        "title",
         "name",
         "father_name",
         "advocate_type",
