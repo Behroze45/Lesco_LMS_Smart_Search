@@ -1,0 +1,30 @@
+from scripts.capture_lms_ui_inventory import (
+    _is_safe_same_origin,
+    _normalise_url,
+)
+
+
+def test_normalise_url_preserves_hash_based_spa_routes():
+    first = _normalise_url("https://lms.example/app/#/cases")
+    second = _normalise_url("https://lms.example/app/#/advocates")
+
+    assert first == "https://lms.example/app/#/cases"
+    assert second == "https://lms.example/app/#/advocates"
+    assert first != second
+
+
+def test_normalise_url_removes_trailing_path_slash():
+    assert _normalise_url("https://lms.example/app/") == "https://lms.example/app"
+
+
+def test_ui_crawler_only_follows_same_origin_http_links():
+    assert _is_safe_same_origin("https://lms.example/cases", "lms.example")
+    assert not _is_safe_same_origin("https://other.example/cases", "lms.example")
+    assert not _is_safe_same_origin("javascript:void(0)", "lms.example")
+
+
+def test_ui_crawler_skips_destructive_or_export_routes():
+    assert not _is_safe_same_origin("https://lms.example/logout", "lms.example")
+    assert not _is_safe_same_origin("https://lms.example/cases/delete/7", "lms.example")
+    assert not _is_safe_same_origin("https://lms.example/reports/export", "lms.example")
+    assert _is_safe_same_origin("https://lms.example/cases/update/7", "lms.example")
