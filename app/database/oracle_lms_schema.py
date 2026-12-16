@@ -67,8 +67,15 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         schema="AMS",
         fields=_fields(
             tariff_code=OracleFieldMapping("TRF_CODE", "Tariff Code", "numeric", sortable=True),
+            tariff_id=OracleFieldMapping("TRF_ID", "Tariff ID", "numeric", sortable=True),
             abbreviation=OracleFieldMapping("TRF_ABBREVIATION", "Tariff Abbreviation", "text", sortable=True),
             description=OracleFieldMapping("TRF_DESCRIPTION", "Tariff Description", "text"),
+            general_meter_category=OracleFieldMapping(
+                "GENERALMETER_CATEGORY", "General Meter Category", "text"
+            ),
+            industrial_meter_category=OracleFieldMapping(
+                "INDUSTRIALMETER_CATEGORY", "Industrial Meter Category", "text"
+            ),
         ),
     ),
     "case": OracleEntityMapping(
@@ -414,6 +421,118 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "references matched; the remaining clerk rows have NULL designation. "
             "A LEFT OUTER JOIN returned exactly 294 rows, preserving every clerk. "
             "Approved for court-clerk-to-designation LEFT OUTER JOIN only."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="direction_case_court",
+        left_entity="direction_case",
+        left_column="CourtId",
+        right_entity="court",
+        right_column="CourtId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "The CourtId target candidate key is non-null and unique in the "
+            "read-only Courts validation (5 rows). DirectionCases currently "
+            "contains zero rows, so reference match rates cannot be measured. "
+            "A LEFT OUTER JOIN is used to preserve direction-case rows if the "
+            "module is populated; unmatched court details remain NULL."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="direction_case_office",
+        left_entity="direction_case",
+        left_column="ActionByOfficeId",
+        right_entity="office",
+        right_column="OfficeId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "The OfficeId target candidate key is non-null and unique in the "
+            "read-only Offices validation (5 rows). DirectionCases currently "
+            "contains zero rows, so reference match rates cannot be measured. "
+            "LEFT OUTER JOIN preserves direction-case rows if populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="direction_case_source_case",
+        left_entity="direction_case",
+        left_column="SourceCaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Cases.CaseId is a declared primary key. DirectionCases currently "
+            "contains zero rows, so source-case reference match rates cannot "
+            "be measured. LEFT OUTER JOIN preserves direction-case rows if "
+            "populated; unmatched source-case details remain NULL."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="direction_case_action_parent",
+        left_entity="direction_case_action",
+        left_column="DirectionCaseId",
+        right_entity="direction_case",
+        right_column="DirectionCaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "DirectionCases.DirectionCaseId is a declared primary key. "
+            "DirectionCaseActions currently contains zero rows, so reference "
+            "match rates cannot be measured. LEFT OUTER JOIN preserves action "
+            "rows if populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="direction_case_action_office",
+        left_entity="direction_case_action",
+        left_column="OfficeId",
+        right_entity="office",
+        right_column="OfficeId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Offices.OfficeId is non-null and unique in the read-only candidate "
+            "key validation. DirectionCaseActions currently contains zero rows, "
+            "so reference match rates cannot be measured. LEFT OUTER JOIN "
+            "preserves action rows if populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="advocate_payment_advocate",
+        left_entity="advocate_payment",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "AdvocateInformation.AdvocateId is non-null and unique in the live "
+            "read-only validation. AdvocatePayments currently contains zero "
+            "rows, so payment reference match rates cannot be measured. LEFT "
+            "OUTER JOIN preserves payment rows if populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="advocate_payment_case",
+        left_entity="advocate_payment",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Cases.CaseId is a declared primary key. AdvocatePayments currently "
+            "contains zero rows, so payment reference match rates cannot be "
+            "measured. LEFT OUTER JOIN preserves payment rows if populated."
         ),
         production_ready=True,
     ),
