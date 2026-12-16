@@ -48,6 +48,84 @@ class TestEntityIntent(unittest.TestCase):
                 {"advocate_payment", "advocate"},
             )
 
+    def test_direction_case_directory_uses_all_mapped_display_fields(self):
+        with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
+            self.assertEqual(
+                mentioned_entity_types("direction cases ki list dikhao"),
+                {"direction_case"},
+            )
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Direction Cases",
+                    base_entity="direction_case",
+                    columns=[FieldReference(entity="direction_case", field="file_number")],
+                ),
+            ],
+            explanation="Showing direction cases.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+        with (
+            patch("app.search.service.settings", SimpleNamespace(database_type="oracle", query_default_limit=100)),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search("direction cases ki list dikhao", data_access=fake_db)
+        self.assertEqual(outcome.action, "search")
+        expected = {
+            name for name, field in __import__(
+                "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
+            ).ORACLE_SCHEMA_REGISTRY.get_entity("direction_case").fields.items()
+            if field.displayable
+        }
+        self.assertEqual(
+            {column.field for column in outcome.plan.result_tables[0].columns},
+            expected,
+        )
+        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        fake_db.execute_search.assert_called_once()
+
+    def test_direction_case_action_directory_uses_all_mapped_display_fields(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Direction Case Actions",
+                    base_entity="direction_case_action",
+                    columns=[FieldReference(entity="direction_case_action", field="action_type")],
+                ),
+            ],
+            explanation="Showing compliance actions.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+        with (
+            patch("app.search.service.settings", SimpleNamespace(database_type="oracle", query_default_limit=100)),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "direction case actions ki list dikhao",
+                data_access=fake_db,
+            )
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(
+            {column.field for column in outcome.plan.result_tables[0].columns},
+            {"action_type", "compliance_status", "action_date", "remarks", "added_datetime"},
+        )
+        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        fake_db.execute_search.assert_called_once()
+
     def test_oracle_court_clerk_phrase_does_not_match_court_entity(self):
         with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
