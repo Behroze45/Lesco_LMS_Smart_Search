@@ -298,7 +298,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
         )
 
-    def test_oracle_cnic_is_masked_and_rejected_without_approved_route(self):
+    def test_oracle_cnic_is_masked_and_routed_to_exact_advocate_field(self):
         query = "show advocate with CNIC 35202-1234567-1"
         masked = mask_sensitive_identifiers(query)
         self.assertNotIn("35202-1234567-1", masked.text)
@@ -322,14 +322,15 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
             explanation="Advocate lookup",
         )
-        with (
-            patch(
-                "app.security.identifier_registry.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            self.assertRaisesRegex(ValueError, "not configured"),
+        with patch(
+            "app.security.identifier_registry.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
             enforce_identifier_routes(plan, masked.replacements)
+        condition = plan.result_tables[0].filters[0]
+        self.assertEqual(condition.entity, "advocate")
+        self.assertEqual(condition.field, "cnic")
+        self.assertEqual(condition.value, "35202-1234567-1")
 
     def test_separate_case_requests_remain_separate_tables(self):
         query = (
