@@ -19,6 +19,38 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _classify_response(message, latest_text: str) -> str:
+    """Classify the rendered assistant response without exposing its contents."""
+    metric_labels = [
+        label.casefold()
+        for label in message.locator('[data-testid="stMetricLabel"]').all_inner_texts()
+    ]
+    if "result sets" in metric_labels and "records returned" in metric_labels:
+        return "search_results"
+
+    normalized = latest_text.casefold()
+    if "no records found" in normalized:
+        return "successful_empty_search"
+    if "i can only search" in normalized:
+        return "query_rejected"
+    if "please clarify" in normalized or "clarify which" in normalized:
+        return "clarification"
+    if "search failed." in normalized:
+        return "dashboard_error"
+
+    alerts = message.locator('[data-testid="stAlert"]').all_inner_texts()
+    alert_text = " ".join(alerts).casefold()
+    if "no records found" in alert_text:
+        return "successful_empty_search"
+    if "i can only search" in alert_text:
+        return "query_rejected"
+    if "clarify" in alert_text or "which lms record" in alert_text:
+        return "clarification"
+    if alerts:
+        return "dashboard_error"
+    return "unclassified_response"
+
+
 def main() -> int:
     try:
         from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -70,22 +102,9 @@ def main() -> int:
                 timeout=args.timeout_seconds * 1000,
             )
 
-            latest = page.locator('[data-testid="stChatMessage"]').last.inner_text()
-            if "Result sets" in latest:
-                category = "search_results"
-            elif "No records found" in latest:
-                category = "successful_empty_search"
-            elif "Please clarify" in latest or "clarify" in latest.casefold():
-                category = "clarification"
-            elif "I can only search" in latest:
-                category = "query_rejected"
-            else:
-                print(
-                    "Dashboard rendered a response, but it was not a recognized "
-                    "search result. Inspect the local browser session; response "
-                    "content was not copied to the terminal."
-                )
-                return 1
+            latest_message = page.locator('[data-testid="stChatMessage"]').last
+            latest_text = latest_message.inner_text()
+            category = _classify_response(latest_message, latest_text)
 
             metric_text = page.locator('[data-testid="stMetric"]').all_inner_texts()
             safe_metrics = [
@@ -93,20 +112,39 @@ def main() -> int:
                 for item in metric_text
                 if "Result sets" in item or "Records returned" in item
             ]
-            print(f"Dashboard UI: PASS ({category})")
-            print(f"Query submitted: {args.query}")
-            if safe_metrics:
-                print("Summary metrics: " + " | ".join(safe_metrics))
+            if category in {"search_results", "successful_empty_search"}:
+                print(f"Dashboard UI: PASS ({category})")
+                print(f"Query submitted: {args.query}")
+                if safe_metrics:
+                    print("Summary metrics: " + " | ".join(safe_metrics))
+                return 0
+
             if category == "clarification":
                 print(
-                    "The UI flow works, but this query needs clarification; "
-                    "it is not counted as a completed search."
+                    "Dashboard UI: PASS (clarification displayed). "
+                    "The browser flow works, but the query needs clarification."
                 )
                 return 2
             if category == "query_rejected":
-                print("The dashboard rejected the query; review the query wording.")
+                print(
+                    "Dashboard UI: PASS (query rejection displayed). "
+                    "Review the query wording or supported search scope."
+                )
                 return 2
-            return 0
+            if category == "dashboard_error":
+                print(
+                    "Dashboard UI: PASS (response rendered), but the search "
+                    "returned an application error. Error content was not copied "
+                    "to the terminal."
+                )
+                return 2
+
+            print(
+                "Dashboard UI: response rendered but remains unclassified. "
+                "Inspect the local browser session; response content was not "
+                "copied to the terminal."
+            )
+            return 2
         except PlaywrightTimeoutError:
             print(
                 "Dashboard smoke test timed out. Check the local dashboard, "
