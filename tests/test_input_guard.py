@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from app.search.schemas import (
     FieldReference,
@@ -165,7 +166,9 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
     def test_routes_cnic_to_verified_advocate_field(self):
         masked = mask_sensitive_identifiers("Search advocate CNIC 35202-1234567-1")
         plan = self.make_plan("__CNIC_1__", field="cnic")
-        validate_sensitive_identifier_usage(plan, masked.replacements)
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, masked.replacements)
         self.assertEqual(plan.result_tables[0].filters[0].field, "cnic")
 
     def test_masks_ip_address_before_llm_processing(self):
@@ -204,7 +207,9 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             "__BANK_ACCOUNT_1__",
             field="bank_account_no",
         )
-        validate_sensitive_identifier_usage(plan, masked.replacements)
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, masked.replacements)
         self.assertEqual(
             plan.result_tables[0].filters[0].field,
             "bank_account_no",
