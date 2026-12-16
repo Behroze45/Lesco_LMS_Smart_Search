@@ -138,6 +138,52 @@ def _render_snapshot(snapshot, turn_index):
             if rows:
                 frame = pd.DataFrame(rows, columns=table.get("columns", []))
                 frame = frame.fillna("—").replace(r"^\\s*$", "—", regex=True)
+                if "Title" in frame.columns and "Advocate Name" in frame.columns:
+                    titles = frame.pop("Title")
+                    frame["Advocate Name"] = [
+                        f"{title} {name}" if title != "—" else name
+                        for title, name in zip(titles, frame["Advocate Name"], strict=True)
+                    ]
+                page_key = (
+                    f"result_page_{st.session_state.get('chat_id')}_"
+                    f"{turn_index}_{index}"
+                )
+                page_size = 20
+                page_count = max(1, (len(frame) + page_size - 1) // page_size)
+                current_page = min(st.session_state.get(page_key, 1), page_count)
+                st.session_state[page_key] = current_page
+                nav_left, nav_status, nav_right = st.columns([1, 3, 1])
+                with nav_left:
+                    if st.button(
+                        "← Previous", key=f"{page_key}_previous",
+                        disabled=current_page <= 1, width="stretch",
+                    ):
+                        st.session_state[page_key] = current_page - 1
+                        st.rerun()
+                with nav_status:
+                    st.caption(
+                        f"Page {current_page} of {page_count} · "
+                        f"Showing {(current_page - 1) * page_size + 1}–"
+                        f"{min(current_page * page_size, len(frame))} of {len(frame)} records"
+                    )
+                with nav_right:
+                    if st.button(
+                        "Next →", key=f"{page_key}_next",
+                        disabled=current_page >= page_count, width="stretch",
+                    ):
+                        st.session_state[page_key] = current_page + 1
+                        st.rerun()
+                page_frame = frame.iloc[
+                    (current_page - 1) * page_size : current_page * page_size
+                ]
+                st.dataframe(
+                    page_frame.style.set_properties(
+                        **{"font-size": "16px", "white-space": "normal"}
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                    height=min(720, max(240, 48 * (len(page_frame) + 1))),
+                )
                 st.dataframe(
                     frame,
                     width="stretch",
