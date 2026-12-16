@@ -1,6 +1,5 @@
 from datetime import date
 
-import pytest
 from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
 from sqlalchemy.dialects import oracle
 
