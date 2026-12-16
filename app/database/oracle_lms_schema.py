@@ -383,10 +383,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             subdivision_code=OracleFieldMapping(
                 "SubdivisionCode", "Subdivision Code", "text", sortable=True
             ),
-            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
-            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
-            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
-            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
+
         ),
     ),
     "office_address": OracleEntityMapping(
@@ -447,10 +444,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             status=OracleFieldMapping(
                 "Status", "Status", "numeric", sortable=True
             ),
-            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
-            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
-            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
-            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
+
         ),
     )
 })
