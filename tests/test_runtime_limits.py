@@ -89,3 +89,4 @@ def test_planner_prompt_uses_configured_limits():
     assert "Maximum limit: 60." in prompt
     assert "Maximum 3 result tables." in prompt
     assert '"limit": 30' in prompt
+    assert "Use only advocate fields and relationships defined by the active database schema." in prompt
