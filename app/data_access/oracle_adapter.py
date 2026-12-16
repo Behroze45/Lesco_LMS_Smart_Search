@@ -422,7 +422,7 @@ class OracleReadOnlyDataAccess:
                 offset += batch_size
                 if offset > MAX_OFFSET:
                     raise ValueError(
-                         "Oracle directory exceeds the safe 100,000-row retrieval "
+                        "Oracle directory exceeds the safe 100,000-row retrieval "
                         "boundary. Narrow the search to continue."
                     )
             results.extend(combined or [])
