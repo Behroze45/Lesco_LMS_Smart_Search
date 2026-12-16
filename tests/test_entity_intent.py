@@ -138,6 +138,62 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.plan.result_tables[0].limit, 500)
         fake_db.execute_search.assert_called_once()
 
+    def test_remaining_oracle_module_directories_use_all_mapped_fields(self):
+        cases = (
+            ("office", "office records ki list dikhao"),
+            ("office_address", "office addresses ki list dikhao"),
+            ("court", "court records ki list dikhao"),
+            ("area_of_practice", "areas of practice ki list dikhao"),
+            ("tariff", "tariffs ki list dikhao"),
+            ("advocate_payment", "advocate payments ki list dikhao"),
+        )
+        responses = []
+        expected_fields = {}
+        for entity, query in cases:
+            plan = SearchPlan(
+                operation="search",
+                result_tables=[
+                    ResultTablePlan(
+                        title=f"{entity} directory",
+                        base_entity=entity,
+                        columns=[FieldReference(entity=entity, field=next(
+                            name for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
+                            if definition.displayable
+                        ))],
+                    ),
+                ],
+                explanation=f"Showing {entity} records.",
+            )
+            responses.append(json.dumps({
+                "action": "search",
+                "search_plan": plan.model_dump(),
+                "clarification_question": None,
+            }))
+            expected_fields[entity] = {
+                name
+                for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
+                if definition.displayable
+            }
+
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+        with (
+            patch("app.search.service.settings", SimpleNamespace(database_type="oracle", query_default_limit=100)),
+            patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", side_effect=responses),
+        ):
+            for (entity, query), expected in zip(cases, expected_fields.values(), strict=True):
+                outcome = run_search(query, data_access=fake_db)
+                self.assertEqual(outcome.action, "search")
+                self.assertEqual(
+                    {column.field for column in outcome.plan.result_tables[0].columns},
+                    expected,
+                )
+                self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+
+        self.assertEqual(fake_db.execute_search.call_count, len(cases))
+
     def test_court_clerk_directory_includes_approved_designation_name(self):
         plan = SearchPlan(
             operation="search",
