@@ -48,7 +48,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             if field.displayable
         }
         self.assertEqual(actual, expected)
-        self.assertNotIn("document_path", actual)
+        self.assertIn("document_path", actual)
 
 
 class TestSearchServiceMasking(unittest.TestCase):
