@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 from app.search.entity_intent import mentioned_entity_types
 from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
 from app.search.service import run_search as _run_search
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
 
 def run_search(*args, **kwargs):
@@ -74,14 +75,14 @@ class TestEntityIntent(unittest.TestCase):
         fake_db.execute_search.return_value = []
         with (
             patch("app.search.service.settings", SimpleNamespace(database_type="oracle", query_default_limit=100)),
+            patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")),
+            patch("app.search.service.validate_search_plan"),
             patch("app.search.service.ask_ollama", return_value=response),
         ):
             outcome = run_search("direction cases ki list dikhao", data_access=fake_db)
         self.assertEqual(outcome.action, "search")
         expected = {
-            name for name, field in __import__(
-                "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
-            ).ORACLE_SCHEMA_REGISTRY.get_entity("direction_case").fields.items()
+            name for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("direction_case").fields.items()
             if field.displayable
         }
         self.assertEqual(
