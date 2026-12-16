@@ -85,6 +85,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CaseId",),
         key_review="declared_primary_key",
         fields=_fields(
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
             category=OracleFieldMapping("CaseType", "Case Type", "numeric", sortable=True),
@@ -219,6 +220,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CaseProceedingId",),
         key_review="candidate_key_not_declared_primary_key",
         fields=_fields(
+            case_proceeding_id=OracleFieldMapping("CaseProceedingId", "Case Proceeding ID", "numeric"),
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             hearing_date=OracleFieldMapping("DateOfHearing", "Hearing Date", "date", sortable=True),
             hearing_status=OracleFieldMapping("HearingDateStatus", "Hearing Status", "numeric", sortable=True),
@@ -240,6 +242,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("DirectionCaseId",),
         key_review="declared_primary_key",
         fields=_fields(
+            direction_case_id=OracleFieldMapping("DirectionCaseId", "Direction Case ID", "numeric"),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
             writ_petition_number=OracleFieldMapping("WPNo", "Writ Petition Number", "text", sortable=True),
             title=OracleFieldMapping("Title", "Title", "text", sortable=True),
@@ -273,6 +276,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("PaymentId",),
         key_review="declared_primary_key",
         fields=_fields(
+            payment_id=OracleFieldMapping("PaymentId", "Payment ID", "numeric"),
             amount=OracleFieldMapping("Amount", "Payment Amount", "numeric", sortable=True),
             payment_type=OracleFieldMapping("PaymentType", "Payment Type", "text", sortable=True),
             payment_date=OracleFieldMapping("PaymentDate", "Payment Date", "date", sortable=True),
@@ -299,6 +303,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("ActionId",),
         key_review="declared_primary_key",
         fields=_fields(
+            action_id=OracleFieldMapping("ActionId", "Action ID", "numeric"),
             direction_case_id=OracleFieldMapping(
                 "DirectionCaseId", "Direction Case ID", "numeric",
                 displayable=True, filterable=True,
@@ -329,6 +334,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CourtClerkId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
+            court_clerk_id=OracleFieldMapping("CourtClerkId", "Court Clerk ID", "numeric"),
             clerk_name=OracleFieldMapping(
                 "CourtClerkName", "Court Clerk Name", "text", sortable=True
             ),
@@ -350,6 +356,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CourtClerkDesignationId",),
         key_review="candidate_key_not_declared_primary_key",
         fields=_fields(
+            court_clerk_designation_id=OracleFieldMapping("CourtClerkDesignationId", "Court Clerk Designation ID", "numeric"),
             designation_name=OracleFieldMapping(
                 "CourtClerkDesignationName", "Designation Name", "text",
                 sortable=True,
@@ -362,6 +369,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("OfficeId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
+            office_id=OracleFieldMapping("OfficeId", "Office ID", "numeric"),
             office_name=OracleFieldMapping(
                 "OfficeName", "Office Name", "text", sortable=True
             ),
@@ -387,6 +395,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("OfficeAddressId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
             office_name=OracleFieldMapping(
                 "OfficeName", "Office Name", "text", sortable=True
             ),
@@ -405,6 +414,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CourtId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
+            court_id=OracleFieldMapping("CourtId", "Court ID", "numeric"),
             court_name=OracleFieldMapping(
                 "CourtName", "Court Name", "text", sortable=True
             ),
@@ -426,6 +436,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("AreaOfPracticeId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
+            area_of_practice_id=OracleFieldMapping("AreaOfPracticeId", "Area of Practice ID", "numeric"),
             name=OracleFieldMapping(
                 "AreaOfPracticeName", "Area of Practice", "text", sortable=True
             ),
