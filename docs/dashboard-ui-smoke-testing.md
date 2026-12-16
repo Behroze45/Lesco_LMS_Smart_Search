@@ -67,9 +67,10 @@ reduce the goal of full coverage for approved original-LMS display fields.
 ## Exit codes
 
 - `0`: dashboard rendered search results or a successful empty result.
-- `1`: dashboard unavailable, timed out, or rendered an unrecognized/error response.
-- `2`: dashboard rendered a clarification or rejected-query response; the browser
-  flow worked, but the requested search was not completed.
+- `1`: dashboard unavailable or the browser test timed out.
+- `2`: dashboard rendered a clarification, rejected query, application error, or
+  response that the smoke test could not classify. The browser flow completed, but
+  the requested search was not confirmed.
 
 This smoke test is not report-parity certification. A module is accepted only after
 field mapping, aggregate counts, row-level spot checks, pagination, sorting, and
