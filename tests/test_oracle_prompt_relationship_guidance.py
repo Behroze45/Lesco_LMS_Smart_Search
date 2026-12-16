@@ -3,6 +3,26 @@ from types import SimpleNamespace
 from app.llm import prompt
 
 
+def test_oracle_prompt_keeps_advocate_panel_searches_independent(monkeypatch):
+    monkeypatch.setattr(
+        prompt,
+        "settings",
+        SimpleNamespace(
+            database_type="oracle",
+            query_default_limit=100,
+            query_max_limit=500,
+            query_max_tables=5,
+        ),
+    )
+
+    generated_prompt = prompt.build_prompt("advocate details")
+
+    assert "use advocate as the base_entity" in generated_prompt
+    assert "search only advocate records" in generated_prompt
+    assert "unless the user explicitly asks for" in generated_prompt
+    assert "contact, email, CNIC, NTN, banking and document fields are excluded" in generated_prompt
+
+
 def test_oracle_prompt_describes_only_live_approved_relationships(monkeypatch):
     monkeypatch.setattr(
         prompt,
