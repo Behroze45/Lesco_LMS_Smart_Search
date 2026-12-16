@@ -138,14 +138,42 @@ def _render_snapshot(snapshot, turn_index):
             if rows:
                 frame = pd.DataFrame(rows, columns=table.get("columns", []))
                 frame = frame.fillna("—").replace(r"^\\s*$", "—", regex=True)
-                st.dataframe(frame, use_container_width=True, hide_index=True)
-                st.download_button(
-                    "Download CSV",
-                    frame.to_csv(index=False).encode("utf-8-sig"),
-                    file_name=f"lesco_search_results_{index}.csv",
-                    mime="text/csv",
-                    key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                st.dataframe(
+                    frame,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=min(560, max(180, 38 * (len(frame) + 1))),
                 )
+                export_col, copy_col = st.columns(2)
+                with export_col:
+                    st.download_button(
+                        "Download CSV",
+                        frame.to_csv(index=False).encode("utf-8-sig"),
+                        file_name=f"lesco_search_results_{index}.csv",
+                        mime="text/csv",
+                        key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                        use_container_width=True,
+                    )
+                with copy_col:
+                    st.download_button(
+                        "Download Excel-compatible TSV",
+                        frame.to_csv(index=False, sep="\\t").encode("utf-8-sig"),
+                        file_name=f"lesco_search_results_{index}.tsv",
+                        mime="text/tab-separated-values",
+                        key=f"tsv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                        use_container_width=True,
+                    )
+                with st.expander("Copy table to send for field review"):
+                    st.caption(
+                        "Neeche headers aur rows select karke copy karein. "
+                        "Tab-separated format Excel mein bhi seedha paste hota hai."
+                    )
+                    st.text_area(
+                        "Copyable table",
+                        value=frame.to_csv(index=False, sep="\\t"),
+                        height=min(420, max(140, 28 * (len(frame) + 1))),
+                        key=f"copy_table_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                    )
             else:
                 st.caption("No records found for this part of the request.")
         timing = snapshot.get("elapsed")
