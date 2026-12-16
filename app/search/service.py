@@ -307,6 +307,13 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
             for name, definition in entity.fields.items()
             if definition.displayable
         ]
+        if table.base_entity == "court_clerk":
+            columns.append(
+                FieldReference(
+                    entity="court_clerk_designation",
+                    field="designation_name",
+                )
+            )
         if not columns:
             raise ValueError(
                 f"No directory fields are configured for {table.base_entity}."
