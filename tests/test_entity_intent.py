@@ -1,5 +1,6 @@
 import json
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from app.search.entity_intent import mentioned_entity_types
@@ -25,7 +26,7 @@ class TestEntityIntent(unittest.TestCase):
         )
 
     def test_detects_oracle_only_entity_types(self):
-        with patch("app.search.entity_intent.settings.database_type", "oracle"):
+        with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
                 mentioned_entity_types("court clerk ka record dikhao"),
                 {"court_clerk"},
@@ -44,7 +45,7 @@ class TestEntityIntent(unittest.TestCase):
             )
 
     def test_oracle_court_clerk_phrase_does_not_match_court_entity(self):
-        with patch("app.search.entity_intent.settings.database_type", "oracle"):
+        with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
                 mentioned_entity_types("court clerk details"),
                 {"court_clerk"},
