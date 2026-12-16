@@ -26,6 +26,11 @@ class TestEntityIntent(unittest.TestCase):
             {"consumer", "case"},
         )
 
+    def test_entity_terms_require_word_boundaries(self):
+        with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
+            self.assertEqual(mentioned_entity_types("clerkship records"), set())
+            self.assertEqual(mentioned_entity_types("officeholder records"), set())
+
     def test_detects_oracle_only_entity_types(self):
         with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
