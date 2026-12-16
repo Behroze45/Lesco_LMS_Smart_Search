@@ -137,7 +137,7 @@ def _render_snapshot(snapshot, turn_index):
             st.markdown(f"**{index}. {table.get('title', 'Search results')}** · {len(rows)} records")
             if rows:
                 frame = pd.DataFrame(rows, columns=table.get("columns", []))
-                frame = frame.fillna("—").replace(r"^\\s*$", "—", regex=True)
+                frame = frame.fillna("—").replace(to_replace=r"^\s*$", value="—", regex=True)
                 if "Title" in frame.columns and "Advocate Name" in frame.columns:
                     titles = frame.pop("Title")
                     frame["Advocate Name"] = [
@@ -183,12 +183,6 @@ def _render_snapshot(snapshot, turn_index):
                     width="stretch",
                     hide_index=True,
                     height=min(720, max(240, 48 * (len(page_frame) + 1))),
-                )
-                st.dataframe(
-                    frame,
-                    width="stretch",
-                    hide_index=True,
-                    height=min(560, max(180, 38 * (len(frame) + 1))),
                 )
                 export_col, copy_col = st.columns(2)
                 with export_col:
