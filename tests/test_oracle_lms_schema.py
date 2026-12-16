@@ -109,7 +109,7 @@ def test_oracle_manifest_exposes_all_mapped_advocate_fields():
 
 def test_oracle_manifest_includes_reviewed_business_detail_fields():
     expected = {
-        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status"},
+        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status", "accused_status", "accused_status_other", "challan_date", "conviction_date", "conviction_type", "detection_bill_amount", "detection_bill_date", "fine_amount", "imprisonment_term", "investigation_status", "instalment_amount", "instalment_count", "instalments_paid", "payment_status", "probation_fine", "recovery_remarks", "recovery_updated_at", "settled", "settlement_amount", "settlement_date", "stay_vacated_date"},
         "advocate": {"father_name", "authority_name", "notification_number", "total_fee"},
         "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
         "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
