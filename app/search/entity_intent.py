@@ -28,36 +28,31 @@ _ENTITY_TERMS = {
 }
 
 _ORACLE_ENTITY_TERMS = {
-    "tariff": ("tariff", "tariffs"),
+    "tariff": ("tariff", "tariffs", "tariff code", "tariff reference"),
     "advocate_payment": (
-        "advocate payment", "advocate payments", "advocate fee", "advocate fees",
-        "non-panel advance", "non-panel advances", "monthly payment due",
-        "monthly payments due",
+        "advocate payment", "advocate payments", "fee payment",
+        "fee payments", "monthly payments due",
     ),
     "direction_case_action": (
         "direction case action", "direction case actions",
         "compliance action", "compliance actions",
     ),
-    "court_clerk": (
-        "court clerk", "court clerks", "clerk info", "clerk compliance",
-        "clerk report", "court clerk report",
+    "court_clerk": ("court clerk", "court clerks", "clerk", "clerks"),
+    "court": ("court records", "court list", "courts"),
+    "office_address": (
+        "office address", "office addresses", "party office address",
+        "party office addresses",
     ),
-    "court_clerk_designation": (
-        "court clerk designation", "court clerk designations",
-        "clerk designation", "clerk designations",
+    "office": ("office records", "office list", "offices"),
+    "area_of_practice": (
+        "area of practice", "areas of practice", "practice area",
+        "practice areas",
     ),
-    "court": ("courts", "court list", "court details", "add court"),
-    "office": (
-        "office", "offices", "party office", "party offices",
-        "office-wise", "office wise",
-    ),
-    "office_address": ("office address", "office addresses"),
-    "area_of_practice": ("area of practice", "areas of practice"),
 }
 
 
 def mentioned_entity_types(query: str) -> set[str]:
-    """Return LMS entity types explicitly named by the user.
+    """Return LMS record types explicitly named by the user.
 
     This does not infer an entity from a person's name or from the LLM's
     proposed plan. It only recognizes explicit record-type terminology.
@@ -71,7 +66,7 @@ def mentioned_entity_types(query: str) -> set[str]:
 
     for entity, terms in entity_terms.items():
         for term in terms:
-            if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", normalized):
+            if re.search(rf"(?<!\\w){re.escape(term)}(?!\\w)", normalized):
                 found.add(entity)
                 break
 
