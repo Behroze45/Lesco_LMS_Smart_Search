@@ -1,4 +1,4 @@
-"""Inspect reviewed Case Details lookup labels and classification values.
+""""Inspect reviewed Case Details lookup labels and classification values.
 
 This reads only small lookup tables, not case/business records. It does not
 modify Oracle objects or enable any Smart Search mapping.
@@ -27,22 +27,28 @@ def main() -> int:
     lookup_queries = (
         (
             "CaseStatus",
-            f'SELECT "CaseStatusId", "CaseStatusName", "Status" '
-            f'FROM {owner}."CaseStatus" ORDER BY "CaseStatusId"',
+            (
+                f'SELECT "CaseStatusId", "CaseStatusName", "Status" '
+                f'FROM {owner}."CaseStatus" ORDER BY "CaseStatusId"'
+            ),
             ("CaseStatusId", "CaseStatusName", "Status"),
         ),
         (
             "NatureOfCase",
-            f'SELECT "NatureOfCaseId", "NatureOfCaseName", "CaseTypeId", "Status" '
-            f'FROM {owner}."NatureOfCase" ORDER BY "CaseTypeId", "NatureOfCaseId"',
+            (
+                f'SELECT "NatureOfCaseId", "NatureOfCaseName", "CaseTypeId", "Status" '
+                f'FROM {owner}."NatureOfCase" ORDER BY "CaseTypeId", "NatureOfCaseId"'
+            ),
             ("NatureOfCaseId", "NatureOfCaseName", "CaseTypeId", "Status"),
         ),
         (
             "NatureOfDispute",
-            f'SELECT "NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", '
-            f'"Status" '
-            f'FROM {owner}."NatureOfDispute" '
-            f'ORDER BY "CaseTypeId", "NatureOfDisputeId"',
+            (
+                f'SELECT "NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", '
+                f'"Status" '
+                f'FROM {owner}."NatureOfDispute" '
+                f'ORDER BY "CaseTypeId", "NatureOfDisputeId"'
+            ),
             ("NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", "Status"),
         ),
     )
@@ -68,7 +74,7 @@ def main() -> int:
     print("Read-only lookup data only; no Cases or other business rows queried.")
     print("No Oracle objects modified and no Smart Search mappings enabled.")
     for table, columns, rows in snapshots:
-        print(f"\n{table} ({len(rows)} rows)")
+        print(f"\\n{table} ({len(rows)} rows)")
         print(" | ".join(columns))
         for row in rows:
             values = (
@@ -76,7 +82,7 @@ def main() -> int:
                 for column in columns
             )
             print(" | ".join(values))
-    print("\nInspection complete.")
+    print("\\nInspection complete.")
     return 0
 
 
