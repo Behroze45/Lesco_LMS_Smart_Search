@@ -74,7 +74,7 @@ def _login_screen():
     with st.form("login_form"):
         username = st.text_input("Username", placeholder="Enter username")
         password = st.text_input("Password", type="password", placeholder="Enter password")
-        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
     if submitted:
         user = authenticate(username, password)
         if user:
@@ -140,7 +140,7 @@ def _render_snapshot(snapshot, turn_index):
                 frame = frame.fillna("—").replace(r"^\\s*$", "—", regex=True)
                 st.dataframe(
                     frame,
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True,
                     height=min(560, max(180, 38 * (len(frame) + 1))),
                 )
@@ -152,16 +152,16 @@ def _render_snapshot(snapshot, turn_index):
                         file_name=f"lesco_search_results_{index}.csv",
                         mime="text/csv",
                         key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
-                        use_container_width=True,
+                        width="stretch",
                     )
                 with copy_col:
                     st.download_button(
                         "Download Excel-compatible TSV",
-                        frame.to_csv(index=False, sep="\\t").encode("utf-8-sig"),
+                        frame.to_csv(index=False, sep="\t").encode("utf-8-sig"),
                         file_name=f"lesco_search_results_{index}.tsv",
                         mime="text/tab-separated-values",
                         key=f"tsv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
-                        use_container_width=True,
+                        width="stretch",
                     )
                 with st.expander("Copy table to send for field review"):
                     st.caption(
@@ -170,7 +170,7 @@ def _render_snapshot(snapshot, turn_index):
                     )
                     st.text_area(
                         "Copyable table",
-                        value=frame.to_csv(index=False, sep="\\t"),
+                        value=frame.to_csv(index=False, sep="\t"),
                         height=min(420, max(140, 28 * (len(frame) + 1))),
                         key=f"copy_table_{st.session_state.get('chat_id')}_{turn_index}_{index}",
                     )
@@ -204,7 +204,7 @@ def _render_sidebar(user):
         st.markdown('<div class="brand">LESCO · IT DIRECTORATE</div>', unsafe_allow_html=True)
         st.subheader("Smart Search")
         st.caption(f"Signed in as **{user['username']}** · {user['role'].title()}")
-        if st.button("＋  New chat", use_container_width=True):
+        if st.button("＋  New chat", width="stretch"):
             _new_chat(user["username"])
         st.divider()
         st.markdown("**Recent chats**")
@@ -213,14 +213,14 @@ def _render_sidebar(user):
             label = title if len(title) <= 34 else title[:31] + "..."
             chat_col, menu_col = st.columns([8, 1])
             with chat_col:
-                if st.button(label, key=f"chat_{chat['session_id']}", use_container_width=True):
+                if st.button(label, key=f"chat_{chat['session_id']}", width="stretch"):
                     _load_selected_chat(user["username"], chat["session_id"])
             with menu_col, st.popover("⋯", help="Chat options"):
                 if st.button(
                     "Delete chat",
                     key=f"delete_chat_{chat['session_id']}",
                     type="secondary",
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     delete_chat(user["username"], chat["session_id"])
                     if st.session_state.get("chat_id") == chat["session_id"]:
@@ -233,11 +233,11 @@ def _render_sidebar(user):
                 audit_rows = recent_audit()
                 st.caption("Permanent query log. Search results are not stored here.")
                 if audit_rows:
-                    st.dataframe(pd.DataFrame(audit_rows), use_container_width=True, hide_index=True)
+                    st.dataframe(pd.DataFrame(audit_rows), width="stretch", hide_index=True)
                 else:
                     st.caption("No queries recorded yet.")
         st.divider()
-        if st.button("Sign out", use_container_width=True):
+        if st.button("Sign out", width="stretch"):
             for key in ("user", "chat_id", "transcript"):
                 st.session_state.pop(key, None)
             st.rerun()
