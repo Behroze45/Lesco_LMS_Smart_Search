@@ -96,7 +96,7 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
         "direction_case_action", "direction_case_id"
     )
     assert direction_case_id.physical_column == "DirectionCaseId"
-    assert not direction_case_id.displayable and direction_case_id.filterable
+    assert direction_case_id.displayable and direction_case_id.filterable
     action_timestamp = ORACLE_SCHEMA_REGISTRY.get_field(
         "direction_case_action", "added_datetime"
     )
