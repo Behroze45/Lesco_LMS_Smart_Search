@@ -143,3 +143,21 @@ def test_advocate_panel_rejects_unapproved_personal_fields():
 
     with pytest.raises(ValueError, match="Unknown LMS field"):
         adapter._validate(request)
+
+
+
+def test_advocate_registry_maps_all_physical_advocate_information_columns():
+    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+    expected_physical_columns = {
+        "AdvocateId", "AdvocateType", "Title", "AdvocateName", "FatherName",
+        "ContactNo", "CNIC", "NTNNo", "CityCode", "Address", "AppointmentType",
+        "AppointmentDate", "Duration", "ExpiryDate", "AuthorityName",
+        "NotificationNo", "DocumentName", "DocumentPath", "AddedBy",
+        "AddedDatetime", "UpdatedBy", "UpdatedDatetime", "AdvocateFileNo",
+        "Status", "TotalFee", "AdvanceFee", "RemainingFee", "OfficeId",
+        "Email", "UserId", "BankAccountNo", "BankName",
+    }
+    assert {
+        field.physical_column for field in advocate.fields.values()
+    } == expected_physical_columns
+    assert all(field.displayable for field in advocate.fields.values())
