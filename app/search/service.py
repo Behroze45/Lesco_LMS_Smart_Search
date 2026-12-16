@@ -269,21 +269,29 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
 
 
 def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
-    """Recognize broad directory requests for mapped Oracle legal modules."""
+    """Recognize broad directory requests for mapped Oracle LMS modules."""
     if settings.database_type != "oracle" or not plan.result_tables:
         return False
     entities = {table.base_entity for table in plan.result_tables}
     if len(entities) != 1:
         return False
     entity = next(iter(entities))
-    if entity not in {"direction_case", "direction_case_action"}:
+    subject_patterns = {
+        "direction_case": r"\\b(direction\\s+cases?|court\\s+directions?|writ\\s+petitions?)\\b",
+        "direction_case_action": r"\\b(direction\\s+case\\s+actions?|compliance\\s+actions?)\\b",
+        "advocate_payment": r"\\b(advocate\\s+payments?|fee\\s+payments?|monthly\\s+payments\\s+due)\\b",
+        "court_clerk": r"\\b(court\\s+clerks?|clerks?)\\b",
+        "court": r"\\b(court\\s+records?|court\\s+lists?|courts)\\b",
+        "office": r"\\b(office\\s+records?|office\\s+lists?|offices)\\b",
+        "office_address": r"\\b(office\\s+addresses?|party\\s+office\\s+addresses?)\\b",
+        "area_of_practice": r"\\b(areas?\\s+of\\s+practice|practice\\s+areas?)\\b",
+        "tariff": r"\\b(tariffs?|tariff\\s+codes?)\\b",
+    }
+    subject = subject_patterns.get(entity)
+    if subject is None:
         return False
     normalized = user_query.casefold()
-    if entity == "direction_case":
-        subject = r"\b(direction\s+cases?|court\s+directions?|writ\s+petitions?)\b"
-    else:
-        subject = r"\b(direction\s+case\s+actions?|compliance\s+actions?)\b"
-    request = r"\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\b"
+    request = r"\\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\\b"
     return bool(re.search(subject, normalized) and re.search(request, normalized))
 
 
