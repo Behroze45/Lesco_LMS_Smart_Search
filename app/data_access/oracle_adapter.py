@@ -250,6 +250,20 @@ class OracleReadOnlyDataAccess:
         raise ValueError(f"Unsupported Oracle filter operator: {operator}.")
 
     @staticmethod
+    def _format_value(value: Any) -> str:
+        """Convert Oracle scalar and LOB values into display-safe text."""
+        if value is None:
+            return ""
+        if isinstance(value, (date, datetime)):
+            return value.isoformat()
+        read_lob = getattr(value, "read", None)
+        if callable(read_lob):
+            value = read_lob()
+            if value is None:
+                return ""
+        return str(value)
+
+    @staticmethod
     def _column(table: Table, physical_name: str):
         """Resolve a physical Oracle column despite dialect-normalized keys.
 
@@ -498,9 +512,7 @@ class OracleReadOnlyDataAccess:
             row = {}
             for index, label in enumerate(labels):
                 value = record[f"result_{index}"]
-                if isinstance(value, (date, datetime)):
-                    value = value.isoformat()
-                row[label] = "" if value is None else str(value)
+                row[label] = self._format_value(value)
             rows.append(row)
         return [{"title": request.title, "table": SearchResultTable(
             columns=labels, rows=rows
