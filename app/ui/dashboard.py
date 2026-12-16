@@ -58,7 +58,7 @@ st.markdown(
     div[data-testid="stMetricValue"] { font-size:1.35rem; }
     div[data-testid="stChatInput"] textarea { border-radius:28px !important; min-height:52px !important; }
     div[data-testid="stChatInput"] { padding-top:.4rem; }
-    div[data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+    div[data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:1rem; }\n    div[data-testid="stDataFrame"] [role="grid"] { font-size:1rem !important; }\n    div[data-testid="stDataFrame"] [role="columnheader"] { font-size:1rem !important; font-weight:700; }
     div.stButton > button { border-radius:10px; }
     hr { border-color:var(--border); }
     </style>
