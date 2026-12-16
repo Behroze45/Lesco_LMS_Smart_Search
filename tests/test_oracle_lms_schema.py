@@ -240,8 +240,9 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         ),
         _table(
             "AdvocatePayments",
-            ["PaymentId", "Amount", "PaymentType", "PaymentDate", "Status",
-             "DispatchNo", "DispatchDate", "ApprovedStatus"],
+            ["PaymentId", "AdvocateId", "CaseId", "Amount", "PaymentType",
+             "PaymentDate", "Status", "DispatchNo", "DispatchDate",
+             "ApprovedStatus"],
             ["PaymentId"],
         ),
         _table(
