@@ -35,6 +35,32 @@ def _case_table():
     )
 
 
+def test_oracle_query_resolves_all_uppercase_reflected_column_keys():
+    adapter = _adapter()
+    metadata = MetaData()
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric, primary_key=True),
+        # Oracle dialect normalizes an unquoted all-uppercase identifier's
+        # SQLAlchemy collection key, while preserving its physical name.
+        Column("CNIC", String(100), key="cnic"),
+    )
+
+    statement = adapter._build_statement(
+        advocate_table,
+        OracleQuery(
+            entity="advocate",
+            columns=("cnic",),
+            filters=(OracleFilter("cnic", "equals", "00000-0000000-0"),),
+        ),
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+
+    assert '"AdvocateInformation"."CNIC"' in str(compiled)
+    assert "00000-0000000-0" in compiled.params.values()
+
+
 def test_oracle_query_compiles_only_allowlisted_physical_columns():
     adapter = _adapter()
     statement = adapter._build_statement(
