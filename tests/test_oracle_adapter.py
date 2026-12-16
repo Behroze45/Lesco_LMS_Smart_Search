@@ -34,6 +34,16 @@ def _case_table():
         Column("CaseId", Numeric, primary_key=True),
     )
 
+def test_oracle_lob_values_are_read_before_display():
+    class FakeLob:
+        def read(self):
+            return "Parties and case details"
+
+    assert OracleReadOnlyDataAccess._format_value(FakeLob()) == (
+        "Parties and case details"
+    )
+    assert OracleReadOnlyDataAccess._format_value(None) == ""
+
 
 def test_oracle_query_resolves_normalized_reflected_column_keys():
     adapter = _adapter()
