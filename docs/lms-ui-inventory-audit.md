@@ -19,11 +19,15 @@ The capture is a snapshot of the user's authenticated test account and visible m
 | Unique LMS routes (excluding portal root) | 35 |
 | Duplicate route visit | Dashboard |
 | Unique LMS routes with form labels | 34 |
-| Unique LMS routes with at least one result table | 26 |
+| Unique LMS routes with at least one result table | 27 |
 | Result table instances across unique routes | 30 |
 | Add Case route | Captured, but no form labels, inputs, selects, or result headers captured |
+| Total table-column labels across unique routes | 500 |
+| Total visible form labels across unique routes | 279 |
+| Dropdown/select controls | 94 |
+| Input controls | 182 |
 
-Note: the 26 count above excludes the portal root and counts distinct routes, not individual tables. Several pages contain multiple result tables (notably Theft Ageing and Cases up to 1 Lac).
+Note: counts exclude the portal root and count distinct LMS routes, not individual tables. Several pages contain multiple result tables (notably Theft Ageing and Cases up to 1 Lac).
 
 ## Captured route inventory
 
@@ -153,6 +157,40 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 4. Inspect Add Case and pages with missing result headers through safe UI metadata capture; do not submit or mutate forms.
 5. Keep Advocate contact/identity/bank/document fields and Consumer/CIBS data excluded unless the appropriate data owner explicitly approves them.
 6. Update the Smart Search allowlist only after the field and relationship evidence gates pass.
+
+## Complete UI control ledger refresh
+
+The earlier first-pass CSV contained the 279 form labels and 496 of the 500 table-column labels. Four headers from Theft Ageing and Cases up to 1 Lac were missing. The refreshed local artifact `lms_ui_oracle_reconciliation_full.csv` now contains **1,056 rows**:
+
+- 500 table-column labels, with table and position metadata;
+- 279 form labels;
+- 94 dropdown/select controls, with option counts only;
+- 182 input controls, with input type and placeholder metadata;
+- one explicit Add Case capture-gap row.
+
+Dropdown option text is deliberately omitted from the refreshed CSV. The raw UI capture includes large advocate-name option lists, which are not needed to establish the existence of a lookup control and should not be redistributed as a mapping artifact. The file contains no selected form values or business rows.
+
+The prior first-pass candidate set had 192 `mapped_candidate` row occurrences representing 37 distinct exact table/column pairs; 56 `relationship_backed_candidate` row occurrences representing eight distinct table/column pairs. These remain candidates, not semantic approvals. A source column can exist physically while representing a different business concept.
+
+## Physical schema cross-check — prepared, awaiting local input
+
+The user's local Oracle exporter previously reported 112 tables and 1,550 columns. The actual JSON export bytes are not attached to this audit session, so this turn has not independently checked the candidate names against all 1,550 physical columns.
+
+An offline validator is now available at `scripts/reconcile_lms_ui_oracle_schema.py`. It consumes the refreshed CSV and `.local_audit/oracle_schema/oracle_full_schema_inventory.json`, checks exact-case table/column existence and reports all columns not mentioned by the current candidate map. It performs no Oracle connection and reads no business rows. Even a candidate that exists in the metadata is reported as metadata existence only; it does not approve the semantic mapping, a join, sensitivity, or Smart Search exposure.
+
+To run it on the workstation after pulling the code, save the downloaded full CSV as `.local_audit/lms_ui_oracle_reconciliation_full.csv` and run:
+
+~~~cmd
+git pull --ff-only origin oracle-readonly-foundation
+uv run python -m scripts.reconcile_lms_ui_oracle_schema
+~~~
+
+Outputs are created locally under `.local_audit/reconciliation/`:
+- `lms_ui_oracle_schema_validation.csv`
+- `oracle_columns_not_referenced_by_ui_candidates.csv`
+- `lms_ui_oracle_schema_validation.md`
+
+These generated audit files should remain local and must not be committed to GitHub.
 
 ## Completion status
 
