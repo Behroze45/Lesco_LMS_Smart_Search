@@ -13,7 +13,7 @@ import csv
 import json
 from collections import deque
 from pathlib import Path
-from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlunparse
 
 
 MAX_PAGES_DEFAULT = 150
@@ -26,7 +26,9 @@ SKIP_URL_PARTS = (
 
 
 def _normalise_url(url: str) -> str:
-    return urldefrag(url)[0].rstrip("/") or url
+    parsed = urlparse(url)
+    path = parsed.path.rstrip("/") or "/"
+    return urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
 
 
 def _is_safe_same_origin(candidate: str, origin: str) -> bool:
