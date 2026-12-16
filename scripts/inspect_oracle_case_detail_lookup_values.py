@@ -39,7 +39,8 @@ def main() -> int:
         ),
         (
             "NatureOfDispute",
-            f'SELECT "NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", "Status" '
+            f'SELECT "NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", '
+            f'"Status" '
             f'FROM {owner}."NatureOfDispute" '
             f'ORDER BY "CaseTypeId", "NatureOfDisputeId"',
             ("NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", "Status"),
@@ -70,8 +71,11 @@ def main() -> int:
         print(f"\n{table} ({len(rows)} rows)")
         print(" | ".join(columns))
         for row in rows:
-            print(" | ".join(str(row[column]) if row[column] is not None else "NULL"
-                             for column in columns))
+            values = (
+                str(row[column]) if row[column] is not None else "NULL"
+                for column in columns
+            )
+            print(" | ".join(values))
     print("\nInspection complete.")
     return 0
 
