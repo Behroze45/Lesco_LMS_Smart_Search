@@ -93,8 +93,9 @@ def test_oracle_query_uses_bind_parameters_not_user_sql():
 def test_oracle_query_rejects_non_displayable_or_unknown_fields():
     adapter = _adapter()
 
-    with pytest.raises(ValueError, match="not displayable"):
-        adapter._validate(OracleQuery(entity="advocate", columns=("name", "office_id")))
+    adapter._validate(
+        OracleQuery(entity="advocate", columns=("name", "office_id"))
+    )
 
     with pytest.raises(ValueError, match="Unknown LMS field"):
         adapter._validate(OracleQuery(entity="case", columns=("password",)))
@@ -130,7 +131,7 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
         )
 
 
-def test_oracle_query_allows_internal_filter_but_rejects_its_display_and_sort():
+def test_oracle_query_allows_display_filter_and_sort_for_mapped_office_field():
     adapter = _adapter()
 
     adapter._validate(
@@ -141,14 +142,13 @@ def test_oracle_query_allows_internal_filter_but_rejects_its_display_and_sort():
         )
     )
 
-    with pytest.raises(ValueError, match="not sortable"):
-        adapter._validate(
-            OracleQuery(
-                entity="advocate",
-                columns=("name",),
-                sort_by=(OracleSort("office_id"),),
-            )
+    adapter._validate(
+        OracleQuery(
+            entity="advocate",
+            columns=("name", "office_id"),
+            sort_by=(OracleSort("office_id"),),
         )
+    )
 
 
 def test_oracle_query_validates_filter_types_and_limits():
