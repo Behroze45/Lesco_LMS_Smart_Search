@@ -52,6 +52,25 @@ Status: initial reconciliation of the original LMS Case Details screen against t
 | Sub Division | `Cases.SubdivisionCode` and/or office hierarchy | Raw code mapping exists; correct label/source not established |
 | Party Office | Candidate `Cases.PartyOfficeId` | Numeric ID mapped; lookup label/source not established |
 
+## Live Oracle lookup-integrity evidence (2026-12-16)
+
+The user ran `scripts.validate_oracle_case_detail_lookups` against the read-only LMS test schema. The validator returned aggregate counts only:
+
+| Lookup / candidate | Lookup rows | Key quality | Case reference coverage |
+|---|---:|---|---|
+| `CaseStatus` | 18 | 18 non-null, 18 distinct, 0 duplicate groups | `Cases.CaseStatusId`: 51,066 non-null; 51,066 matched |
+| `NatureOfCase` | 29 | 29 non-null, 29 distinct, 0 duplicate groups | `Cases.NatureOfCaseId`: 51,066 non-null; 51,066 matched |
+| `NatureOfDispute` | 45 | 45 non-null, 45 distinct, 0 duplicate groups | `Cases.NatureOfDisputeId`: 51,066 non-null; 51,066 matched |
+| `Courts` | 5 | 5 non-null, 5 distinct, 0 duplicate groups | `Cases.CourtId`: 51,066 non-null; only 108 matched |
+| `Offices` | 5 | 5 non-null, 5 distinct, 0 duplicate groups | `Cases.OfficeId` and `Cases.PartyOfficeId`: zero non-null values |
+| `Circle` | 9 | 9 non-null, 9 distinct, 0 duplicate groups | No case-to-circle relationship validated |
+
+Additional classification evidence: `NatureOfCase` contains 2 distinct non-null `CaseTypeId` values; `NatureOfDispute` contains 1. This does not establish that either column maps to `Cases.CaseType`; that mapping remains unresolved.
+
+**Decision:** key integrity and reference coverage are verified for the three case lookup tables, but user-facing label mappings are not yet enabled. Their actual key/label values and active-status semantics must be inspected first. Courts, Offices, and Circle must not be joined to Cases on the current evidence.
+
+The next read-only inspection is implemented in `scripts/inspect_oracle_case_detail_lookup_values.py`. It reads only the 18, 29, and 45 lookup rows, including labels, status flags, and CaseTypeId classifications; it does not query case records or enable mappings.
+
 ## Immediate engineering conclusions
 
 1. The case manifest already contains many fields that were not in the narrow default result projection. Default search output and complete-detail output must be audited separately.
