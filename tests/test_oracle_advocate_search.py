@@ -187,7 +187,7 @@ def test_advocate_registry_maps_all_physical_advocate_information_columns():
         "NotificationNo", "DocumentName", "DocumentPath", "AddedBy",
         "AddedDatetime", "UpdatedBy", "UpdatedDatetime", "AdvocateFileNo",
         "Status", "TotalFee", "AdvanceFee", "RemainingFee", "OfficeId",
-        "Email", "UserId", "BankAccountNo", "BankName",
+        "Email", "UserId", "BankAccountNo", "BankName", "CNIC",
     }
     assert {
         field.physical_column for field in advocate.fields.values()
