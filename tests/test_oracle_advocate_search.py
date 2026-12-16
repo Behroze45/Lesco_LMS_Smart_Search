@@ -69,6 +69,10 @@ def test_advocate_panel_exposes_only_approved_profile_fields():
         "document_path",
     }.intersection(advocate.fields)
     assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "office")
+    assert not advocate.fields["city_code"].displayable
+    assert not advocate.fields["city_code"].filterable
+    assert not advocate.fields["office_id"].displayable
+    assert not advocate.fields["office_id"].filterable
 
 
 def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filters():
