@@ -325,7 +325,7 @@ class OracleReadOnlyDataAccess:
         # when the user-selected sort field contains duplicate values.
         for key_column in self._registry.get_entity(request.entity).key_columns:
             if key_column not in ordered_columns:
-                statement = statement.order_by(table.c[key_column].asc())
+                statement = statement.order_by(self._column(table, key_column).asc())
 
         return statement.offset(request.offset).limit(request.limit)
 
@@ -579,7 +579,7 @@ class OracleReadOnlyDataAccess:
             parent_ordered.add(field.physical_column)
         for key_column in self._registry.get_entity(request.entity).key_columns:
             if key_column not in parent_ordered:
-                parent_statement = parent_statement.order_by(parent.c[key_column].asc())
+                parent_statement = parent_statement.order_by(self._column(parent, key_column).asc())
         parent_statement = parent_statement.offset(request.offset).limit(request.limit)
 
         parent_records = connection.execute(parent_statement).mappings().all()
@@ -623,7 +623,7 @@ class OracleReadOnlyDataAccess:
                 child_ordered.add(field.physical_column)
             for key_column in self._registry.get_entity(child_entity).key_columns:
                 if key_column not in child_ordered:
-                    child_statement = child_statement.order_by(child.c[key_column].asc())
+                    child_statement = child_statement.order_by(self._column(child, key_column).asc())
             child_records = connection.execute(
                 child_statement.limit(MAX_CHILD_ROWS + 1)
             ).mappings().all()
