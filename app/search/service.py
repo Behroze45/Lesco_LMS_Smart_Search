@@ -221,9 +221,9 @@ def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
         return False
     normalized = user_query.casefold()
     return bool(
-        re.search(r"\\b(advocates?|wakeel|wakeelon|lawyers?)\\b", normalized)
+        re.search(r"\b(advocates?|wakeel|wakeelon|lawyers?)\b", normalized)
         and re.search(
-            r"\\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\\b",
+            r"\b(list|all|directory|records?|details?|dikhao|dekhao|show|display)\b",
             normalized,
         )
     )
