@@ -19,6 +19,25 @@ DISPLAY_CANDIDATES = (
     "GENERALMETER_CATEGORY",
     "INDUSTRIALMETER_CATEGORY",
 )
+EXPECTED_TYPES = {
+    "TRF_CODE": "numeric",
+    "TRF_ID": "numeric",
+    "TRF_ABBREVIATION": "text",
+    "TRF_DESCRIPTION": "text",
+    "GENERALMETER_CATEGORY": "text",
+    "INDUSTRIALMETER_CATEGORY": "text",
+}
+
+
+def _logical_type(data_type: str) -> str | None:
+    normalized = data_type.upper().strip()
+    if normalized.startswith(("NUMBER", "FLOAT", "INTEGER", "DECIMAL")):
+        return "numeric"
+    if normalized.startswith(("VARCHAR", "NVARCHAR", "CHAR", "NCHAR", "CLOB", "NCLOB", "LONG")):
+        return "text"
+    if normalized.startswith(("DATE", "TIMESTAMP")):
+        return "date"
+    return None
 
 
 def _rows(connection, statement: str, parameters: dict | None = None):
@@ -43,7 +62,7 @@ def main() -> int:
             columns = _rows(
                 connection,
                 """
-                SELECT COLUMN_NAME
+                SELECT COLUMN_NAME, DATA_TYPE
                 FROM ALL_TAB_COLUMNS
                 WHERE OWNER = :owner AND TABLE_NAME = :table_name
                 ORDER BY COLUMN_ID
@@ -51,6 +70,10 @@ def main() -> int:
                 {"owner": OWNER, "table_name": TABLE_NAME},
             )
             available = {row["COLUMN_NAME"] for row in columns}
+            column_types = {
+                row["COLUMN_NAME"]: _logical_type(row["DATA_TYPE"])
+                for row in columns
+            }
             if not available:
                 print(
                     "FAILED: Oracle dictionary did not expose "
@@ -118,6 +141,13 @@ def main() -> int:
     else:
         print("  None")
 
+    print("Reviewed column type checks:")
+    type_checks = []
+    for name, expected in EXPECTED_TYPES.items():
+        actual = column_types.get(name)
+        passed = actual == expected
+        type_checks.append(passed)
+        print(f"  {name}: expected={expected}, actual={actual or 'unsupported/missing'}, {'PASS' if passed else 'FAIL'}")
     print("Available reviewed display columns:")
     print("  " + ", ".join(selected_names))
     print("Tariff reference rows (maximum 100):")
