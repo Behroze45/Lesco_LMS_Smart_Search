@@ -66,7 +66,7 @@ def mentioned_entity_types(query: str) -> set[str]:
 
     for entity, terms in entity_terms.items():
         for term in terms:
-            if re.search(rf"(?<!\\w){re.escape(term)}(?!\\w)", normalized):
+            if re.search(rf"(?<!\w){re.escape(term)}(?!\w)", normalized):
                 found.add(entity)
                 break
 
