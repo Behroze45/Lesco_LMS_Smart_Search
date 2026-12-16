@@ -185,6 +185,20 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         self.assertNotIn(iban, result.text)
         self.assertIn("__BANK_ACCOUNT_1__", result.text)
 
+    def test_routes_bank_account_to_verified_advocate_field(self):
+        masked = mask_sensitive_identifiers(
+            "Find advocate with bank account number 1234567890123456"
+        )
+        plan = self.make_plan(
+            "__BANK_ACCOUNT_1__",
+            field="bank_account_no",
+        )
+        validate_sensitive_identifier_usage(plan, masked.replacements)
+        self.assertEqual(
+            plan.result_tables[0].filters[0].field,
+            "bank_account_no",
+        )
+
     def test_rejects_token_embedded_in_other_text(self):
         masked = mask_sensitive_identifiers("Find advocate with number 03245886954")
         plan = self.make_plan("__PHONE_1__ extra")
