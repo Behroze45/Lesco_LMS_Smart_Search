@@ -138,6 +138,11 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
 
+    assert all(
+        field.displayable and field.filterable
+        for entity in ORACLE_ENTITIES.values()
+        for field in entity.fields.values()
+    )
     assert ORACLE_ENTITIES["case"].fields["document_path"].displayable
     assert ORACLE_ENTITIES["case"].fields["parties_info"].displayable
     assert ORACLE_ENTITIES["court_clerk"].fields["mobile_no"].displayable
