@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -16,7 +16,8 @@ _DIGIT_TRANSLATION = str.maketrans(
 
 _IDENTIFIER_PATTERN = re.compile(
     r"(?<![A-Za-z0-9])(?:"
-    r"(?P<BANK_ACCOUNT>PK\d{2}[A-Z0-9]{4}\d{16})"
+    r"(?P<IP_ADDRESS>(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.]))"
+    r"|(?P<BANK_ACCOUNT>PK\d{2}[A-Z0-9]{4}\d{16})"
     r"|(?P<CNIC>\d{5}[- ]?\d{7}[- ]?\d|\d{13})"
     r"|(?P<PHONE>03\d{2}[- ]?\d{7}"
     r"|\+?92[- ]?3\d{2}[- ]?\d{7})"
@@ -127,7 +128,7 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
         )
 
     def replace_match(match: re.Match[str]) -> str:
-        for kind in ("BANK_ACCOUNT", "CNIC", "PHONE", "ADVOCATE_ENROLLMENT", "EMAIL"):
+        for kind in ("IP_ADDRESS", "BANK_ACCOUNT", "CNIC", "PHONE", "ADVOCATE_ENROLLMENT", "EMAIL"):
             if match.group(kind) is not None:
                 return add_replacement(kind, match.group(kind))
         raise ValueError("Unsupported sensitive identifier pattern.")
