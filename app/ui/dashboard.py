@@ -139,17 +139,28 @@ def _render_snapshot(snapshot, turn_index):
             if rows:
                 frame = pd.DataFrame(rows, columns=table.get("columns", []))
                 frame = frame.fillna("—").replace(to_replace=r"^\s*$", value="—", regex=True)
+                advocate_status_column = next(
+                    (
+                        column
+                        for column in ("Advocate Status", "Status")
+                        if column in frame.columns
+                    ),
+                    None,
+                )
                 is_advocate_directory = (
-                    "Advocate" in str(table.get("title", ""))
-                    and "Status" in frame.columns
-                    and "Advocate Name" in frame.columns
+                    "advocate" in str(table.get("title", "")).casefold()
+                    and advocate_status_column is not None
                 )
                 if is_advocate_directory:
                     frame.insert(0, "#", range(1, len(frame) + 1))
-                    frame["Status"] = frame["Status"].map(
-                        lambda value: {"1": "Active", "0": "Inactive"}.get(
-                            str(value).strip(), value
-                        )
+                    numeric_status = pd.to_numeric(
+                        frame[advocate_status_column], errors="coerce"
+                    )
+                    frame[advocate_status_column] = numeric_status.map(
+                        {1: "Active", 0: "Inactive"}
+                    ).where(
+                        numeric_status.isin([0, 1]),
+                        frame[advocate_status_column],
                     )
                 if "Title" in frame.columns and "Advocate Name" in frame.columns:
                     titles = frame.pop("Title")
