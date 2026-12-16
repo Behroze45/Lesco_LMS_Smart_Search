@@ -24,6 +24,32 @@ class TestEntityIntent(unittest.TestCase):
             {"consumer", "case"},
         )
 
+    def test_detects_oracle_only_entity_types(self):
+        with patch("app.search.entity_intent.settings.database_type", "oracle"):
+            self.assertEqual(
+                mentioned_entity_types("court clerk ka record dikhao"),
+                {"court_clerk"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("advocate payments aur direction case actions"),
+                {"advocate_payment", "direction_case_action"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("office addresses aur practice areas"),
+                {"office_address", "area_of_practice"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("customer records"),
+                set(),
+            )
+
+    def test_oracle_court_clerk_phrase_does_not_match_court_entity(self):
+        with patch("app.search.entity_intent.settings.database_type", "oracle"):
+            self.assertEqual(
+                mentioned_entity_types("court clerk details"),
+                {"court_clerk"},
+            )
+
     def test_person_name_search_is_clarified_even_if_qwen_guesses_advocate(self):
         guessed_plan = SearchPlan(
             operation="search",
