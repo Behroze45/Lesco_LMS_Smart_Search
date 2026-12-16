@@ -373,16 +373,24 @@ class OracleReadOnlyDataAccess:
                 limit=table.limit,
                 title=table.title,
             )
-            is_full_advocate_directory = (
-                request.entity == "advocate"
+            is_full_directory = (
+                request.entity in {
+                    "advocate",
+                    "direction_case",
+                    "direction_case_action",
+                    "advocate_payment",
+                    "court_clerk",
+                    "court",
+                    "office",
+                    "office_address",
+                    "area_of_practice",
+                    "tariff",
+                }
+                and request.limit >= min(500, settings.query_max_limit)
                 and not request.filters
                 and not request.any_of
-                and any(
-                    self._column_reference(request.entity, item).field == "title"
-                    for item in request.columns
-                )
             )
-            if not is_full_advocate_directory:
+            if not is_full_directory:
                 results.extend(self.execute_search(request))
                 continue
 
@@ -405,7 +413,7 @@ class OracleReadOnlyDataAccess:
                     combined = batch_results
                 else:
                     if len(batch_results) != len(combined):
-                        raise ValueError("Advocate directory batch shape changed.")
+                        raise ValueError("Oracle directory batch shape changed.")
                     for index, item in enumerate(batch_results):
                         combined[index]["table"].rows.extend(item["table"].rows)
                 fetched = len(batch_results[0]["table"].rows) if batch_results else 0
@@ -414,7 +422,7 @@ class OracleReadOnlyDataAccess:
                 offset += batch_size
                 if offset > MAX_OFFSET:
                     raise ValueError(
-                        "Advocate directory exceeds the safe 100,000-row retrieval "
+                         "Oracle directory exceeds the safe 100,000-row retrieval "
                         "boundary. Narrow the search to continue."
                     )
             results.extend(combined or [])
