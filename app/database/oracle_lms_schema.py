@@ -142,7 +142,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             appointment_type=OracleFieldMapping("AppointmentType", "Appointment Type", "text"),
             appointment_date=OracleFieldMapping("AppointmentDate", "Appointment Date", "date", sortable=True),
             expiry_date=OracleFieldMapping("ExpiryDate", "Expiry Date", "date", sortable=True),
-            office_id=OracleFieldMapping("OfficeId", "Office ID", "numeric", displayable=False, filterable=False),
+            office_id=OracleFieldMapping("OfficeId", "Office ID", "numeric", displayable=False, filterable=True),
             title=OracleFieldMapping("Title", "Title", "text"),
             father_name=OracleFieldMapping("FatherName", "Father Name", "text"),
             city_code=OracleFieldMapping("CityCode", "City Code", "numeric", displayable=False, filterable=False),
