@@ -149,7 +149,6 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             name=OracleFieldMapping("AdvocateName", "Advocate Name", "text", sortable=True),
             father_name=OracleFieldMapping("FatherName", "Father Name", "text"),
             contact_no=OracleFieldMapping("ContactNo", "Contact No", "text"),
-            cnic=OracleFieldMapping("CNIC", "CNIC", "text"),
             ntn=OracleFieldMapping("NTNNo", "NTN No", "text"),
             city_code=OracleFieldMapping("CityCode", "City / Station Code", "numeric", sortable=True),
             address=OracleFieldMapping("Address", "Chamber / Office Detail", "text"),
