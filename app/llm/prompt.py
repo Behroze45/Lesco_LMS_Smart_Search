@@ -23,6 +23,15 @@ def build_prompt(
             )
             for name, mapping in ORACLE_ENTITIES.items()
         )
+        advocate_panel_guidance = (
+            "For standalone Advocate Panel or Advocate Details searches, use "
+            "advocate as the base_entity and search only advocate records. Do not "
+            "add case fields or a case join unless the user explicitly asks for "
+            "cases allocated to, assigned to, or linked with an advocate. The "
+            "advocate entity exposes only its approved fields; station and office "
+            "lookup labels are not approved fields, and contact, email, CNIC, NTN, "
+            "banking and document fields are excluded."
+        )
         relationship_guidance = (
             "Only these cross-entity relationships are approved: case to advocate "
             "through a many-to-one LEFT OUTER JOIN that preserves every case, "
@@ -112,6 +121,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. For "complete/full details", include every
   approved user-facing field of that entity. Never include id or foreign keys.
+- {advocate_panel_guidance}
 - {relationship_guidance}
 - Sort only when requested.
   Default limit: {settings.query_default_limit}.
