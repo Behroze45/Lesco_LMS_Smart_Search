@@ -152,7 +152,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             expiry_date=OracleFieldMapping("ExpiryDate", "Expiry Date", "date", sortable=True),
             authority_name=OracleFieldMapping("AuthorityName", "Authority", "text"),
             notification_number=OracleFieldMapping("NotificationNo", "Notification Number", "text"),
-            document_name=OracleFieldMapping("Document Name", "Document Name", "text"),
+            document_name=OracleFieldMapping("DocumentName", "Document Name", "text"),
             document_path=OracleFieldMapping("DocumentPath", "Document Path", "text"),
             added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
