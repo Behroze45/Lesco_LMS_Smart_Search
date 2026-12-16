@@ -76,10 +76,29 @@ async def _capture_page(page) -> dict:
               label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder')),
               placeholder: clean(el.getAttribute('placeholder'))
             })).filter(x => !['password','hidden','file'].includes(x.type));
-          const links = [...document.querySelectorAll('nav a[href], [role="navigation"] a[href], aside a[href], [class*="sidebar" i] a[href], [class*="menu" i] a[href]')].map(el => ({
+          // Collect every visible same-page anchor: some LMS layouts place
+          // router links outside semantic nav/sidebar containers.
+          const links = [...document.querySelectorAll('a[href]')].filter(visible).map(el => ({
             text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
             href: el.href
           })).filter(x => x.href && x.text);
+          // Record menu-like controls for diagnosis, but never click them:
+          // buttons may also perform Add/Save/Delete or other business actions.
+          const menuControls = [...document.querySelectorAll(
+            'nav button, nav [role="button"], nav [role="menuitem"], ' +
+            'aside button, aside [role="button"], aside [role="menuitem"], ' +
+            '[class*="sidebar" i] button, [class*="sidebar" i] [role="button"], ' +
+            '[class*="menu" i] button, [class*="menu" i] [role="button"], ' +
+            '[aria-expanded], [role="menuitem"]'
+          )].filter(visible).map(el => ({
+            tag: el.tagName.toLowerCase(),
+            role: clean(el.getAttribute('role')),
+            text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
+            aria_expanded: el.getAttribute('aria-expanded'),
+            aria_controls: el.getAttribute('aria-controls'),
+            href: el.getAttribute('href'),
+            class_name: String(el.className || '').slice(0, 160)
+          })).filter(x => x.text || x.aria_controls || x.href);
           const buttons = unique([...document.querySelectorAll('button,[role="button"]')]
             .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label') || el.title)));
           const breadcrumbs = unique([...document.querySelectorAll(
@@ -89,7 +108,8 @@ async def _capture_page(page) -> dict:
             title: clean(document.title),
             headings, breadcrumbs, table_headers: tableHeaders,
             grid_headers: gridHeaders, form_labels: labels,
-            selects, inputs, navigation_links: links, visible_button_labels: buttons
+            selects, inputs, navigation_links: links, menu_controls: menuControls,
+            visible_button_labels: buttons
           };
         }"""
     )
@@ -184,7 +204,7 @@ async def _run(args: argparse.Namespace) -> int:
             fieldnames=[
                 "url", "title", "headings", "breadcrumbs", "table_headers",
                 "grid_headers", "form_labels", "selects", "inputs",
-                "visible_button_labels", "capture_error",
+                "visible_button_labels", "menu_controls", "capture_error",
             ],
         )
         writer.writeheader()
