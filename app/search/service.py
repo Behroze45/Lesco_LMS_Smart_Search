@@ -261,7 +261,7 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
     ]
     return plan.model_copy(update={
         "result_tables": [
-            table.model_copy(update={"columns": columns})
+            table.model_copy(update={"columns": columns, "limit": 500})
             for table in plan.result_tables
         ]
     })
