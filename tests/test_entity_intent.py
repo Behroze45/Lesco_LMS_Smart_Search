@@ -43,6 +43,10 @@ class TestEntityIntent(unittest.TestCase):
                 mentioned_entity_types("customer records"),
                 set(),
             )
+            self.assertEqual(
+                mentioned_entity_types("advocate payments aur advocates"),
+                {"advocate_payment", "advocate"},
+            )
 
     def test_oracle_court_clerk_phrase_does_not_match_court_entity(self):
         with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
