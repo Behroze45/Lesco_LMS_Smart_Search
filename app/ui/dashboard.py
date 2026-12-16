@@ -58,7 +58,8 @@ st.markdown(
     div[data-testid="stMetricValue"] { font-size:1.35rem; }
     div[data-testid="stChatInput"] textarea { border-radius:28px !important; min-height:52px !important; }
     div[data-testid="stChatInput"] { padding-top:.4rem; }
-    div[data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:1rem; }\n    div[data-testid="stDataFrame"] [role="grid"] { font-size:1rem !important; }\n    div[data-testid="stDataFrame"] [role="columnheader"] { font-size:1rem !important; font-weight:700; }
+    div[data-testid="stDataFrame"] { border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:1rem; }
+    div[data-testid="stDataFrame"] [role="grid"] { font-size:1rem !important; }\n    div[data-testid="stDataFrame"] [role="columnheader"] { font-size:1rem !important; font-weight:700; }
     div.stButton > button { border-radius:10px; }
     hr { border-color:var(--border); }
     </style>
@@ -152,12 +153,13 @@ def _render_snapshot(snapshot, turn_index):
                 page_count = max(1, (len(frame) + page_size - 1) // page_size)
                 current_page = min(st.session_state.get(page_key, 1), page_count)
                 st.session_state[page_key] = current_page
-                nav_left, nav_status, nav_right = st.columns([1, 3, 1])
-                with nav_left:
-                    if st.button(
-                        "← Previous", key=f"{page_key}_previous",
-                        disabled=current_page <= 1, width="stretch",
-                    ):
+                first_col, previous_col, nav_status, next_col, last_col = st.columns([1, 1, 3, 1, 1])
+                with first_col:
+                    if st.button("First", key=f"{page_key}_first", disabled=current_page <= 1, width="stretch"):
+                        st.session_state[page_key] = 1
+                        st.rerun()
+                with previous_col:
+                    if st.button("←", key=f"{page_key}_previous", disabled=current_page <= 1, width="stretch"):
                         st.session_state[page_key] = current_page - 1
                         st.rerun()
                 with nav_status:
@@ -166,12 +168,13 @@ def _render_snapshot(snapshot, turn_index):
                         f"Showing {(current_page - 1) * page_size + 1}–"
                         f"{min(current_page * page_size, len(frame))} of {len(frame)} records"
                     )
-                with nav_right:
-                    if st.button(
-                        "Next →", key=f"{page_key}_next",
-                        disabled=current_page >= page_count, width="stretch",
-                    ):
+                with next_col:
+                    if st.button("→", key=f"{page_key}_next", disabled=current_page >= page_count, width="stretch"):
                         st.session_state[page_key] = current_page + 1
+                        st.rerun()
+                with last_col:
+                    if st.button("Last", key=f"{page_key}_last", disabled=current_page >= page_count, width="stretch"):
+                        st.session_state[page_key] = page_count
                         st.rerun()
                 page_frame = frame.iloc[
                     (current_page - 1) * page_size : current_page * page_size
