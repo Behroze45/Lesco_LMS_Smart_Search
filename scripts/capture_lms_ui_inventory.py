@@ -11,9 +11,9 @@ import argparse
 import asyncio
 import csv
 import json
+import urllib.parse
 from collections import deque
 from pathlib import Path
-import urllib.parse
 
 
 MAX_PAGES_DEFAULT = 150
@@ -155,7 +155,7 @@ async def _run(args: argparse.Namespace) -> int:
                     target = _normalise_url(urllib.parse.urljoin(page.url, link["href"]))
                     if target not in visited and _is_safe_same_origin(target, origin):
                         queue.append(target)
-            except Exception as error:
+            except PlaywrightError as error:
                 pages.append({
                     "url": url,
                     "title": "",
