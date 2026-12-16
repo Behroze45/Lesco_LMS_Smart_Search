@@ -168,6 +168,17 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         validate_sensitive_identifier_usage(plan, masked.replacements)
         self.assertEqual(plan.result_tables[0].filters[0].field, "cnic")
 
+    def test_masks_ip_address_before_llm_processing(self):
+        result = mask_sensitive_identifiers(
+            "Find case with IP address 192.168.0.185"
+        )
+        self.assertNotIn("192.168.0.185", result.text)
+        self.assertIn("__IP_ADDRESS_1__", result.text)
+        self.assertEqual(
+            result.replacements["__IP_ADDRESS_1__"].value,
+            "192.168.0.185",
+        )
+
     def test_masks_labelled_bank_account_number(self):
         result = mask_sensitive_identifiers(
             "Find advocate with bank account number 1234567890123456"
