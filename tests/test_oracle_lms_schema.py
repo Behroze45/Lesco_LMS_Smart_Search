@@ -184,6 +184,8 @@ def test_live_validated_case_relationships_are_production_ready():
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
     )
     assert advocate_relation.join_type == "left_outer"
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
     for relation_name in {
         "direction_case_court",
         "direction_case_office",
@@ -199,6 +201,9 @@ def test_live_validated_case_relationships_are_production_ready():
         assert relation.production_ready
         assert relation.join_type == "left_outer"
         assert relation.cardinality == "many_to_one"
+        assert ORACLE_SCHEMA_REGISTRY.get_join_path(
+            relation.left_entity, relation.right_entity
+        )[0].name == relation_name
 
 
 def test_validate_oracle_mappings_accepts_matching_metadata():
