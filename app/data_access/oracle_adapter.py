@@ -373,7 +373,51 @@ class OracleReadOnlyDataAccess:
                 limit=table.limit,
                 title=table.title,
             )
-            results.extend(self.execute_search(request))
+            is_full_advocate_directory = (
+                request.entity == "advocate"
+                and not request.filters
+                and not request.any_of
+                and any(
+                    self._column_reference(request.entity, item).field == "title"
+                    for item in request.columns
+                )
+            )
+            if not is_full_advocate_directory:
+                results.extend(self.execute_search(request))
+                continue
+
+            batch_size = min(500, settings.query_max_limit)
+            offset = 0
+            combined = None
+            while True:
+                batch_request = OracleQuery(
+                    entity=request.entity,
+                    columns=request.columns,
+                    filters=request.filters,
+                    any_of=request.any_of,
+                    sort_by=request.sort_by,
+                    limit=batch_size,
+                    offset=offset,
+                    title=request.title,
+                )
+                batch_results = self.execute_search(batch_request)
+                if combined is None:
+                    combined = batch_results
+                else:
+                    if len(batch_results) != len(combined):
+                        raise ValueError("Advocate directory batch shape changed.")
+                    for index, item in enumerate(batch_results):
+                        combined[index]["table"].rows.extend(item["table"].rows)
+                fetched = len(batch_results[0]["table"].rows) if batch_results else 0
+                if fetched < batch_size:
+                    break
+                offset += batch_size
+                if offset > MAX_OFFSET:
+                    raise ValueError(
+                        "Advocate directory exceeds the safe 100,000-row retrieval "
+                        "boundary. Narrow the search to continue."
+                    )
+            results.extend(combined or [])
         return results
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
