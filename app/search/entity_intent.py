@@ -71,7 +71,7 @@ def mentioned_entity_types(query: str) -> set[str]:
             spans.extend(
                 match.span()
                 for match in re.finditer(
-                    rf"(?<!\\w){re.escape(term)}(?!\\w)",
+                    rf"(?<!\w){re.escape(term)}(?!\w)",
                     normalized,
                 )
             )
