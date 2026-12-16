@@ -91,7 +91,7 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert practice.table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
     assert practice.key_review == "candidate_key_live_validated_unique"
-    assert set(practice.fields) == {"name", "status"}
+    assert {"name", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"}.issubset(practice.fields)
 
 
 def test_oracle_manifest_exposes_all_mapped_advocate_fields():
@@ -102,42 +102,46 @@ def test_oracle_manifest_exposes_all_mapped_advocate_fields():
         "NTNNo", "ContactNo", "Email", "Address", "DocumentName",
         "DocumentPath", "BankAccountNo", "BankName",
     }.issubset(physical_columns)
-    # CNIC is absent from live AdvocateInformation metadata and must not be mapped.
-    assert "CNIC" not in physical_columns
+    # Sensitive identifiers remain searchable/displayable; only their query
+    # values are masked before the LLM.
+    assert "CNIC" in physical_columns
+    assert fields["cnic"].displayable
+    assert fields["cnic"].filterable
     assert "enrollment_number" not in fields
 
 
 def test_oracle_manifest_includes_reviewed_business_detail_fields():
     expected = {
-        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status", "accused_status", "accused_status_other", "challan_date", "conviction_date", "conviction_type", "detection_bill_amount", "detection_bill_date", "fine_amount", "imprisonment_term", "investigation_status", "instalment_amount", "instalment_count", "instalments_paid", "payment_status", "probation_fine", "recovery_remarks", "recovery_updated_at", "settled", "settlement_amount", "settlement_date", "stay_vacated_date"},
-        "advocate": {"father_name", "authority_name", "notification_number", "total_fee"},
-        "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount"},
-        "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date"},
+        "case": {"engagement_letter_number", "fir_number", "facts_of_case", "trial_status", "accused_status", "accused_status_other", "challan_date", "conviction_date", "conviction_type", "detection_bill_amount", "detection_bill_date", "fine_amount", "imprisonment_term", "investigation_status", "instalment_amount", "instalment_count", "instalments_paid", "payment_status", "probation_fine", "recovery_remarks", "recovery_updated_at", "settled", "settlement_amount", "settlement_date", "stay_vacated_date", "added_by", "added_datetime", "advocate_id", "billing_verification", "billing_verification_date", "circle_code", "customer_id", "document_name", "document_path", "parties_info", "party_office_ids", "recovery_updated_by", "updated_by", "updated_datetime"},
+        "advocate": {"father_name", "authority_name", "notification_number", "total_fee", "cnic"},
+        "case_proceeding": {"disputed_amount", "deferred_amount", "recovered_amount", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "direction_case": {"time_limit", "action_by", "forwarded_details", "compliance_date", "remarks", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "tariff": {"tariff_code", "tariff_id", "abbreviation", "description", "general_meter_category", "industrial_meter_category"},
         "advocate_payment": {
             "amount", "payment_type", "payment_date", "status",
             "dispatch_number", "dispatch_date", "approved_status",
+            "advocate_id", "case_id", "diary_number", "advance_fee",
+            "remaining_fee", "total_fee", "remarks", "added_by",
+            "added_datetime", "updated_by", "updated_datetime",
         },
         "direction_case_action": {
             "direction_case_id", "action_type", "compliance_status",
-            "action_date", "remarks", "office_id", "added_datetime",
+            "action_date", "remarks", "office_id", "added_datetime", "added_by",
         },
-        "court_clerk": {"clerk_name", "subdivision_code", "designation_id"},
+        "court_clerk": {"clerk_name", "subdivision_code", "designation_id", "mobile_no", "office_address_id", "user_id_ref"},
         "court_clerk_designation": {"designation_name"},
-        "court": {"court_name", "district_id", "status"},
-        "office": {"office_name", "status", "subdivision_code"},
-        "office_address": {"office_name", "office_code", "office_address"},
+        "court": {"court_name", "district_id", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "office": {"office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "office_address": {"office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"name", "status"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
 
-    for entity in ORACLE_ENTITIES.values():
-        physical = {field.column for field in entity.fields.values()}
-        if entity.entity != "advocate":
-            assert "DocumentPath" not in physical
-        if entity.entity != "advocate":
-            assert not {"AddedBy", "UpdatedBy"} & physical
+    assert ORACLE_ENTITIES["case"].fields["document_path"].displayable
+    assert ORACLE_ENTITIES["case"].fields["parties_info"].displayable
+    assert ORACLE_ENTITIES["court_clerk"].fields["mobile_no"].displayable
+    assert ORACLE_ENTITIES["office_address"].fields["office_phone"].displayable
 
 
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
