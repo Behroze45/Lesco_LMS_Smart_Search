@@ -99,9 +99,11 @@ def test_oracle_manifest_exposes_all_mapped_advocate_fields():
     physical_columns = {item.column for item in fields.values()}
 
     assert {
-        "CNIC", "NTNNo", "ContactNo", "Email", "Address", "DocumentName",
+        "NTNNo", "ContactNo", "Email", "Address", "DocumentName",
         "DocumentPath", "BankAccountNo", "BankName",
     }.issubset(physical_columns)
+    # CNIC is absent from live AdvocateInformation metadata and must not be mapped.
+    assert "CNIC" not in physical_columns
     assert "enrollment_number" not in fields
 
 
@@ -186,7 +188,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
     assert advocate_relation.join_type == "left_outer"
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    for relation_name in {
+    for relation_name in (
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -194,7 +196,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
-    }:
+    ):
         relation = next(
             item for item in ORACLE_RELATIONSHIPS if item.name == relation_name
         )
