@@ -35,9 +35,9 @@ _NTN_CONTEXT_PATTERN = re.compile(
 # Bank-account values are masked only when labelled, unless they use the
 # unambiguous Pakistani IBAN format above.
 _BANK_ACCOUNT_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:bank\\s+account|account\\s+number|account\\s+no\\.?|iban)\\s*"
-    r"(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
-    r"(?P<value>(?:PK\\d{2}[A-Z0-9]{4}\\d{16}|\\d{10,24}))(?![A-Za-z0-9])",
+    r"\b(?:bank\s+account|account\s+number|account\s+no\.?|iban)\s*"
+    r"(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>(?:PK\d{2}[A-Z0-9]{4}\d{16}|\d{10,24}))(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -140,7 +140,7 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     )
     contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "ADVOCATE_ENROLLMENT"),
-        normalized_query,
+        contextual_text,
     )
     contextual_text = _NTN_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "NTN"),
