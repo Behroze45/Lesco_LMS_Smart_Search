@@ -11,9 +11,9 @@ import argparse
 import asyncio
 import csv
 import json
-import urllib.parse
 from collections import deque
 from pathlib import Path
+import urllib.parse
 
 
 MAX_PAGES_DEFAULT = 150
@@ -98,7 +98,8 @@ async def _capture_page(page) -> dict:
 
 async def _run(args: argparse.Namespace) -> int:
     try:
-        from playwright.async_api import Error as PlaywrightError, async_playwright
+        from playwright.async_api import Error as PlaywrightError
+        from playwright.async_api import async_playwright
     except ImportError:
         print("Playwright is missing. Run with: uv run --with playwright python -m scripts.capture_lms_ui_inventory")
         return 2
