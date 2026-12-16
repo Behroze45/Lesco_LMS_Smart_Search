@@ -61,7 +61,6 @@ def test_advocate_panel_exposes_only_approved_profile_fields():
     assert {
         "contact_no",
         "email",
-        "cnic",
         "ntn",
         "bank_name",
         "bank_account_no",
@@ -75,7 +74,7 @@ def test_advocate_panel_exposes_only_approved_profile_fields():
     assert all(
         advocate.fields[name].displayable
         for name in (
-            "contact_no", "email", "cnic", "ntn", "bank_name",
+            "contact_no", "email", "ntn", "bank_name",
             "bank_account_no", "address", "document_name", "document_path",
             "total_fee", "advance_fee", "remaining_fee", "city_code", "office_id",
         )
@@ -139,7 +138,6 @@ def test_advocate_panel_allows_filtering_mapped_personal_fields():
         columns=(
             OracleFieldReference("advocate", "name"),
             OracleFieldReference("advocate", "contact_no"),
-            OracleFieldReference("advocate", "cnic"),
             OracleFieldReference("advocate", "bank_account_no"),
         ),
         filters=(OracleFilter("contact_no", "contains", "0300"),),
@@ -153,7 +151,7 @@ def test_advocate_registry_maps_all_physical_advocate_information_columns():
     advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
     expected_physical_columns = {
         "AdvocateId", "AdvocateType", "Title", "AdvocateName", "FatherName",
-        "ContactNo", "CNIC", "NTNNo", "CityCode", "Address", "AppointmentType",
+        "ContactNo", "NTNNo", "CityCode", "Address", "AppointmentType",
         "AppointmentDate", "Duration", "ExpiryDate", "AuthorityName",
         "NotificationNo", "DocumentName", "DocumentPath", "AddedBy",
         "AddedDatetime", "UpdatedBy", "UpdatedDatetime", "AdvocateFileNo",
@@ -164,3 +162,4 @@ def test_advocate_registry_maps_all_physical_advocate_information_columns():
         field.physical_column for field in advocate.fields.values()
     } == expected_physical_columns
     assert all(field.displayable for field in advocate.fields.values())
+    assert "cnic" not in advocate.fields
