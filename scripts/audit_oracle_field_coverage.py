@@ -82,7 +82,7 @@ def build_audit_rows(
         for column_name, column in sorted(columns.items()):
             mappings = by_physical.get((table_name, column_name), [])
             is_key = (table_name, column_name) in key_columns
-            if is_key:
+            if is_key and not mappings:
                 entities_text = ";".join(
                     name for name, entity in entities.items()
                     if entity.table == table_name and column_name in entity.key_columns
