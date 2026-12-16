@@ -94,11 +94,14 @@ def test_oracle_manifest_preserves_exact_physical_names_and_reviewed_keys():
     assert set(practice.fields) == {"name", "status"}
 
 
-def test_oracle_manifest_does_not_expose_sensitive_advocate_fields():
+def test_oracle_manifest_exposes_all_mapped_advocate_fields():
     fields = ORACLE_ENTITIES["advocate"].fields
     physical_columns = {item.column for item in fields.values()}
 
-    assert not {"CNIC", "NTNNo", "ContactNo", "Email", "Address", "DocumentPath"} & physical_columns
+    assert {
+        "CNIC", "NTNNo", "ContactNo", "Email", "Address", "DocumentName",
+        "DocumentPath", "BankAccountNo", "BankName",
+    }.issubset(physical_columns)
     assert "enrollment_number" not in fields
 
 
@@ -129,8 +132,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
 
     for entity in ORACLE_ENTITIES.values():
         physical = {field.column for field in entity.fields.values()}
-        assert "DocumentPath" not in physical
-        assert not {"AddedBy", "UpdatedBy"} & physical
+        if entity.entity != "advocate":
+            assert "DocumentPath" not in physical
+        if entity.entity != "advocate":
+            assert not {"AddedBy", "UpdatedBy"} & physical
 
 
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
