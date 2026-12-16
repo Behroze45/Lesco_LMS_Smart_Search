@@ -145,7 +145,7 @@ def test_unreviewed_oracle_tables_are_explicitly_excluded():
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
 
 
-def test_live_validated_case_relationships_are_production_ready():
+def test_approved_oracle_relationships_have_safe_join_paths():
     assert {item.name for item in ORACLE_RELATIONSHIPS} == {
         "case_advocate",
         "case_proceedings",
