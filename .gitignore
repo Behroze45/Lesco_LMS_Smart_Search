@@ -178,3 +178,6 @@ pyrightconfig.json
 # Local development databases (never commit live or test records)
 /data/*.db
 /data/*.db-*
+
+# Local authenticated LMS browser profile and metadata-only audit outputs
+.local_audit/
