@@ -30,6 +30,7 @@ ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     "NTN": IdentifierRoute(entity="advocate", field="ntn"),
     "EMAIL": IdentifierRoute(entity="advocate", field="email"),
     "BANK_ACCOUNT": IdentifierRoute(entity="advocate", field="bank_account_no"),
+    "IP_ADDRESS": IdentifierRoute(entity="case", field="ip_address"),
 }
 
 
