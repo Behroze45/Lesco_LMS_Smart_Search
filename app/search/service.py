@@ -296,7 +296,7 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
-    """Return all reviewed display fields for Direction Cases or their actions."""
+    """Return reviewed display fields for a mapped Oracle module directory."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     updated_tables = []
