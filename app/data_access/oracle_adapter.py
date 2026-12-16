@@ -249,23 +249,49 @@ class OracleReadOnlyDataAccess:
             return column <= value
         raise ValueError(f"Unsupported Oracle filter operator: {operator}.")
 
+    @staticmethod
+    def _column(table: Table, physical_name: str):
+        """Resolve a physical Oracle column despite dialect-normalized keys.
+
+        SQLAlchemy's Oracle dialect normalizes unquoted all-uppercase names
+        (for example CNIC) to lowercase collection keys. The reflected
+        Column.name remains the database identifier, so resolve by exact
+        physical name before falling back to the collection key.
+        """
+        column = table.c.get(physical_name)
+        if column is not None:
+            return column
+        matches = [
+            candidate
+            for candidate in table.columns
+            if candidate.name == physical_name
+        ]
+        if len(matches) == 1:
+            return matches[0]
+        raise ValueError(
+            f"Reviewed Oracle column {physical_name!r} was not found "
+            f"in reflected table {table.name!r}."
+        )
+
     def _build_statement(self, table: Table, request: OracleQuery):
         selected = [
-            table.c[
+            self._column(
+                table,
                 self._registry.get_field(
                     request.entity, self._column_reference(request.entity, item).field
-                ).physical_column
-            ].label(f"result_{index}")
+                ).physical_column,
+            ).label(f"result_{index}")
             for index, item in enumerate(request.columns)
         ]
         statement = select(*selected).select_from(table)
         conditions = [
             self._filter_expression(
-                table.c[
+                self._column(
+                    table,
                     self._registry.get_field(
                         request.entity, item.field
-                    ).physical_column
-                ],
+                    ).physical_column,
+                ),
                 self._registry.get_field(request.entity, item.field).data_type,
                 item,
             )
@@ -276,7 +302,10 @@ class OracleReadOnlyDataAccess:
         if request.any_of:
             any_conditions = [
                 self._filter_expression(
-                    table.c[self._registry.get_field(request.entity, item.field).physical_column],
+                    self._column(
+                        table,
+                        self._registry.get_field(request.entity, item.field).physical_column,
+                    ),
                     self._registry.get_field(request.entity, item.field).data_type,
                     item,
                 )
@@ -286,7 +315,7 @@ class OracleReadOnlyDataAccess:
         ordered_columns = set()
         for item in request.sort_by:
             field = self._registry.get_field(request.entity, item.field)
-            column = table.c[field.physical_column]
+            column = self._column(table, field.physical_column)
             statement = statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
@@ -465,7 +494,7 @@ class OracleReadOnlyDataAccess:
             field = self._registry.get_field(target, item.field)
             table = tables[target]
             return self._filter_expression(
-                table.c[field.physical_column], field.data_type, item
+                self._column(table, field.physical_column), field.data_type, item
             )
 
         parent_filters = [
@@ -498,8 +527,8 @@ class OracleReadOnlyDataAccess:
         if parent_any:
             parent_predicates.append(or_(*(condition(item) for item in parent_any)))
 
-        parent_key = parent.c[relationship.left_column]
-        child_key = child.c[relationship.right_column]
+        parent_key = self._column(parent, relationship.left_column)
+        child_key = self._column(child, relationship.right_column)
         child_exists = exists(
             select(1).select_from(child).where(
                 child_key == parent_key,
@@ -525,9 +554,10 @@ class OracleReadOnlyDataAccess:
             raise ValueError("Child result contains duplicate labels.")
 
         parent_selected = [
-            parent.c[
-                self._registry.get_field(item.entity, item.field).physical_column
-            ].label(f"parent_{index}")
+            self._column(
+                parent,
+                self._registry.get_field(item.entity, item.field).physical_column,
+            ).label(f"parent_{index}")
             for index, item in enumerate(parent_refs)
         ]
         parent_statement = select(
@@ -542,7 +572,7 @@ class OracleReadOnlyDataAccess:
             if target != request.entity:
                 continue
             field = self._registry.get_field(target, item.field)
-            column = parent.c[field.physical_column]
+            column = self._column(parent, field.physical_column)
             parent_statement = parent_statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
@@ -569,9 +599,10 @@ class OracleReadOnlyDataAccess:
         child_rows = []
         if parent_ids:
             child_selected = [
-                child.c[
-                    self._registry.get_field(item.entity, item.field).physical_column
-                ].label(f"child_{index}")
+                self._column(
+                    child,
+                    self._registry.get_field(item.entity, item.field).physical_column,
+                ).label(f"child_{index}")
                 for index, item in enumerate(child_refs)
             ]
             child_statement = select(
@@ -585,7 +616,7 @@ class OracleReadOnlyDataAccess:
                 if target != child_entity:
                     continue
                 field = self._registry.get_field(target, item.field)
-                column = child.c[field.physical_column]
+                column = self._column(child, field.physical_column)
                 child_statement = child_statement.order_by(
                     column.desc() if item.direction == "desc" else column.asc()
                 )
@@ -684,9 +715,10 @@ class OracleReadOnlyDataAccess:
             self._column_reference(request.entity, item) for item in request.columns
         ]
         selected = [
-            tables[item.entity].c[
-                self._registry.get_field(item.entity, item.field).physical_column
-            ].label(f"result_{index}")
+            self._column(
+                tables[item.entity],
+                self._registry.get_field(item.entity, item.field).physical_column,
+            ).label(f"result_{index}")
             for index, item in enumerate(references)
         ]
         statement = select(*selected).select_from(tables[request.entity])
@@ -696,8 +728,8 @@ class OracleReadOnlyDataAccess:
             if relationship.join_type not in {"inner", "left_outer"}:
                 raise ValueError("Unsupported approved relationship join type.")
             condition = (
-                left.c[relationship.left_column]
-                == right.c[relationship.right_column]
+                self._column(left, relationship.left_column)
+                == self._column(right, relationship.right_column)
             )
             # Determine the newly introduced side from the relationship path.
             already_joined = {request.entity}
@@ -722,7 +754,7 @@ class OracleReadOnlyDataAccess:
             target = item.entity or request.entity
             field = self._registry.get_field(target, item.field)
             return self._filter_expression(
-                tables[target].c[field.physical_column], field.data_type, item
+                self._column(tables[target], field.physical_column), field.data_type, item
             )
 
         if request.filters:
@@ -732,12 +764,14 @@ class OracleReadOnlyDataAccess:
         for item in request.sort_by:
             target = item.entity or request.entity
             field = self._registry.get_field(target, item.field)
-            column = tables[target].c[field.physical_column]
+            column = self._column(tables[target], field.physical_column)
             statement = statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
         for key_column in self._registry.get_entity(request.entity).key_columns:
-            statement = statement.order_by(tables[request.entity].c[key_column].asc())
+            statement = statement.order_by(
+                self._column(tables[request.entity], key_column).asc()
+            )
         return statement.offset(request.offset).limit(request.limit)
 
 
