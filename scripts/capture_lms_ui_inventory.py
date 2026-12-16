@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import csv
 import json
+import re
 import urllib.parse
 from collections import deque
 from pathlib import Path
@@ -38,6 +39,32 @@ def _is_safe_same_origin(candidate: str, origin: str) -> bool:
         return False
     lowered = parsed.path.casefold()
     return not any(part in lowered for part in SKIP_URL_PARTS)
+
+
+def _redact_url(url: str) -> str:
+    """Remove query/fragment data and numeric record IDs from captured URLs."""
+    parsed = urllib.parse.urlparse(url)
+    safe_path = re.sub(r"/\\d+(?=/|$)", "/{record}", parsed.path)
+    return urllib.parse.urlunparse(
+        (parsed.scheme, parsed.netloc, safe_path, "", "", "")
+    )
+
+
+async def _expand_safe_controls(page, playwright_error) -> None:
+    """Expand only known navigation groups and the non-submitting filter panel."""
+    for label in ("Advocate Panel", "Case Management", "Court Clerk", "Reports", "Show all filters"):
+        locator = page.get_by_role("button", name=label, exact=True)
+        try:
+            count = await locator.count()
+            for index in range(count):
+                button = locator.nth(index)
+                expanded = await button.get_attribute("aria-expanded")
+                if expanded == "true":
+                    continue
+                await button.click(timeout=1500)
+                await page.wait_for_timeout(150)
+        except playwright_error:
+            continue
 
 
 async def _capture_page(page) -> dict:
@@ -76,12 +103,22 @@ async def _capture_page(page) -> dict:
               label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder')),
               placeholder: clean(el.getAttribute('placeholder'))
             })).filter(x => !['password','hidden','file'].includes(x.type));
-          // Collect every visible same-page anchor: some LMS layouts place
-          // router links outside semantic nav/sidebar containers.
-          const links = [...document.querySelectorAll('a[href]')].filter(visible).map(el => ({
-            text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
-            href: el.href
-          })).filter(x => x.href && x.text);
+          // Capture navigation links only. Never collect links from data tables,
+          // result rows, or ordinary page content where record identifiers appear.
+          const links = [...document.querySelectorAll(
+            'nav a[href], aside a[href], [class*="sidebar" i] a[href], [class*="menu" i] a[href]'
+          )].filter(el => visible(el) && !el.closest('table,[role="row"],tbody'))
+            .map(el => {
+              const u = new URL(el.href, location.href);
+              if (u.origin !== location.origin) return null;
+              u.search = '';
+              u.hash = '';
+              u.pathname = u.pathname.replace(/\\/\\d+(?=\\/|$)/g, '/{record}');
+              return {
+                text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
+                href: u.toString()
+              };
+            }).filter(x => x && x.href && x.text);
           // Record menu-like controls for diagnosis, but never click them:
           // buttons may also perform Add/Save/Delete or other business actions.
           const menuControls = [...document.querySelectorAll(
@@ -166,10 +203,15 @@ async def _run(args: argparse.Namespace) -> int:
             try:
                 await page.goto(url, wait_until="domcontentloaded")
                 await page.wait_for_timeout(SETTLE_MS)
+                current_url = urllib.parse.urlparse(page.url)
+                if current_url.path.rstrip("/").casefold().endswith("/login"):
+                    print("Login redirect detected; stopping crawl to avoid repeated login pages.")
+                    break
+                await _expand_safe_controls(page, PlaywrightError)
                 metadata = await _capture_page(page)
-                metadata["url"] = page.url
+                metadata["url"] = _redact_url(page.url)
                 pages.append(metadata)
-                print(f"[{len(pages):03d}] {metadata['title'] or '(untitled)'} | {page.url}")
+                print(f"[{len(pages):03d}] {metadata['title'] or '(untitled)'} | {metadata['url']}")
 
                 for link in metadata["navigation_links"]:
                     target = _normalise_url(urllib.parse.urljoin(page.url, link["href"]))
@@ -187,7 +229,7 @@ async def _run(args: argparse.Namespace) -> int:
 
     payload = {
         "source": "authenticated original LMS UI",
-        "capture_scope": "visible labels and UI structure only; no row values or form values",
+        "capture_scope": "visible labels and UI structure only; navigation links only; query strings and numeric path IDs redacted; no table-row links or form values",
         "start_url": start_url,
         "origin": origin,
         "pages_visited": len(visited),
