@@ -66,6 +66,14 @@ For collapsed navigation, expand the LMS sidebar/menu groups before pressing Ent
 
 ### Run on the workstation
 
+First export the complete Oracle physical schema (all tables, columns, declared PK/unique/FK constraints, and indexes). This reads Oracle dictionary metadata only:
+
+~~~cmd
+uv run python -m scripts.export_oracle_full_schema_inventory
+~~~
+
+It creates JSON, CSV, and Markdown files under .local_audit/oracle_schema/.
+
 Install the Playwright browser once:
 
 ~~~cmd
