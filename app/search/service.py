@@ -230,35 +230,14 @@ def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
-    """Use the original Advocate Details business columns, excluding unrelated fees."""
-    directory_fields = (
-        "title",
-        "name",
-        "father_name",
-        "advocate_type",
-        "appointment_type",
-        "city_code",
-        "office_id",
-        "contact_no",
-        "email",
-        "cnic",
-        "ntn",
-        "bank_account_no",
-        "bank_name",
-        "address",
-        "appointment_date",
-        "appointment_duration",
-        "expiry_date",
-        "authority_name",
-        "notification_number",
-        "advocate_file_number",
-        "status",
-        "document_name",
-        "document_path",
-    )
+    """Use every approved display field for the original Advocate Details directory."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    entity = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
     columns = [
         FieldReference(entity="advocate", field=name)
-        for name in directory_fields
+        for name, definition in entity.fields.items()
+        if definition.displayable
     ]
     return plan.model_copy(update={
         "result_tables": [
@@ -266,7 +245,6 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
             for table in plan.result_tables
         ]
     })
-
 
 def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize broad directory requests for mapped Oracle LMS modules."""
