@@ -11,7 +11,6 @@ import argparse
 import asyncio
 import csv
 import json
-import re
 from collections import deque
 from pathlib import Path
 from urllib.parse import urldefrag, urljoin, urlparse
@@ -24,7 +23,6 @@ SKIP_URL_PARTS = (
     "logout", "signout", "delete", "remove", "save", "submit",
     "update", "insert", "export", "download", "print",
 )
-SAFE_INPUT_TYPES = {"text", "search", "number", "date", "datetime-local", "month", "email"}
 
 
 def _normalise_url(url: str) -> str:
@@ -75,8 +73,8 @@ async def _capture_page(page) -> dict:
               label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder')),
               placeholder: clean(el.getAttribute('placeholder'))
             })).filter(x => !['password','hidden','file'].includes(x.type));
-          const links = [...document.querySelectorAll('a[href]')].filter(visible).map(el => ({
-            text: clean(el.innerText || el.getAttribute('aria-label') || el.title),
+          const links = [...document.querySelectorAll('a[href]')].map(el => ({
+            text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
             href: el.href
           })).filter(x => x.href && x.text);
           const buttons = unique([...document.querySelectorAll('button,[role="button"]')]
