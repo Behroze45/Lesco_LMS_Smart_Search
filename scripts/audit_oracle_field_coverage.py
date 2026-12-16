@@ -82,7 +82,15 @@ def build_audit_rows(
         for column_name, column in sorted(columns.items()):
             mappings = by_physical.get((table_name, column_name), [])
             is_key = (table_name, column_name) in key_columns
-            if mappings:
+            if is_key:
+                entities_text = ";".join(
+                    name for name, entity in entities.items()
+                    if entity.table == table_name and column_name in entity.key_columns
+                )
+                fields_text = ""
+                status, exposure = "internal_key_only", "internal_identity"
+                action = "keep internal unless separately reviewed"
+            elif mappings:
                 entities_text = ";".join(sorted({item[0] for item in mappings}))
                 fields_text = ";".join(sorted({item[1] for item in mappings}))
                 displayable = any(item[2].displayable for item in mappings)
@@ -94,14 +102,6 @@ def build_audit_rows(
                 else:
                     status, exposure = "mapped_not_exposed", "not_exposed"
                 action = "verify semantics and permissions; no automatic change"
-            elif is_key:
-                entities_text = ";".join(
-                    name for name, entity in entities.items()
-                    if entity.table == table_name and column_name in entity.key_columns
-                )
-                fields_text = ""
-                status, exposure = "internal_key_only", "internal_identity"
-                action = "keep internal unless separately reviewed"
             elif not mapped_table_entities:
                 entities_text = ""
                 fields_text = ""
