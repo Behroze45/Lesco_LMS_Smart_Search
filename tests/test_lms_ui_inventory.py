@@ -1,6 +1,7 @@
 from scripts.capture_lms_ui_inventory import (
     _is_safe_same_origin,
     _normalise_url,
+    _redact_url,
 )
 
 
@@ -28,3 +29,10 @@ def test_ui_crawler_skips_destructive_or_export_routes():
     assert not _is_safe_same_origin("https://lms.example/cases/delete/7", "lms.example")
     assert not _is_safe_same_origin("https://lms.example/reports/export", "lms.example")
     assert _is_safe_same_origin("https://lms.example/cases/update/7", "lms.example")
+
+
+
+def test_redact_url_removes_query_fragment_and_numeric_record_ids():
+    assert _redact_url(
+        "https://lms.example/app/case-details/65023?caseId=65023#documents"
+    ) == "https://lms.example/app/case-details/{record}"
