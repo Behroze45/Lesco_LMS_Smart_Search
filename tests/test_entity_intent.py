@@ -130,15 +130,18 @@ class TestEntityIntent(unittest.TestCase):
                 data_access=fake_db,
             )
         self.assertEqual(outcome.action, "search")
+        from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+        expected_fields = {
+            name
+            for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(
+                "direction_case_action"
+            ).fields.items()
+            if definition.displayable
+        }
         self.assertEqual(
             {column.field for column in outcome.plan.result_tables[0].columns},
-            {
-                "action_type",
-                "compliance_status",
-                "action_date",
-                "remarks",
-                "added_datetime",
-            },
+            expected_fields,
         )
         self.assertEqual(outcome.plan.result_tables[0].limit, 500)
         fake_db.execute_search.assert_called_once()
@@ -233,14 +236,19 @@ class TestEntityIntent(unittest.TestCase):
             (column.entity, column.field)
             for column in outcome.plan.result_tables[0].columns
         }
-        self.assertEqual(
-            selected,
-            {
-                ("court_clerk", "clerk_name"),
-                ("court_clerk", "subdivision_code"),
-                ("court_clerk_designation", "designation_name"),
-            },
+        from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+        expected_fields = {
+            ("court_clerk", name)
+            for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(
+                "court_clerk"
+            ).fields.items()
+            if definition.displayable
+        }
+        expected_fields.add(
+            ("court_clerk_designation", "designation_name")
         )
+        self.assertEqual(selected, expected_fields)
         self.assertEqual(outcome.plan.result_tables[0].limit, 500)
         fake_db.execute_search.assert_called_once()
 
