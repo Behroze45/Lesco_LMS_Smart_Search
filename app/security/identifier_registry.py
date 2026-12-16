@@ -1,7 +1,8 @@
 """Explicit routing from detected identifier types to searchable LMS fields.
 
-Only fields confirmed in the current application schema belong here.
-Add a route only after verifying the real LMS schema and access policy.
+Routes are selected by Python after the LLM returns a plan. The original
+identifier values are masked before the LLM call and restored only into the
+exact approved field condition after route validation.
 """
 
 from dataclasses import dataclass
@@ -23,9 +24,12 @@ SQLITE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     ),
 }
 
-# Oracle PII columns are deliberately excluded from the searchable manifest
-# pending explicit data-owner approval. Values are still masked before LLM use.
-ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {}
+ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
+    "PHONE": IdentifierRoute(entity="advocate", field="contact_no"),
+    "CNIC": IdentifierRoute(entity="advocate", field="cnic"),
+    "NTN": IdentifierRoute(entity="advocate", field="ntn"),
+    "EMAIL": IdentifierRoute(entity="advocate", field="email"),
+}
 
 
 def get_identifier_route(kind: str) -> IdentifierRoute:
