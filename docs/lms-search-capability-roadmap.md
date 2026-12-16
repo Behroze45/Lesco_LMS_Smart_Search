@@ -108,3 +108,14 @@ A capability is complete only when:
 7. Treat customer/billing/CIBS as a separately approved, index-aware workstream.
 
 Metadata discovery passing is not a user-facing capability. Delivery requires the end-to-end gates above.
+
+## LMS-wide UI and schema audit (in progress)
+
+The complete inventory must reconcile the original authenticated LMS UI with the physical Oracle schema and the Smart Search allowlist. This is broader than the existing Case Details field audit and preserves all completed Phase 2/3 work.
+
+- Audit specification: [Complete LMS inventory and reconciliation](complete-lms-inventory-and-reconciliation.md).
+- Read-only Oracle export: `scripts/export_oracle_full_schema_inventory.py` — all accessible tables, columns, declared PK/unique/FK constraints, and indexes; metadata only.
+- Authenticated UI capture: `scripts/capture_lms_ui_inventory.py` — same-origin navigation pages, visible headings, result-grid headers, form labels, dropdown options, and filter metadata. It does not read business row values or form values, submit forms, or click action buttons. Browser profile and output are local and ignored by Git.
+- Tests added for hash-based SPA routes, same-origin navigation, and destructive/export route exclusion. They still require execution on the workstation before acceptance.
+- No module is marked complete from a schema-name match alone. UI inventory, exact source mapping, relationship integrity, query behavior, output/export columns, and report parity remain separate evidence gates.
+
