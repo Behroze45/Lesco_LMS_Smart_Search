@@ -1,0 +1,227 @@
+"""Capture a metadata-only inventory of the authenticated LMS web UI.
+
+The browser is visible so the operator can sign in normally. The crawler only
+visits same-origin links and reads visible UI metadata. It never submits forms,
+clicks action buttons, reads input values, or captures business table rows.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import csv
+import json
+import re
+from collections import deque
+from pathlib import Path
+from urllib.parse import urldefrag, urljoin, urlparse
+
+
+MAX_PAGES_DEFAULT = 150
+NAVIGATION_TIMEOUT_MS = 20_000
+SETTLE_MS = 900
+SKIP_URL_PARTS = (
+    "logout", "signout", "delete", "remove", "save", "submit",
+    "update", "insert", "export", "download", "print",
+)
+SAFE_INPUT_TYPES = {"text", "search", "number", "date", "datetime-local", "month", "email"}
+
+
+def _normalise_url(url: str) -> str:
+    return urldefrag(url)[0].rstrip("/") or url
+
+
+def _is_safe_same_origin(candidate: str, origin: str) -> bool:
+    parsed = urlparse(candidate)
+    if parsed.scheme not in {"http", "https"} or parsed.netloc != origin:
+        return False
+    lowered = parsed.path.casefold()
+    return not any(part in lowered for part in SKIP_URL_PARTS)
+
+
+async def _capture_page(page) -> dict:
+    return await page.evaluate(
+        """() => {
+          const visible = (el) => {
+            const r = el.getBoundingClientRect();
+            const s = getComputedStyle(el);
+            return r.width > 0 && r.height > 0 &&
+              s.visibility !== 'hidden' && s.display !== 'none';
+          };
+          const clean = (v) => (v || '').replace(/\\s+/g, ' ').trim().slice(0, 240);
+          const unique = (items) => [...new Set(items.filter(Boolean))];
+          const headings = unique([...document.querySelectorAll('h1,h2,h3,h4,[role="heading"]')]
+            .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))));
+          const tableHeaders = [...document.querySelectorAll('table')].filter(visible).map((table, i) => ({
+            table_index: i + 1,
+            headers: unique([...table.querySelectorAll('thead th, thead td, tr:first-child th')]
+              .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))))
+          })).filter(x => x.headers.length);
+          const gridHeaders = unique([...document.querySelectorAll(
+            '[role="columnheader"], .ag-header-cell-text, .MuiDataGrid-columnHeaderTitle'
+          )].filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))));
+          const labels = unique([...document.querySelectorAll('label,[ for ],.form-label')]
+            .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))));
+          const selects = [...document.querySelectorAll('select')].filter(visible).map((el, i) => ({
+            index: i + 1,
+            label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.name),
+            options: unique([...el.options].map(o => clean(o.textContent)))
+          }));
+          const inputs = [...document.querySelectorAll('input,textarea,[contenteditable="true"]')]
+            .filter(visible).map((el, i) => ({
+              index: i + 1,
+              tag: el.tagName.toLowerCase(),
+              type: clean(el.getAttribute('type') || (el.tagName === 'TEXTAREA' ? 'textarea' : 'contenteditable')),
+              label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder')),
+              placeholder: clean(el.getAttribute('placeholder'))
+            })).filter(x => !['password','hidden','file'].includes(x.type));
+          const links = [...document.querySelectorAll('a[href]')].filter(visible).map(el => ({
+            text: clean(el.innerText || el.getAttribute('aria-label') || el.title),
+            href: el.href
+          })).filter(x => x.href && x.text);
+          const buttons = unique([...document.querySelectorAll('button,[role="button"]')]
+            .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label') || el.title)));
+          const breadcrumbs = unique([...document.querySelectorAll(
+            '[aria-label*="breadcrumb" i] a, nav[aria-label*="breadcrumb" i] li'
+          )].filter(visible).map(el => clean(el.innerText)));
+          return {
+            title: clean(document.title),
+            headings, breadcrumbs, table_headers: tableHeaders,
+            grid_headers: gridHeaders, form_labels: labels,
+            selects, inputs, navigation_links: links, visible_button_labels: buttons
+          };
+        }"""
+    )
+
+
+async def _run(args: argparse.Namespace) -> int:
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError:
+        print("Playwright is missing. Run with: uv run --with playwright python -m scripts.capture_lms_ui_inventory")
+        return 2
+
+    start_url = args.start_url
+    parsed_start = urlparse(start_url)
+    if parsed_start.scheme not in {"http", "https"} or not parsed_start.netloc:
+        print("ERROR: --start-url must be a complete http(s) URL.")
+        return 2
+
+    origin = parsed_start.netloc
+    output = Path(args.output).expanduser()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    profile = Path(args.profile).expanduser()
+    profile.mkdir(parents=True, exist_ok=True)
+
+    pages: list[dict] = []
+    visited: set[str] = set()
+    queue = deque([_normalise_url(start_url)])
+
+    async with async_playwright() as playwright:
+        context = await playwright.chromium.launch_persistent_context(
+            user_data_dir=str(profile),
+            headless=False,
+            accept_downloads=False,
+            viewport={"width": 1440, "height": 1000},
+        )
+        page = context.pages[0] if context.pages else await context.new_page()
+        page.set_default_navigation_timeout(NAVIGATION_TIMEOUT_MS)
+
+        try:
+            await page.goto(start_url, wait_until="domcontentloaded")
+        except Exception as error:
+            print(f"Initial navigation notice: {type(error).__name__}: {error}")
+
+        print("\nBrowser khul gaya hai. Original LMS mein normal login kar lein.")
+        print("Login ke baad terminal mein Enter press karein; crawler sirf visible metadata read karega.")
+        input("Login complete? Press Enter to start read-only UI inventory... ")
+
+        while queue and len(visited) < args.max_pages:
+            url = queue.popleft()
+            if url in visited or not _is_safe_same_origin(url, origin):
+                continue
+            visited.add(url)
+            try:
+                await page.goto(url, wait_until="domcontentloaded")
+                await page.wait_for_timeout(SETTLE_MS)
+                metadata = await _capture_page(page)
+                metadata["url"] = page.url
+                pages.append(metadata)
+                print(f"[{len(pages):03d}] {metadata['title'] or '(untitled)'} | {page.url}")
+
+                for link in metadata["navigation_links"]:
+                    target = _normalise_url(urljoin(page.url, link["href"]))
+                    if target not in visited and _is_safe_same_origin(target, origin):
+                        queue.append(target)
+            except Exception as error:
+                pages.append({
+                    "url": url,
+                    "title": "",
+                    "capture_error": f"{type(error).__name__}: {str(error)[:180]}",
+                })
+                print(f"[SKIP] {url} | {type(error).__name__}")
+
+        await context.close()
+
+    payload = {
+        "source": "authenticated original LMS UI",
+        "capture_scope": "visible labels and UI structure only; no row values or form values",
+        "start_url": start_url,
+        "origin": origin,
+        "pages_visited": len(visited),
+        "pages_captured": len(pages),
+        "max_pages": args.max_pages,
+        "pages": pages,
+    }
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    csv_path = output.with_suffix(".csv")
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=[
+                "url", "title", "headings", "breadcrumbs", "table_headers",
+                "grid_headers", "form_labels", "selects", "inputs",
+                "visible_button_labels", "capture_error",
+            ],
+        )
+        writer.writeheader()
+        for item in pages:
+            writer.writerow({
+                key: json.dumps(item.get(key), ensure_ascii=False)
+                if isinstance(item.get(key), (list, dict)) else item.get(key, "")
+                for key in writer.fieldnames
+            })
+
+    print("\nUI inventory complete.")
+    print(f"Pages captured: {len(pages)}")
+    print(f"JSON: {output.resolve()}")
+    print(f"CSV:  {csv_path.resolve()}")
+    print("Review the inventory before treating any link as an available module.")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Read-only visible metadata inventory of the authenticated LMS UI."
+    )
+    parser.add_argument("--start-url", required=True, help="Original LMS login/home URL")
+    parser.add_argument("--max-pages", type=int, default=MAX_PAGES_DEFAULT)
+    parser.add_argument(
+        "--profile",
+        default=".local_audit/lms_browser_profile",
+        help="Local persistent browser profile; credentials remain on this machine.",
+    )
+    parser.add_argument(
+        "--output",
+        default=".local_audit/lms_ui_inventory.json",
+        help="Output JSON path; a sibling CSV is also created.",
+    )
+    args = parser.parse_args()
+    if not 1 <= args.max_pages <= 500:
+        parser.error("--max-pages must be between 1 and 500")
+    return asyncio.run(_run(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
