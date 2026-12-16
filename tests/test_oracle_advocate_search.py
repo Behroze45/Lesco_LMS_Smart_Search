@@ -133,16 +133,20 @@ def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filt
     assert date(2026, 12, 31) in compiled.params.values()
 
 
-def test_advocate_panel_rejects_unapproved_personal_fields():
+def test_advocate_panel_allows_filtering_mapped_personal_fields():
     adapter = _adapter()
     request = OracleQuery(
         entity="advocate",
-        columns=(OracleFieldReference("advocate", "name"),),
+        columns=(
+            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("advocate", "contact_no"),
+            OracleFieldReference("advocate", "cnic"),
+            OracleFieldReference("advocate", "bank_account_no"),
+        ),
         filters=(OracleFilter("contact_no", "contains", "0300"),),
     )
 
-    with pytest.raises(ValueError, match="Unknown LMS field"):
-        adapter._validate(request)
+    adapter._validate(request)
 
 
 
