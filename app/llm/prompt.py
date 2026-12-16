@@ -14,6 +14,9 @@ def build_prompt(
     response_language: str | None = None,
 ) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
+    advocate_panel_guidance = (
+        "Use only advocate fields and relationships defined by the active database schema."
+    )
     if getattr(settings, "database_type", "sqlite") == "oracle":
         schema_description = "\n".join(
             f"- {name}: " + ", ".join(
