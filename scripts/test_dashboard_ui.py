@@ -10,9 +10,6 @@ import argparse
 import os
 import sys
 
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-from playwright.sync_api import sync_playwright
-
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -23,6 +20,17 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    try:
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print(
+            "Playwright is not installed in this environment. Run this optional "
+            "browser test with: uv run --with playwright python -m "
+            "scripts.test_dashboard_ui"
+        )
+        return 1
+
     args = _parse_args()
     username = os.getenv("LESCO_SMART_SEARCH_USERNAME", "admin")
     password = os.getenv("LESCO_SMART_SEARCH_PASSWORD", "admin123")
