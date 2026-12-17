@@ -210,6 +210,72 @@ class TestEntityIntent(unittest.TestCase):
                 {"case_proceeding"},
             )
 
+    def test_daily_diary_adds_only_reviewed_screen_columns(self):
+        with patch(
+            "app.search.entity_intent.settings",
+            SimpleNamespace(database_type="oracle"),
+        ):
+            self.assertEqual(
+                mentioned_entity_types("daily diary ki list dikhao"),
+                {"case_proceeding"},
+            )
+
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Daily Diary",
+                    base_entity="case_proceeding",
+                    columns=[
+                        FieldReference(
+                            entity="case_proceeding",
+                            field="hearing_date",
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Showing Daily Diary records.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search("daily diary ki list dikhao", data_access=fake_db)
+
+        self.assertEqual(outcome.action, "search")
+        selected = {
+            (column.entity, column.field)
+            for column in outcome.plan.result_tables[0].columns
+        }
+        expected = {
+            ("case_proceeding", "hearing_date"),
+            ("case_proceeding", "comments"),
+            ("case", "case_number"),
+            ("case", "reference_number"),
+            ("case", "title"),
+            ("case", "remarks"),
+        }
+        self.assertEqual(selected, expected)
+        self.assertNotIn(("case", "court_id"), selected)
+        self.assertNotIn(("case_proceeding", "next_date"), selected)
+        fake_db.execute_search.assert_called_once()
+
     def test_party_office_directory_uses_all_mapped_display_fields(self):
         with patch(
             "app.search.entity_intent.settings",
