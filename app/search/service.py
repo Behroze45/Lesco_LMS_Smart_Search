@@ -400,6 +400,61 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_decided_cases_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Decided Cases screen without guessing its status code."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\\bdecided\\s+cases?\\b", user_query, re.IGNORECASE))
+        and any(table.base_entity == "case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
+    """Select only Decided Cases columns with direct or approved relationship mappings."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        ("case", "plaintiff"),
+        ("case", "defendant"),
+        ("case", "case_number"),
+        ("case", "title"),
+        ("case", "judge_name"),
+        ("case", "filing_date"),
+        ("case", "reference_number"),
+        ("case", "computer_number"),
+        ("case", "computer_date"),
+        ("case", "diary_number"),
+        ("case", "diary_date"),
+        ("case", "printing_date"),
+        ("case", "remarks"),
+        ("case", "advance_fee"),
+        ("case", "total_fee"),
+        ("case", "full_fee"),
+        ("case", "remaining_fee"),
+        ("advocate", "name"),
+        ("case_proceeding", "hearing_date"),
+    )
+    entities = {
+        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
+        for name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in entities[entity_name].fields
+            and entities[entity_name].fields[field_name].displayable
+        )
+    ]
+    updated_tables = [
+        table.model_copy(update={"columns": columns})
+        if table.base_entity == "case"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_daily_diary_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Daily Diary screen when proceedings are the result."""
     return (
@@ -829,6 +884,8 @@ def run_search(
         plan = _apply_oracle_up_to_1_lac_screen(plan)
     elif _is_archived_cases_request(cleaned_query, plan):
         plan = _apply_oracle_archived_cases_screen(plan)
+    elif _is_decided_cases_request(cleaned_query, plan):
+        plan = _apply_oracle_decided_cases_screen(plan)
     elif _is_daily_diary_request(cleaned_query, plan):
         plan = _apply_oracle_daily_diary_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
