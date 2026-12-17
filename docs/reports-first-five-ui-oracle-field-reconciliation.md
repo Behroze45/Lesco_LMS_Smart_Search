@@ -1,0 +1,167 @@
+# Report UI-to-Oracle field reconciliation — first five reports
+
+Branch: `party-office-field-integration`
+
+Source evidence:
+- `lms_ui_inventory.json` (37 captured pages; exact route headers, filters, controls)
+- `lms_ui_oracle_reconciliation_full.csv` (UI element candidates and evidence notes)
+- Oracle dictionary inventory `oracle_full_schema_inventory.json` (112 tables, 1,550 columns)
+- Current reviewed entity manifest `app/database/oracle_lms_schema.py`
+- Current relationship allowlist in `app/schema_registry/oracle_registry.py`
+
+This document maps captured UI labels to exact physical source columns where the schema supports a defensible mapping. It does **not** claim the existing LMS report SQL, filtering predicates, row counts, ordering, or aggregation has been replicated. The CSV's own `mapped_candidate` labels are discovery hints, not final approval.
+
+## 1. Pending Cases — `/app/lms/pending-case`
+
+Captured headers (16): `#`, `CASE NO / CASE ID`, `FIR NO`, `FIR DATE`, `POLICE STATION`, `CASE TITLE`, `PLAINTIFF`, `DEFENDANT`, `ADVOCATE`, `COURT`, `INST. DATE`, `STATUS`, `SUBDIVISION`, `DIVISION`, `CIRCLE`, `REGION`.
+
+Captured filters: Institution Date From/To, Entry Date From/To, Next Hearing From/To, Advocate.
+
+| UI field | Physical source / field | Disposition |
+|---|---|---|
+| CASE NO / CASE ID | `Cases.CaseNo` (case identity remains `Cases.CaseId`) | Mapped |
+| FIR NO / FIR DATE / POLICE STATION | `Cases.FIRNo`, `Cases.FIRDate`, `Cases.PoliceStation` | Mapped |
+| CASE TITLE / PLAINTIFF / DEFENDANT | `Cases.CaseName`, `Cases.Plaintiff`, `Cases.Defendant` | Mapped |
+| ADVOCATE | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved Case–Advocate LEFT OUTER relationship |
+| INST. DATE | `Cases.InstitutionDate` | Mapped |
+| STATUS | `Cases.Status` exists; UI status business meaning/predicate not confirmed | Source candidate; semantics open |
+| SUBDIVISION | `Cases.SubdivisionCode` | Mapped code; label lookup unresolved |
+| COURT | `Cases.CourtId` exists, but Cases-to-Courts matching was rejected (only 4 distinct values matched among 94) | Do not join; output label unresolved |
+| DIVISION / CIRCLE / REGION | No verified field/lookup binding from the captured evidence | Unresolved; do not invent |
+| `#` | UI row ordinal | Presentation-only, not a database field |
+| Institution Date From/To | `Cases.InstitutionDate` | Field candidate; exact inclusive/exclusive boundary not captured |
+| Entry Date From/To | `Cases.AddedDatetime` is the candidate timestamp | Exact LMS predicate/timezone semantics not confirmed |
+| Next Hearing From/To | `CaseProceeding.DateOfHearing` | Approved case–proceeding relationship exists; report's selection rule across multiple proceedings is unresolved |
+| Advocate | `Cases.AdvocateId` / `AdvocateInformation.AdvocateName` | Approved relationship; matching semantics (exact/prefix) not captured |
+
+**Open report logic:** “Pending” predicate, status exclusions, whether the date filters apply to case or proceeding dates, and the report's ordering are not established by the UI capture.
+
+## 2. Unattended Cases — `/app/lms/unattended-cases`
+
+Captured headers (35): `S.NO`, `OFFICE`, `CIRCLE`, `DIVISION`, `SUB DIVISION`, `PARTY OFFICE`, `PLAINTIFF`, `DEFENDANT`, `CASE TYPE`, `CASE NO / CASE ID`, `FIR NO`, `FIR DATE`, `POLICE STATION`, `CASE TITLE`, `NATURE OF CASE`, `NATURE OF DISPUTE`, `ADVOCATE NAME / CONTACT NO`, `COURT`, `JUDGE`, `CASE STATUS`, `INSTITUTION DATE`, `NEXT HEARING DATE`, `DISPUTED AMOUNT`, `DEFERRED AMOUNT`, `RECOVERABLE AMOUNT`, `REFERENCE NO`, `FILE NO`, `COMPUTER NO`, `COMPUTER DATE`, `DIARY NO`, `DIARY DATE`, `PRINTING DATE`, `REMARKS`, `ENTERED BY`, `ATTACHED DOCUMENT`.
+
+Captured filters: Institution Date From/To, Entry Date From/To, Next Hearing From/To, Case No, Reference No, File No, Circle, Division, Sub Division, Case Status. Circle and Case Status selects were captured.
+
+| UI field | Physical source / field | Disposition |
+|---|---|---|
+| OFFICE | `Cases.OfficeId` → `Offices.OfficeId`; `Offices.OfficeName` exists | Office entity mapped, but no approved Cases–Offices relationship; do not join |
+| SUB DIVISION | `Cases.SubdivisionCode` | Mapped code; display label lookup unresolved |
+| PARTY OFFICE | `Cases.PartyOfficeId` / `Cases.PartyOfficeIds`; `PARTYOFFICES` is mapped | Exact scalar-vs-multi-ID semantics and join path need validation |
+| PLAINTIFF / DEFENDANT / CASE NO / FIR / POLICE STATION / TITLE / REFERENCE / COMPUTER / DIARY / PRINTING / REMARKS | Corresponding fields in `Cases` (`Plaintiff`, `Defendant`, `CaseNo`, `FIRNo`, `FIRDate`, `PoliceStation`, `CaseName`, `ReferenceNo`, `ComputerNo`, `ComputerDate`, `DiaryNo`, `DiaryDate`, `PrintingDate`, `Remarks`) | Mapped |
+| CASE TYPE | `Cases.CaseType` | Field mapped; Civil/Criminal value semantics require validation |
+| NATURE OF CASE / NATURE OF DISPUTE | `Cases.NatureOfCaseId` / `Cases.NatureOfDisputeId` | Approved lookup relationships to `NatureOfCase` and `NatureOfDispute` |
+| ADVOCATE NAME | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved Case–Advocate LEFT OUTER relationship |
+| ADVOCATE CONTACT NO | `AdvocateInformation.ContactNo` | Field exists; output exposure must follow sensitive-field masking policy |
+| JUDGE | `Cases.JudgeName` | Mapped |
+| CASE STATUS | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Approved lookup relationship; confirm report's exact status inclusion rule |
+| NEXT HEARING DATE | `CaseProceeding.DateOfHearing` | Approved case–proceeding relationship; latest/next-row selection unresolved |
+| DISPUTED / DEFERRED / RECOVERABLE AMOUNT | `CaseProceeding.DisputedAmount`, `DeferredAmount`, `RecoveredAmount` | Approved child source; report aggregation/latest-row behavior unresolved. UI says “RECOVERABLE” while source label is “Recovered”; do not silently rename business semantics |
+| FILE NO | `Cases.FileNo` and `DirectionCases.FileNo` both exist | Ambiguous; case report context suggests Cases but requires report parity confirmation |
+| ENTERED BY | `Cases.AddedBy` | User-name resolution source not approved; keep ID internal or unresolved |
+| ATTACHED DOCUMENT | `Cases.DocumentName` / `Cases.DocumentPath` | Source fields mapped; rendering as one View action is UI behavior, not a scalar field |
+| CIRCLE / DIVISION | UI select options / labels captured; exact lookup source and code binding unresolved | No inferred join |
+| `S.NO` | UI row ordinal | Presentation-only |
+
+**Open report logic:** “Unattended” definition, inactivity window, last-proceeding rule, status exclusions, office hierarchy and aggregation of proceeding amounts remain unverified.
+
+## 3. Civil & Criminal by Reference — `/app/lms/cases-by-reference`
+
+Captured headers (43): `S.NO`, `OFFICE`, `CIRCLE`, `DIVISION`, `SUB-DIVISION`, `PARTY OFFICE`, `CASE TYPE`, `CASE NO`, `CASE TITLE`, `PLAINTIFF`, `DEFENDANT`, `NATURE OF CASE`, `NATURE OF DISPUTE`, `ADVOCATE`, `ADVOCATE TYPE`, `ADVOCATE CONTACT`, `ADVOCATE ADDRESS`, `COURT`, `JUDGE`, `CASE STATUS`, `INSTITUTION DATE`, `NEXT HEARING`, `DISPUTED AMOUNT`, `DEFERRED AMOUNT`, `RECOVERABLE AMOUNT`, `REFERENCE NO`, `FILE NO`, `COMPUTER NO`, `COMPUTER DATE`, `DIARY NO`, `DIARY DATE`, `PRINTING DATE`, `FIR NO`, `FIR DATE`, `POLICE STATION`, `OFFENCE (SECTIONS)`, `BAIL STATUS`, `TRIAL STATUS`, `EMPLOYEE INVOLVED`, `AMOUNT INVOLVED IN FIR`, `REMARKS`, `ENTERED BY`.
+
+Captured filters: Reference Number, Case Type, Entry Date From/To, Next Hearing From/To. Case Type select options show All Civil & Criminal Cases, Civil, Criminal.
+
+| UI field group | Physical source / field | Disposition |
+|---|---|---|
+| CASE NO/TITLE/PLAINTIFF/DEFENDANT/REFERENCE/COMPUTER/DIARY/PRINTING/REMARKS | Corresponding `Cases` columns | Mapped |
+| CASE TYPE | `Cases.CaseType` | Field mapped; Civil/Criminal code values not established by labels alone |
+| NATURE OF CASE / NATURE OF DISPUTE | `Cases.NatureOfCaseId` / `Cases.NatureOfDisputeId` | Approved lookup relationships |
+| ADVOCATE / ADVOCATE TYPE / CONTACT / ADDRESS | `AdvocateInformation.AdvocateName`, `AdvocateType`, `ContactNo`, `Address` via `Cases.AdvocateId` | Case–Advocate relationship approved; contact/address output subject to masking/exposure policy |
+| JUDGE | `Cases.JudgeName` | Mapped |
+| CASE STATUS | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Approved lookup; report-specific status behavior unresolved |
+| INSTITUTION DATE / FIR NO / FIR DATE / POLICE STATION / OFFENCE / BAIL / TRIAL / EMPLOYEE / FIR AMOUNT | `Cases.InstitutionDate`, `FIRNo`, `FIRDate`, `PoliceStation`, `OffenceSections`, `BailStatus`, `TrialStatus`, `EmployeeInvolved`, `FIRAmount` | Mapped |
+| NEXT HEARING / DISPUTED / DEFERRED / RECOVERABLE | `CaseProceeding.DateOfHearing`, `DisputedAmount`, `DeferredAmount`, `RecoveredAmount` | Approved child source; row-selection and amount aggregation unresolved |
+| OFFICE | `Cases.OfficeId` → `Offices.OfficeName` candidate | Relationship not approved; no join |
+| PARTY OFFICE | `Cases.PartyOfficeId` / `PartyOfficeIds` | Binding semantics unresolved |
+| COURT | `Cases.CourtId` / `Courts.CourtName` candidate | Cases–Courts relationship rejected by live match evidence; no join |
+| CIRCLE / DIVISION / SUB-DIVISION | `Cases.CircleCode` / `SubdivisionCode` are available; Division lookup not confirmed | Circle/subdivision codes are not automatically display labels; Division unresolved |
+| FILE NO | `Cases.FileNo` and `DirectionCases.FileNo` | Ambiguous source; do not join DirectionCases to this report without evidence |
+| ENTERED BY | `Cases.AddedBy` | User-name resolution unapproved |
+| S.NO | UI row ordinal | Presentation-only |
+
+**Open report logic:** reference matching mode, Civil/Criminal code mapping, entry-date basis, next-hearing selection and proceeding amount aggregation remain unverified.
+
+## 4. Newly Initiated — `/app/lms/initiated-case`
+
+Captured headers (19): `#`, `FILE NO`, `CASE NO / CASE ID`, `FIR NO`, `FIR DATE`, `POLICE STATION`, `CASE TITLE`, `PLAINTIFF`, `DEFENDANT`, `ADVOCATE`, `COURT`, `INST. DATE`, `ENTRY DATE`, `COUNSEL ENGAGED`, `STATUS`, `SUBDIVISION`, `DIVISION`, `CIRCLE`, `REGION`.
+
+Captured filters: Institution Date From/To, Entry Date From/To, Next Hearing From/To, Advocate, and “Include all stages (cases entered in the period, any status)”.
+
+| UI field | Physical source / field | Disposition |
+|---|---|---|
+| FILE NO | `Cases.FileNo` / `DirectionCases.FileNo` | Ambiguous; do not select by name similarity |
+| CASE NO / FIR / POLICE STATION / TITLE / PLAINTIFF / DEFENDANT | Corresponding `Cases` columns | Mapped |
+| ADVOCATE | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved relationship |
+| INST. DATE | `Cases.InstitutionDate` | Mapped |
+| ENTRY DATE | `Cases.AddedDatetime` candidate | Exact LMS meaning/boundary not confirmed |
+| COUNSEL ENGAGED | `CounselEngagements.EngagedOn` / `AdvocateId` candidate | Entity mapped, but no approved Case–CounselEngagement relationship; do not join |
+| STATUS | `Cases.Status` candidate | Source exists; UI status semantics not established |
+| SUBDIVISION / CIRCLE | `Cases.SubdivisionCode` / `CircleCode` | Code fields available; display lookup unresolved |
+| DIVISION / REGION | No verified source | Unresolved |
+| COURT | `Cases.CourtId` / `Courts.CourtName` candidate | Rejected relationship; no join |
+| NEXT HEARING filters | `CaseProceeding.DateOfHearing` candidate | Approved child source; report-specific filter behavior and row selection unresolved |
+| “Include all stages” | No single physical field | Business predicate; exact meaning must be confirmed |
+| `#` | UI row ordinal | Presentation-only |
+
+**Open report logic:** “newly initiated” date basis, whether all case statuses are included by default, counsel engagement meaning, and any next-hearing filter interaction remain unverified.
+
+## 5. Decided Cases — `/app/lms/decided-cases`
+
+Captured headers (33): `#`, `OFFICE`, `CIRCLE`, `DIVISION`, `SUB DIVISION`, `PARTY OFFICE`, `PLAINTIFF`, `DEFENDANT`, `CASE TYPE`, `CASE NO`, `CASE TITLE`, `NATURE OF CASE`, `NATURE OF DISPUTE`, `ADVOCATE`, `COURT NAME`, `JUDGE NAME`, `CASE STATUS`, `INSTITUTION DATE`, `DECIDED DATE`, `NEXT HEARING`, `REFERENCE NO`, `FILE NO`, `COMPUTER NO`, `COMPUTER DATE`, `DIARY NO`, `DIARY DATE`, `PRINTING DATE`, `REMARKS`, `ADVANCE FEE`, `TOTAL FEE`, `FULL FEE`, `REMAINING FEE`, `ACTION`.
+
+Captured filters: Institution Date From/To, Decided Date From/To, Entry Date From/To, Next Hearing From/To, Advocate Name, Office, Decision Status. Office and Decision Status selects were captured.
+
+| UI field | Physical source / field | Disposition |
+|---|---|---|
+| PLAINTIFF / DEFENDANT / CASE TYPE / CASE NO / TITLE / JUDGE / INSTITUTION DATE / REFERENCE / COMPUTER / DIARY / PRINTING / REMARKS / FEES | Corresponding `Cases` columns (`Plaintiff`, `Defendant`, `CaseType`, `CaseNo`, `CaseName`, `JudgeName`, `InstitutionDate`, `ReferenceNo`, `ComputerNo`, `ComputerDate`, `DiaryNo`, `DiaryDate`, `PrintingDate`, `Remarks`, `AdvanceFee`, `TotalFee`, `FullFee`, `RemainingFee`) | Mapped |
+| NATURE OF CASE / NATURE OF DISPUTE | `Cases.NatureOfCaseId` / `NatureOfDisputeId` with approved lookups | Approved |
+| ADVOCATE | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved relationship |
+| OFFICE | `Cases.OfficeId` → `Offices.OfficeName` | Office fields mapped; relationship not approved |
+| COURT NAME | `Cases.CourtId` → `Courts.CourtName` candidate | Cases–Courts join rejected; no join |
+| CASE STATUS | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Approved lookup; whether this equals “decision status” is not established |
+| DECIDED DATE | `Cases.DateOfOrder` candidate; `Decisions.AddedDatetime` is another possible event timestamp | No canonical mapping until LMS business definition is confirmed |
+| NEXT HEARING | `CaseProceeding.DateOfHearing` | Approved child source; selection rule unresolved |
+| FILE NO | `Cases.FileNo` / `DirectionCases.FileNo` | Ambiguous; do not infer |
+| PARTY OFFICE / CIRCLE / DIVISION / SUB DIVISION | `Cases.PartyOfficeId`, `PartyOfficeIds`, `CircleCode`, `SubdivisionCode` candidates | Code/relationship semantics unresolved |
+| ADVANCE/TOTAL/FULL/REMAINING FEE | `Cases.AdvanceFee`, `TotalFee`, `FullFee`, `RemainingFee` | Physical fields mapped; whether report uses these values or payment-derived calculations needs parity check |
+| DECISION STATUS filter | UI options include “All Decisions”, “Decision Against”, “Decision In Favour” | No exact physical status field/encoding established; do not substitute `CaseStatus` or `Decisions.DecisionDetails` |
+| ACTION | UI action control | Not a scalar database field |
+| `#` | UI row ordinal | Presentation-only |
+
+**Open report logic:** canonical decided-date source, decision-status code/logic, whether decisions are stored in `Cases` or `Decisions`, office filter join, fee calculation source, and next-hearing selection remain unverified. `Decisions` has no approved CaseId relationship; no join is enabled.
+
+## Shared filter source candidates across these reports
+
+| UI filter | Physical candidate | Current safe disposition |
+|---|---|---|
+| Institution Date From/To | `Cases.InstitutionDate` | Exact field mapped; report boundary semantics unknown |
+| Entry Date From/To | `Cases.AddedDatetime` | Candidate only; verify whether UI means case creation, record entry or another event |
+| Next Hearing From/To | `CaseProceeding.DateOfHearing` | Approved child relation; exact next/upcoming hearing selection unknown |
+| Advocate / Advocate Name | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved Case–Advocate relationship |
+| Case No | `Cases.CaseNo` | Mapped |
+| Reference Number | `Cases.ReferenceNo` | Mapped; exact/equivalent/partial matching not captured |
+| File No | `Cases.FileNo` and `DirectionCases.FileNo` | Ambiguous; keep scoped to Case only if report parity confirms |
+| Case Type | `Cases.CaseType` | Field mapped; Civil/Criminal codes need validation |
+| Circle | `Cases.CircleCode` | Code field mapped; lookup/display mapping unresolved |
+| Division | No confirmed source | Unresolved |
+| Sub Division | `Cases.SubdivisionCode` | Code field mapped; lookup/display mapping unresolved |
+| Case Status | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Approved lookup; report's active/decided status rules unresolved |
+| Office | `Cases.OfficeId` → `Offices.OfficeName` | No approved relationship |
+| Decision Status | No confirmed source/encoding | Unresolved |
+
+## Implementation boundary
+
+- The current Smart Search entity manifest already exposes the underlying `Cases`, `AdvocateInformation`, `CaseProceeding`, `CaseStatus`, `NatureOfCase`, `NatureOfDispute`, `Offices`, `OfficeAddress`, `Courts`, `PARTYOFFICES`, and `Decisions` fields listed above. The existence of a field in a manifest does not prove a report-specific predicate or output join.
+- No new joins are authorized by this reconciliation. Keep the existing production-ready relationships only.
+- Do not invent report SQL, pending/unattended/decided predicates, decision-status encodings, or “latest proceeding” aggregation.
+- Do not discard original LMS-visible fields because a report source currently has no rows.
+- The next safe implementation step is to expose a reusable, metadata-driven report-field alias/selection contract over the existing approved query planner, after its current request/plan/result contracts are reviewed and tests define how bounded child records and unsupported joins are represented. The current UI inventory alone is insufficient to assert existing-LMS report parity.
