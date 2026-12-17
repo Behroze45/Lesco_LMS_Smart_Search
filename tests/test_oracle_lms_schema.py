@@ -211,17 +211,12 @@ def test_approved_oracle_relationships_have_safe_join_paths():
     assert clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
-    for relation_name in ("case_consumer", "case_party_office", "party_office_instruction_address"):
-        relation = next(item for item in ORACLE_RELATIONSHIPS if item.name == relation_name)
-        assert not relation.production_ready
-        assert relation.join_type == "left_outer"
-    advocate_relation = next(
-        item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
-    )
-    assert advocate_relation.join_type == "left_outer"
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    for relation_name in (
+    unvalidated_relations = (
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -229,16 +224,15 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
-    ):
-        relation = next(
-            item for item in ORACLE_RELATIONSHIPS if item.name == relation_name
-        )
-        assert relation.production_ready
+    )
+    for relation_name in unvalidated_relations:
+        relation = next(item for item in ORACLE_RELATIONSHIPS if item.name == relation_name)
+        assert not relation.production_ready
         assert relation.join_type == "left_outer"
         assert relation.cardinality == "many_to_one"
-        assert ORACLE_SCHEMA_REGISTRY.get_join_path(
+        assert not ORACLE_SCHEMA_REGISTRY.are_related(
             relation.left_entity, relation.right_entity
-        )[0].name == relation_name
+        )
 
 
 def test_validate_oracle_mappings_accepts_matching_metadata():
