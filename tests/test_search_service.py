@@ -989,9 +989,9 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
                 "employee_involved", "fir_amount", "remarks",
             )
         } | {
-            ("office", "office_name"),
-            ("party_office", "party_office_name"),
-            ("court", "court_name"),
+            ("case", "office_name"),
+            ("case", "party_office_name"),
+            ("case", "court_name"),
             ("subdivision_hierarchy", "circle_name"),
             ("subdivision_hierarchy", "division_name"),
             ("subdivision_hierarchy", "subdivision_name"),
