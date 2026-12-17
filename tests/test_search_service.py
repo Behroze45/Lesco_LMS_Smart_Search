@@ -52,6 +52,51 @@ class TestOracleFullDetailSelection(unittest.TestCase):
 
 
 class TestSearchServiceMasking(unittest.TestCase):
+
+    def test_oracle_consumer_search_rejects_unmapped_identifier_modes_before_llm(self):
+        fake_db = MagicMock()
+        with (
+            patch("app.search.service.settings.database_type", "oracle"),
+            patch("app.search.service.ask_ollama") as ask,
+        ):
+            outcome = run_search(
+                "consumer profile CNIC 35202-1234567-1",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIn("CNIC", outcome.clarification_question)
+        self.assertIn("Reference No", outcome.clarification_question)
+        ask.assert_not_called()
+        fake_db.execute_search.assert_not_called()
+
+    def test_oracle_consumer_search_requires_indexed_exact_identifier(self):
+        from app.search.service import _consumer_profile_plan_clarification
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Consumer Profile",
+                    base_entity="consumer",
+                    columns=[FieldReference(entity="consumer", field="customer_name")],
+                )
+            ],
+        )
+        with patch("app.search.service.settings.database_type", "oracle"):
+            self.assertIn(
+                "Reference No ya Customer ID",
+                _consumer_profile_plan_clarification(plan),
+            )
+            plan.result_tables[0].filters = [
+                FilterCondition(
+                    entity="consumer",
+                    field="reference_number",
+                    operator="equals",
+                    value="01-11561-0126100",
+                )
+            ]
+            self.assertIsNone(_consumer_profile_plan_clarification(plan))
+
     def test_ambiguous_lms_request_returns_clarification_without_database_access(self):
         response = json.dumps({
             "action": "clarify",
