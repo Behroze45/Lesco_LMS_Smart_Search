@@ -38,7 +38,7 @@ def build_prompt(
             "technical audit fields out of ordinary directory results unless "
             "explicitly requested. Treat direction_case, direction_case_action, "
             "advocate_payment, court_clerk, court_clerk_designation, court, office, "
-            office_address, area_of_practice, tariff, consumer, party_office and party_office_instruction as independent searchable 
+            office_address, area_of_practice, tariff, consumer, party_office, party_office_instruction and multi_office_case as independent searchable 
             "record types. For Direction Case Actions, use direction_case_action "
             "as the base entity unless the user explicitly requests parent Direction "
             "Cases too; do not join actions to DirectionCases or Offices because "
@@ -63,7 +63,7 @@ def build_prompt(
             "request the case fields and proceeding fields in the same case-based "
             "result table; Python splits the result into linked parent and child "
             "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
-            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. The party_office_instruction-to-office_address relationship is also unvalidated and MUST NOT be joined. Keep consumer, party_office and party_office_instruction as independent searchable record types. Keep case as the 
+            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. The party_office_instruction-to-office_address relationship is also unvalidated and MUST NOT be joined. MultiOfcCases-to-Cases and MultiOfcCases-to-OfficeAddress are unvalidated candidate relationships and MUST NOT be joined. Keep consumer, party_office, party_office_instruction and multi_office_case as independent searchable record types. Keep case as the 
             "base entity when the user asks for cases with advocate or proceeding "
             "details."
         )
@@ -74,7 +74,7 @@ def build_prompt(
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
             "instead of guessing whether the user means an advocate, case, case "
-            "proceeding, direction case, tariff reference, consumer, party office, or party-office instruction."
+            "proceeding, direction case, tariff reference, consumer, party office, party-office instruction, or multi-office case."
         )
         identifier_guidance = (
             "Phone, CNIC, NTN, email, bank account, IP, consumer reference and explicitly labelled consumer contact identifiers are masked before the LLM "
