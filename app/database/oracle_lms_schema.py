@@ -50,6 +50,7 @@ class OracleRelationshipMapping:
     join_type: str
     evidence: str
     production_ready: bool = False
+    right_column_cast: str | None = None
 
 
 def _fields(**items: OracleFieldMapping) -> Mapping[str, OracleFieldMapping]:
