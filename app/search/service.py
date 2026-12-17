@@ -442,20 +442,16 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Select verified Archived Cases columns without inventing status semantics."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    # These are the original list-view values with a verified scalar mapping.
     # UI-only controls (row number, documents, actions) are not database fields.
-    # Case Type is included as the raw Cases.CaseType code. Court, Category,
-    # Party Office, Entered By and File No remain excluded until their
-    # source/lookup semantics are validated.
+    # Display raw foreign/user IDs with explicit ID labels where their lookup
+    # relationship is not approved; never present them as resolved names.
+    # Cases.CaseType is retained as the raw code. "Category" has no verified
+    # independent source in the current Oracle manifest.
     case_fields = (
         "case_id",
         "plaintiff",
         "defendant",
         "case_number",
-        # Cases.CaseType is the verified physical source candidate for the
-        # Archived Cases "Case Type" column. Keep its stored code; do not
-        # invent a display-name lookup. The separate "Category" column
-        # remains unresolved.
         "category",
         "fir_number",
         "fir_date",
@@ -464,13 +460,17 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         "title",
         "filing_date",
         "reference_number",
+        "file_number",
         "entry_number",
         "diary_number",
         "diary_date",
         "computer_number",
         "computer_date",
         "printing_date",
+        "entered_by_user_id",
         "remarks",
+        "court_id",
+        "party_office_id",
     )
     related_fields = (
         ("advocate", "name"),
