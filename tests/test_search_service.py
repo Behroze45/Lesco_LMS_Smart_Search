@@ -987,7 +987,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
                 "computer_number", "computer_date", "diary_number", "diary_date",
                 "printing_date", "fir_number", "fir_date", "police_station",
                 "offence_sections", "bail_status", "trial_status",
-                "employee_involved", "fir_amount", "remarks",
+                "employee_involved", "fir_amount", "remarks", "added_by",
             )
         } | {
             ("subdivision_hierarchy", name)
@@ -1004,7 +1004,6 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
             ("case_proceeding", "recovered_amount"),
-            ("lms_user", "user_name"),
         }
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual), 41)
