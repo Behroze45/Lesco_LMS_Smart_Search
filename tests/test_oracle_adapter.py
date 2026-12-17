@@ -1295,6 +1295,7 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
         Column("CaseNo", String(40)),
         Column("AdvocateId", Numeric),
         Column("SubdivisionCode", Numeric),
+        Column("CaseStatusId", Numeric),
     )
     proceedings = Table(
         "CaseProceeding",
@@ -1308,6 +1309,12 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
         metadata,
         Column("AdvocateId", Numeric, primary_key=True),
         Column("AdvocateName", String(100)),
+    )
+    statuses = Table(
+        "CaseStatus",
+        metadata,
+        Column("CaseStatusId", Numeric, primary_key=True),
+        Column("CaseStatusName", String(100)),
     )
     hierarchy = Table(
         "TBL_SUBDIV_HIERARCHY",
@@ -1323,6 +1330,7 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
             OracleFieldReference("case", "case_number"),
             OracleFieldReference("case_proceeding", "disputed_amount"),
             OracleFieldReference("advocate", "name"),
+            OracleFieldReference("case_status", "case_status_name"),
             OracleFieldReference("subdivision_hierarchy", "circle_name"),
             OracleFieldReference("subdivision_hierarchy", "division_name"),
             OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
@@ -1337,6 +1345,7 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
         "case": cases,
         "case_proceeding": proceedings,
         "advocate": advocates,
+        "case_status": statuses,
         "subdivision_hierarchy": hierarchy,
     }
     adapter._validate(request)
@@ -1345,6 +1354,7 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
 
     assert "row_number() over (partition by" in sql.casefold()
     assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
+    assert 'LEFT OUTER JOIN "CaseStatus"' in sql
     assert 'LEFT OUTER JOIN "TBL_SUBDIV_HIERARCHY"' in sql
     assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
     assert '"AdvocateInformation"."AdvocateName"' in sql
