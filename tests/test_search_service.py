@@ -923,3 +923,82 @@ class TestCasesUpToOneLacIntent(unittest.TestCase):
                 ("case_proceeding", "disputed_amount", "less_or_equal", 100000),
             },
         )
+
+
+class TestOracleCasesByReferenceScreen(unittest.TestCase):
+    def _plan(self):
+        return SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Cases by Reference",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Cases by reference.",
+        )
+
+    def test_screen_is_recognized_in_english(self):
+        from app.search.service import _is_cases_by_reference_request
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(
+                _is_cases_by_reference_request(
+                    "show civil and criminal cases by reference",
+                    self._plan(),
+                )
+            )
+            self.assertTrue(
+                _is_cases_by_reference_request(
+                    "cases by reference",
+                    self._plan(),
+                )
+            )
+            self.assertFalse(
+                _is_cases_by_reference_request(
+                    "show pending cases",
+                    self._plan(),
+                )
+            )
+
+    def test_screen_selects_only_reviewed_displayable_fields(self):
+        from app.search.service import _apply_oracle_cases_by_reference_screen
+
+        expanded = _apply_oracle_cases_by_reference_screen(self._plan())
+        actual = {
+            (item.entity, item.field)
+            for item in expanded.result_tables[0].columns
+        }
+        expected = {
+            ("case", "case_number"),
+            ("case", "title"),
+            ("case", "plaintiff"),
+            ("case", "defendant"),
+            ("case", "reference_number"),
+            ("case", "fir_number"),
+            ("case", "fir_date"),
+            ("case", "police_station"),
+            ("case", "offence_sections"),
+            ("case", "bail_status"),
+            ("case", "trial_status"),
+            ("case", "employee_involved"),
+            ("case", "fir_amount"),
+            ("case", "remarks"),
+            ("advocate", "name"),
+            ("nature_of_case", "nature_of_case_name"),
+            ("nature_of_dispute", "nature_of_dispute_name"),
+            ("case_status", "case_status_name"),
+            ("case_proceeding", "hearing_date"),
+            ("case_proceeding", "disputed_amount"),
+            ("case_proceeding", "deferred_amount"),
+            ("case_proceeding", "recovered_amount"),
+            ("lms_user", "user_name"),
+        }
+        self.assertTrue(expected.issubset(actual))
+        self.assertFalse(any(entity in {"court", "office", "party_office"} for entity, _ in actual))
+        for entity_name, field_name in actual:
+            field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
+            self.assertTrue(field.displayable)
