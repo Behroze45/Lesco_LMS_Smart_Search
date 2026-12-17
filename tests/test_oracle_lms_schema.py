@@ -150,6 +150,9 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "instruction_id", "office_address_id", "instruction_text", "status",
             "added_by", "added_datetime", "updated_by", "updated_datetime",
         },
+        "multi_office_case": {
+            "multi_office_case_id", "case_id", "office_address_id",
+        },
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -188,6 +191,8 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "case_consumer",
         "case_party_office",
         "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -309,6 +314,7 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
         _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
         _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
+        _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
