@@ -86,14 +86,14 @@ This is a first-pass reconciliation against the current code manifest `app/datab
 | Next Hearing, last hearing, proceedings/orders, hearing comments, deferred/recovered amounts | `CaseProceeding` via logical `case_proceeding` | Case-to-proceedings one-to-many relationship is live-approved; latest/current/aggregate semantics and tie handling remain report-specific |
 | Court Name | `Courts` entity exists | No approved Cases-to-Courts relationship; current `Cases.CourtId` match quality is inadequate. Do not join |
 | Circle / Division / Sub-Division | `Cases.SubdivisionCode` and office-related tables are candidates | Hierarchy mapping and exact source semantics unresolved; no hierarchy join approved |
-| Party Office | `Cases.PartyOfficeId` exists | Party-office source and relationship not approved in the current manifest |
+| Party Office | `PARTYOFFICES` is mapped with all 9 physical columns; `Cases.PartyOfficeId` candidate key is recorded | Party Offices is independently searchable. Case join remains disabled pending live match-rate and row-preservation validation. |
 | Direction case file/WP/title/order/received/deadline/nature/action-by/status/remarks | `DirectionCases` via `direction_case` | Field mappings exist; UI-to-field parity still needs confirmation |
 | Direction action/compliance history | `DirectionCaseActions` via `direction_case_action` | Table currently empty in test DB; no approved relationship. Do not imply action-history coverage |
 | Clerk name / designation | `TBL_CourtClerk` and `TBL_CourtClerkDesignation` | Clerk-to-designation LEFT OUTER relationship is live-approved |
 | Clerk user name / mobile / office code | `TBL_CourtClerk`: `MobileNo`, `OfficeAddressId`, `UserIdRef` mappings exist | Keep original-LMS fields available; verify exact column parity and mask mobile values before LLM processing, not from user-facing results. |
 | Office name / office status / subdivision code | `Offices` via `office` | Entity fields mapped; relationship to Cases and Party Offices is not approved |
 | Advocate payments | `AdvocatePayments` via `advocate_payment` | Table was empty in the validated test DB; not a usable report source yet |
-| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` and AMS/CIBS sources | Required wherever present in original LMS screens/reports. Reconcile every UI field to exact Oracle sources and validate joins/index-aware predicates. Mask sensitive values only before LLM processing. |
+| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` mapped (19/19 physical columns); AMS/CIBS still pending | Consumer directory fields are available independently. Billing/deferment report columns, formulas and CIBS source relationships still need exact UI-to-Oracle reconciliation. Mask sensitive identifiers before LLM processing. |
 | Documents, Actions, export/download, entered-by identity | No scalar mapping implied by the UI headers | UI action or document metadata; unresolved and not automatically searchable |
 
 ### Relationship gates already passed
@@ -128,13 +128,13 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Reconcile Cases | 13 filters, 15 output columns | Customer/deferment data path and report logic not approved |
 | Status-wise | 6 filters, 7 output columns | Grouping, status mapping and financial aggregates need validation |
 | Cases up to 1 Lac | 6 filters, summary tables and case detail table | Threshold and report predicate need validation |
-| Court Clerk Report | 1 filter, 7 output columns | Mobile number is visible in UI but remains excluded from Smart Search |
+| Court Clerk Report | 1 filter, 7 output columns | `TBL_CourtClerk.MobileNo` is mapped and user-visible; phone values are masked before LLM processing. Report parity still requires validation. |
 | Assistant Performance | 3 filters, 3 output columns | Assistant identity and case-count attribution need source validation |
 | Daily Diary | 8 filters, 12 output columns | Proceeding mapping exists; court/counsel/party-office mappings and date/row semantics need validation |
 | Fee Bills | 9 filters, 24 output columns | Engagement letter, bill, approval and payment source mapping not complete |
 | Direction Cases | 5 filters, 15 output columns | Parent fields mapped; action history table empty and no action relationship approved |
-| Party Offices | 5 form fields, 4 output columns | Office/party-office/instruction source and relationship unresolved |
-| Consumer Profile Search | Identity search selector with six identifier types | Customer profile remains excluded pending separate approval |
+| Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` directory fields are mapped; `PartyOfficeInstructions` and any joins remain a separate evidence/coverage task. |
+| Consumer Profile Search | Identity search selector with six identifier types | `TBL_CUSTOMERS` all 19 physical columns are mapped; reference/contact identifiers are masked before the LLM. Validate profile lookup semantics and report parity against the original UI. |
 | Add Court | Category/name form and 3-column list | Read-only search is not a write capability; court category lookup and Cases relationship unresolved |
 | Clerk Compliance | 6 filters | No result headers captured; compliance rule/source not mapped |
 | Dashboard | 6 filters and two chart headings | Aggregation definitions and chart data sources not captured |
