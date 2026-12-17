@@ -342,6 +342,10 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("advocate", "name"),
         ("case", "filing_date"),
         ("case_status", "case_status_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "region_name"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
