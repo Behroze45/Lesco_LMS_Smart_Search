@@ -51,7 +51,7 @@ def build_prompt(
             "These mappings do NOT prove separate LMS UI modules. The "
             "captured UI does expose Party Offices and Add Court, so party_office "
             "and court may be base entities for those respective screens. Do not "
-            "invent screens or promote other supporting tables into standalone "
+            "invent screens or promote supporting tables into standalone "
             "modules. Use an entity as base_entity only when the user's explicit "
             "request and captured UI/report evidence support that record set; "
             "otherwise use it only through an approved relationship. Party Office Instructions "
