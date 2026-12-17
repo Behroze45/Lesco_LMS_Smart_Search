@@ -54,28 +54,34 @@ class TestOracleFullDetailSelection(unittest.TestCase):
 class TestSearchServiceMasking(unittest.TestCase):
 
     def test_oracle_consumer_search_rejects_unmapped_identifier_modes_before_llm(self):
-        fake_db = MagicMock()
-        with (
-            patch(
-                "app.search.service.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            patch(
-                "app.search.entity_intent.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            patch("app.search.service.ask_ollama") as ask,
-        ):
-            outcome = run_search(
-                "consumer profile CNIC 35202-1234567-1",
-                data_access=fake_db,
-            )
+        unsupported_queries = (
+            "consumer profile CNIC 35202-1234567-1",
+            "consumer profile NTN No 1234567",
+            "consumer profile Old Reference No OLD-REF-123",
+            "consumer profile Meter Number 12345678",
+            "consumer profile Contact No 03001234567",
+            "consumer profile email customer@example.com",
+        )
+        for query in unsupported_queries:
+            with self.subTest(query=query):
+                fake_db = MagicMock()
+                with (
+                    patch(
+                        "app.search.service.settings",
+                        type("OracleSettings", (), {"database_type": "oracle"})(),
+                    ),
+                    patch(
+                        "app.search.entity_intent.settings",
+                        type("OracleSettings", (), {"database_type": "oracle"})(),
+                    ),
+                    patch("app.search.service.ask_ollama") as ask,
+                ):
+                    outcome = run_search(query, data_access=fake_db)
 
-        self.assertEqual(outcome.action, "clarify")
-        self.assertIn("CNIC", outcome.clarification_question)
-        self.assertIn("Reference No", outcome.clarification_question)
-        ask.assert_not_called()
-        fake_db.execute_search.assert_not_called()
+                self.assertEqual(outcome.action, "clarify")
+                self.assertIn("Reference No", outcome.clarification_question)
+                ask.assert_not_called()
+                fake_db.execute_search.assert_not_called()
 
     def test_oracle_consumer_intent_cannot_be_routed_to_advocate_records(self):
         plan = SearchPlan(
