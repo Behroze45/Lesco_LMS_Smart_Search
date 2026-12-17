@@ -19,7 +19,8 @@ _ENTITY_TERMS = {
     ),
     "consumer": ("consumer", "consumers", "customer", "customers"),
     "case_proceeding": (
-        "proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan",
+        "proceeding", "proceedings", "hearing", "hearings", "daily diary",
+        "karwai", "karwaiyan",
     ),
     "direction_case": (
         "direction case", "direction cases", "court direction", "court directions",
