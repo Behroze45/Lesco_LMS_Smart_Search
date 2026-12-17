@@ -37,7 +37,7 @@ All 19 physical columns are mapped as displayable and filterable:
 Sensitive-value boundary:
 - Consumer reference numbers are replaced with request-scoped `__CONSUMER_REFERENCE_n__` placeholders before the LLM call and routed only to `consumer.reference_number` in Python.
 - Explicitly labelled consumer/customer contact numbers are replaced with `__CONSUMER_PHONE_n__` and routed only to `consumer.contact_no`.
-- The original values are retained only in request-scoped Python memory and restored after plan validation. They are used in parameterized Oracle predicates; they are not sent to the LLM.
+- The original values are retained only in request-scoped Python memory and restored only after Python validates placeholder placement and exact-field routing. They are used in parameterized Oracle predicates; they are not sent to the LLM.
 - User-facing result values are not masked by this LLM boundary.
 
 ## Party Offices directory
