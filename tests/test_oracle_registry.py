@@ -10,6 +10,7 @@ def test_oracle_registry_is_separate_from_development_registry():
     assert set(ORACLE_SCHEMA_REGISTRY.entities) == {
         "case",
         "advocate",
+        "consumer",
         "case_proceeding",
         "direction_case",
         "tariff",
@@ -35,7 +36,24 @@ def test_oracle_registry_is_separate_from_development_registry():
         "nature_of_case",
         "nature_of_dispute",
     }
-    assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
+
+
+
+def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
+    consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+    assert consumer.physical_table == "TBL_CUSTOMERS"
+    assert consumer.key_columns == ("CUSTOMERID",)
+    assert consumer.key_review == "declared_primary_key"
+    assert ORACLE_SCHEMA_REGISTRY.get_field(
+        "consumer", "reference_number"
+    ).physical_column == "REFERENCENO"
+    assert ORACLE_SCHEMA_REGISTRY.get_field(
+        "consumer", "customer_name"
+    ).displayable
+    assert not ORACLE_SCHEMA_REGISTRY.get_field(
+        "consumer", "customer_name"
+    ).filterable
+    assert ORACLE_SCHEMA_REGISTRY.get_join_path("consumer", "case") == []
 
 
 def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
