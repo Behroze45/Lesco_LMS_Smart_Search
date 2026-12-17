@@ -110,6 +110,26 @@ Two candidate many-to-one LEFT OUTER relationships are recorded but remain unapp
 
 A declared target key alone does not prove reference integrity. Before enabling either join, perform read-only validation of non-null counts, duplicate target keys, matched/unmatched references, duplicate fan-out, and exact parent-row preservation. Until then, Consumer and Party Offices remain independently searchable datasets; do not include their fields in case results through a guessed join.
 
+## CIBS Deferments and Withdrawals
+
+The CIBS business tables are mapped independently; no CIBS/customer/user joins are enabled.
+
+### `TBL_CIBS_DEFERMENTS` — 27/27 physical columns
+
+Logical fields: `doc_id`, `doc_type`, `customer_id`, `reference_number`, `circle_code`, `division_code`, `subdivision_code`, `bill_cycle_id`, `deferred_amount`, `deferral_date`, `decision_date`, `authority_type`, `authority_subtype`, `authority_name`, `authority_document_reference`, `order_details`, `case_number`, `case_id_reference`, `title`, `next_hearing`, `order_status`, `regional_office_user_id`, `operation_unit_id`, `loaded_at`, `released_amount`, `released_consumer`, `last_release_date`.
+
+### `TBL_CIBS_DEFER_WITHDRAWALS` — 11/11 physical columns
+
+Logical fields: `doc_id`, `parent_doc_id`, `customer_id`, `bill_cycle_id`, `withdrawal_amount`, `balance_amount`, `in_favour_of`, `order_details`, `withdrawal_date`, `user_id`, `loaded_at`.
+
+### `TBL_CIBS_USERS` — 5/5 physical columns
+
+Logical fields: `user_id`, `login`, `name`, `erp_number`, `designation`.
+
+CIBS deferment reference numbers are masked before LLM processing as `__CIBS_REFERENCE_n__` and routed only to `cibs_deferment.reference_number` in Python. The sync/control table `TBL_CIBS_DEFER_SYNC` remains excluded because it is integration infrastructure rather than an LMS business record.
+
+Candidate relationships (customer IDs, parent deferment IDs and user IDs) are recorded as unapproved. The read-only validator `scripts/validate_oracle_consumer_cibs.py` must be run and its aggregate match-rate results reviewed before any join is enabled.
+
 ## Verification still required
 
 - Run the Oracle metadata validator against the live test database; the new table/column/PK checks are included in the registry validator.
