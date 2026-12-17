@@ -446,6 +446,41 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
+    "case_status": OracleEntityMapping(
+        entity="case_status",
+        table="CaseStatus",
+        key_columns=("CaseStatusId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            case_status_id=OracleFieldMapping("CaseStatusId", "Case Status ID", "numeric"),
+            case_status_name=OracleFieldMapping("CaseStatusName", "Case Status Name", "text", sortable=True),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+        ),
+    ),
+    "nature_of_case": OracleEntityMapping(
+        entity="nature_of_case",
+        table="NatureOfCase",
+        key_columns=("NatureOfCaseId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            nature_of_case_id=OracleFieldMapping("NatureOfCaseId", "Nature of Case ID", "numeric"),
+            nature_of_case_name=OracleFieldMapping("NatureOfCaseName", "Nature of Case", "text", sortable=True),
+            case_type_id=OracleFieldMapping("CaseTypeId", "Case Type ID", "numeric"),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+        ),
+    ),
+    "nature_of_dispute": OracleEntityMapping(
+        entity="nature_of_dispute",
+        table="NatureOfDispute",
+        key_columns=("NatureOfDisputeId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            nature_of_dispute_id=OracleFieldMapping("NatureOfDisputeId", "Nature of Dispute ID", "numeric"),
+            nature_of_dispute_name=OracleFieldMapping("NatureOfDisputeName", "Nature of Dispute", "text", sortable=True),
+            case_type_id=OracleFieldMapping("CaseTypeId", "Case Type ID", "numeric"),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+        ),
+    ),
     "party_office": OracleEntityMapping(
         entity="party_office",
         table="PARTYOFFICES",
@@ -653,6 +688,59 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "references matched; the remaining clerk rows have NULL designation. "
             "A LEFT OUTER JOIN returned exactly 294 rows, preserving every clerk. "
             "Approved for court-clerk-to-designation LEFT OUTER JOIN only."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_status_lookup",
+        left_entity="case",
+        left_column="CaseStatusId",
+        right_entity="case_status",
+        right_column="CaseStatusId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only lookup validation: CaseStatus contains 18 rows; "
+            "CaseStatusId is non-null and unique with zero duplicate groups. "
+            "All 51,066 non-null Cases.CaseStatusId references matched. "
+            "LEFT OUTER JOIN preserves case rows and exposes the verified "
+            "CaseStatusName label."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_nature_of_case_lookup",
+        left_entity="case",
+        left_column="NatureOfCaseId",
+        right_entity="nature_of_case",
+        right_column="NatureOfCaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only lookup validation: NatureOfCase contains 29 rows; "
+            "NatureOfCaseId is non-null and unique with zero duplicate groups. "
+            "All 51,066 non-null Cases.NatureOfCaseId references matched. "
+            "LEFT OUTER JOIN preserves case rows and exposes NatureOfCaseName. "
+            "CaseTypeId remains an independent lookup attribute; no mapping "
+            "to Cases.CaseType is inferred."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_nature_of_dispute_lookup",
+        left_entity="case",
+        left_column="NatureOfDisputeId",
+        right_entity="nature_of_dispute",
+        right_column="NatureOfDisputeId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only lookup validation: NatureOfDispute contains 45 rows; "
+            "NatureOfDisputeId is non-null and unique with zero duplicate groups. "
+            "All 51,066 non-null Cases.NatureOfDisputeId references matched. "
+            "LEFT OUTER JOIN preserves case rows and exposes NatureOfDisputeName. "
+            "CaseTypeId remains an independent lookup attribute; no mapping "
+            "to Cases.CaseType is inferred."
         ),
         production_ready=True,
     ),
