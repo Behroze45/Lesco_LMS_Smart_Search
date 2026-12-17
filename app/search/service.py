@@ -441,6 +441,50 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Advocate Efficiency Report on advocate records."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(
+                r"\\badvocate\\s+efficiency\\s+report\\b",
+                user_query,
+                re.IGNORECASE,
+            )
+        )
+        and any(table.base_entity == "advocate" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_advocate_efficiency_screen(plan: SearchPlan) -> SearchPlan:
+    """Select only Advocate Efficiency columns with direct reviewed field mappings."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        "advocate_type",
+        "name",
+        "father_name",
+        "contact_no",
+        "appointment_type",
+        "appointment_date",
+        "expiry_date",
+        "status",
+    )
+    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+    columns = [
+        FieldReference(entity="advocate", field=name)
+        for name in screen_fields
+        if name in advocate.fields and advocate.fields[name].displayable
+    ]
+    updated_tables = [
+        table.model_copy(update={"columns": columns})
+        if table.base_entity == "advocate"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize a broad advocate directory request for LMS-style default columns."""
     if settings.database_type != "oracle":
@@ -787,6 +831,8 @@ def run_search(
         plan = _apply_oracle_archived_cases_screen(plan)
     elif _is_daily_diary_request(cleaned_query, plan):
         plan = _apply_oracle_daily_diary_screen(plan)
+    elif _is_advocate_efficiency_request(cleaned_query, plan):
+        plan = _apply_oracle_advocate_efficiency_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_directory_columns(plan)
     elif _is_oracle_directory_request(cleaned_query, plan):
