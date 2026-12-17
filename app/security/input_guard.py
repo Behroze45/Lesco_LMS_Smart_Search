@@ -51,12 +51,12 @@ _ENROLLMENT_CONTEXT_PATTERN = re.compile(
 )
 
 _CIBS_CUSTOMER_ID_CONTEXT_PATTERN = re.compile(
-    r"\\bCIBS\\s+customer\\s+(?:ID|number|no\\.?|#)\\s*[:#-]?\\s*(?P<value>\\d{1,20})(?![A-Za-z0-9])",
+    r"\bCIBS\s+customer\s+(?:ID|number|no\.?|#)\s*[:#-]?\s*(?P<value>\d{1,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
 _CONSUMER_ID_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:consumer|customer)\\s+(?:ID|number|no\\.?|#)\\s*[:#-]?\\s*(?P<value>\\d{1,20})(?![A-Za-z0-9])",
+    r"\b(?:consumer|customer)\s+(?:ID|number|no\.?|#)\s*[:#-]?\s*(?P<value>\d{1,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
