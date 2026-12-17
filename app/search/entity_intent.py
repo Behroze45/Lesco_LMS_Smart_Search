@@ -49,6 +49,9 @@ _ORACLE_ENTITY_TERMS = {
         "practice areas",
     ),
     "party_office": ("party office", "party offices", "party office records"),
+    "party_office_instruction": (
+        "party office instructions", "office instructions", "instruction records",
+    ),
 }
 
 
