@@ -80,7 +80,7 @@ def build_prompt(
             "Phone, CNIC, NTN, email, bank account, IP, consumer reference and explicitly labelled consumer contact identifiers are masked before the LLM "
             "call and remain opaque placeholders. Python routes each placeholder "
             "only to its exact mapped field after planning; never infer another "
-            "destination. __CONSUMER_REFERENCE_n__ maps only to consumer.reference_number; __CONSUMER_PHONE_n__ maps only to consumer.contact_no; __CIBS_REFERENCE_n__ maps only to cibs_deferment.reference_number. Database result values are never included in LLM prompts."
+            "destination. __CONSUMER_REFERENCE_n__ maps only to consumer.reference_number; __CONSUMER_PHONE_n__ maps only to consumer.contact_no; __CIBS_REFERENCE_n__ maps only to cibs_deferment.reference_number. __CONSUMER_ID_n__ maps only to consumer.customer_id; __CIBS_CUSTOMER_ID_n__ maps only to cibs_deferment.customer_id. Database result values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
