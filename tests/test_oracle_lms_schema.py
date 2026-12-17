@@ -151,6 +151,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
 
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
     assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
+    customer_gate = EXCLUDED_TABLES["TBL_CUSTOMERS"].casefold()
+    assert "temporary mapping gate" in customer_gate
+    assert "pii is not a reason to omit fields" in customer_gate
+    assert "mask values before llm processing" in customer_gate
     assert "USERS" in EXCLUDED_TABLES
     assert "Cases_History" in EXCLUDED_TABLES
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
