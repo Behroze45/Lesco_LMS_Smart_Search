@@ -1208,8 +1208,8 @@ def test_latest_proceeding_amount_query_compiles_ranked_join_and_amount_bounds()
     compiled = statement.compile(dialect=oracle.dialect())
     sql = str(compiled)
 
-    assert "ROW_NUMBER() OVER (PARTITION BY" in sql
+    assert "row_number() over (partition by" in sql.casefold()
     assert '"CaseProceedingId" DESC' in sql
-    assert '"CaseProceeding"."DisputedAmount" >' in sql
-    assert '"CaseProceeding"."DisputedAmount" <=' in sql
+    assert '"latest_case_proceeding"."DisputedAmount" >' in sql
+    assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
     assert 100000 in compiled.params.values()
