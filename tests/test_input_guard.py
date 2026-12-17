@@ -128,6 +128,43 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             validate_sensitive_identifier_usage(plan, result.replacements)
         restore_sensitive_identifiers(plan, result.replacements)
         self.assertEqual(plan.result_tables[0].filters[0].value, "12345678901234")
+    def test_masks_consumer_and_cibs_customer_ids(self):
+        consumer = mask_sensitive_identifiers("Find customer ID 123456789")
+        self.assertNotIn("123456789", consumer.text)
+        self.assertIn("__CONSUMER_ID_1__", consumer.text)
+        self.assertEqual(consumer.replacements["__CONSUMER_ID_1__"].kind, "CONSUMER_ID")
+        cibs = mask_sensitive_identifiers("Find CIBS customer ID 987654321")
+        self.assertNotIn("987654321", cibs.text)
+        self.assertIn("__CIBS_CUSTOMER_ID_1__", cibs.text)
+        self.assertEqual(cibs.replacements["__CIBS_CUSTOMER_ID_1__"].kind, "CIBS_CUSTOMER_ID")
+        consumer_plan = SearchPlan(
+            operation="search",
+            result_tables=[ResultTablePlan(
+                title="Consumers",
+                base_entity="consumer",
+                columns=[FieldReference(entity="consumer", field="consumer_name")],
+                filters=[FilterCondition(entity="consumer", field="customer_id", operator="equals", value="__CONSUMER_ID_1__")],
+            )],
+            explanation="Consumer by ID",
+        )
+        cibs_plan = SearchPlan(
+            operation="search",
+            result_tables=[ResultTablePlan(
+                title="CIBS Deferments",
+                base_entity="cibs_deferment",
+                columns=[FieldReference(entity="cibs_deferment", field="doc_id")],
+                filters=[FilterCondition(entity="cibs_deferment", field="customer_id", operator="equals", value="__CIBS_CUSTOMER_ID_1__")],
+            )],
+            explanation="CIBS by customer ID",
+        )
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(consumer_plan, consumer.replacements)
+            validate_sensitive_identifier_usage(cibs_plan, cibs.replacements)
+        restore_sensitive_identifiers(consumer_plan, consumer.replacements)
+        restore_sensitive_identifiers(cibs_plan, cibs.replacements)
+        self.assertEqual(consumer_plan.result_tables[0].filters[0].value, "123456789")
+        self.assertEqual(cibs_plan.result_tables[0].filters[0].value, "987654321")
     def test_masks_pakistani_mobile_number_with_typed_token(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number 03245886954"
