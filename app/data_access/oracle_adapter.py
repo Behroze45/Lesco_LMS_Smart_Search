@@ -725,7 +725,7 @@ class OracleReadOnlyDataAccess:
             },
         ]
 
-        @staticmethod
+    @staticmethod
     def _is_latest_proceeding_amount_query(request: OracleQuery) -> bool:
         """Identify the fixed Cases up to 1 Lac query shape."""
         if request.entity != "case":
@@ -794,7 +794,7 @@ class OracleReadOnlyDataAccess:
             statement = statement.order_by(column.desc() if item.direction == "desc" else column.asc())
         return statement.order_by(self._column(cases, "CaseId").asc()).offset(request.offset).limit(request.limit)
 
-def _build_joined_statement(
+    def _build_joined_statement(
         self, tables: dict[str, Table], request: OracleQuery
     ):
         """Build joins exclusively from approved registry paths and fixed metadata."""
