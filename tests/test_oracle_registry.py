@@ -21,6 +21,9 @@ def test_oracle_registry_is_separate_from_development_registry():
         "office",
         "office_address",
         "area_of_practice",
+        "party_office",
+        "party_office_instruction",
+        "multi_office_case",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
