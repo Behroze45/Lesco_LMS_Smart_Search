@@ -135,6 +135,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
         "case_approval": {"case_approval_id", "case_id", "approval_status", "requested_by", "requested_datetime", "reviewed_by", "reviewed_datetime", "review_remarks"},
+        "decision": {"decision_id", "case_id", "decision_details", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "case_attachment": {"attachment_id", "case_id", "file_name", "file_path", "comments", "status", "added_by", "added_datetime"},
         "document": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime"},
         "document_record": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime", "created_at", "updated_at"},
@@ -410,6 +411,12 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
              "ReviewedBy", "ReviewedDatetime", "ReviewRemarks"],
             ["CaseApprovalId"],
         ),
+        _table(
+            "Decisions",
+            ["DecisionId", "CaseId", "DecisionDetails", "AddedBy", "AddedDatetime",
+             "UpdatedBy", "UpdatedDatetime"],
+            type_overrides={"DecisionDetails": "CLOB"},
+        ),
     )
 
     assert validate_oracle_mappings(tables) == ()
@@ -496,6 +503,26 @@ def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
 
     assert any("Primary-key mismatch for Cases" in item for item in errors)
     assert any("Missing mapped column: Cases.CaseName" in item for item in errors)
+
+
+def test_decisions_mapping_covers_all_verified_columns_and_read_only_rowid_key():
+    entity = ORACLE_ENTITIES["decision"]
+    assert entity.table == "Decisions"
+    assert entity.key_columns == ("ROWID",)
+    assert entity.key_review == "oracle_rowid_pseudocolumn_read_only"
+    assert {field.column for field in entity.fields.values()} == {
+        "DecisionId", "CaseId", "DecisionDetails", "AddedBy",
+        "AddedDatetime", "UpdatedBy", "UpdatedDatetime",
+    }
+    assert entity.fields["decision_details"].data_type == "text"
+    assert all(field.displayable and field.filterable for field in entity.fields.values())
+    assert entity.fields["added_datetime"].sortable
+    assert entity.fields["updated_datetime"].sortable
+    assert not any(
+        {relationship.left_entity, relationship.right_entity}
+        == {"case", "decision"}
+        for relationship in ORACLE_RELATIONSHIPS
+    )
 
 
 def test_case_approval_mapping_covers_all_verified_columns_and_declared_key():
