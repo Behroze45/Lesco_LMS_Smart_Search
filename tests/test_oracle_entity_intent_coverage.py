@@ -67,3 +67,5 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
 
     assert "Do not infer CaseId joins" in prompt
     assert "Do not treat the existence of a document table as proof" in prompt
+    assert "These mappings do NOT prove separate LMS UI modules" in prompt
+    assert "Do not invent screens or promote supporting tables" in prompt
