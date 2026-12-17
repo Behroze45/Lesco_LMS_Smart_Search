@@ -79,6 +79,7 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("case", "category") in selected
     assert ("case", "case_type") in selected
     assert ("case_status", "case_status_name") in selected
+    assert ("proceeding_case_status", "case_status_name") in selected
     assert ("case", "case_number") in selected
     assert ("case", "file_number") in selected
     assert ("case", "entered_by_user_id") not in selected
@@ -163,7 +164,7 @@ def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only()
         ("case", "title"),
         ("case", "filing_date"),
         ("case", "reference_number"),
-        ("proceeding_case_status", "case_status_name"),
+        ("case_status", "case_status_name"),
         ("advocate", "name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
