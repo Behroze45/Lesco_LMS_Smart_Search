@@ -625,6 +625,45 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         ),
     ),
 
+    "fir_detection": OracleEntityMapping(
+        entity="fir_detection",
+        table="TBL_FIR_DETECTION",
+        key_columns=("CASE_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            case_id=OracleFieldMapping("CASE_ID", "Case ID", "numeric"),
+            customer_id=OracleFieldMapping("CUST_ID", "Customer ID", "numeric"),
+            from_date=OracleFieldMapping("FROM_DATE", "From Date", "date"),
+            detection_billed=OracleFieldMapping("DETECTION_BILLED", "Detection Billed", "numeric"),
+            detection_paid=OracleFieldMapping("DETECTION_PAID", "Detection Paid", "numeric"),
+            last_billed_on=OracleFieldMapping("LAST_BILLED_ON", "Last Billed On", "date"),
+            last_paid_on=OracleFieldMapping("LAST_PAID_ON", "Last Paid On", "date"),
+            loaded_at=OracleFieldMapping("LOADED_AT", "Loaded At", "date"),
+        ),
+    ),
+    "subdivision_hierarchy": OracleEntityMapping(
+        entity="subdivision_hierarchy",
+        table="SUBDIV_HIERARCHY",
+        key_columns=("SUBDIV_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            subdivision_id=OracleFieldMapping("SUBDIV_ID", "Subdivision ID", "numeric"),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text", sortable=True),
+            subdivision_name=OracleFieldMapping("SUBDIV_NAME", "Subdivision Name", "text", sortable=True),
+            division_id=OracleFieldMapping("DIV_ID", "Division ID", "numeric"),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text", sortable=True),
+            division_name=OracleFieldMapping("DIV_NAME", "Division Name", "text", sortable=True),
+            circle_id=OracleFieldMapping("CIR_ID", "Circle ID", "numeric"),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text", sortable=True),
+            circle_name=OracleFieldMapping("CIR_NAME", "Circle Name", "text", sortable=True),
+            region_id=OracleFieldMapping("REG_ID", "Region ID", "numeric"),
+            region_code=OracleFieldMapping("REG_CODE", "Region Code", "text", sortable=True),
+            region_name=OracleFieldMapping("REG_NAME", "Region Name", "text", sortable=True),
+            created_at=OracleFieldMapping("CREATED_AT", "Created At", "date"),
+            updated_at=OracleFieldMapping("UPDATED_AT", "Updated At", "date"),
+        ),
+    ),
+
 })
 
 
@@ -1019,6 +1058,23 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         evidence=(
             "Candidate CaseApproval.CaseId to Cases.CaseId reference. Live match-rate, "
             "duplicate and row-preservation validation is required before enabling."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="fir_detection_case",
+        left_entity="fir_detection",
+        left_column="CASE_ID",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "TBL_FIR_DETECTION declares CASE_ID as its primary key and Cases.CaseId "
+            "is the parent primary key. Live match-rate, NULL and row-preservation "
+            "metrics have not yet been reviewed; keep the relationship disabled."
         ),
         production_ready=False,
     ),
