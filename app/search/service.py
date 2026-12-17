@@ -474,7 +474,6 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     )
     related_fields = (
         ("advocate", "name"),
-        ("lms_user", "user_name"),
         ("case_status", "case_status_name"),
         ("proceeding_case_status", "case_status_name"),
         ("nature_of_case", "nature_of_case_name"),
@@ -560,6 +559,7 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         "employee_involved",
         "fir_amount",
         "remarks",
+        "added_by",
     )
     related_fields = (
         ("subdivision_hierarchy", "circle_name"),
