@@ -66,15 +66,60 @@ class OracleQuery:
 
 
 def _result_column_label(request, item, registry: SchemaRegistry) -> str:
-    """Return the LMS screen label for a selected Oracle field."""
+    """Return the original LMS grid heading for a selected Oracle field."""
+    if request.entity == "case" and "cases by reference" in request.title.casefold():
+        labels = {
+            ("office", "office_name"): "Office",
+            ("subdivision_hierarchy", "circle_name"): "Circle",
+            ("subdivision_hierarchy", "division_name"): "Division",
+            ("subdivision_hierarchy", "subdivision_name"): "Sub-Division",
+            ("party_office", "party_office_name"): "Party Office",
+            ("case", "case_type"): "Case Type",
+            ("case", "case_number"): "Case No",
+            ("case", "title"): "Case Title",
+            ("case", "plaintiff"): "Plaintiff",
+            ("case", "defendant"): "Defendant",
+            ("nature_of_case", "nature_of_case_name"): "Nature of Case",
+            ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
+            ("advocate", "name"): "Advocate",
+            ("advocate", "advocate_type"): "Advocate Type",
+            ("advocate", "contact_no"): "Advocate Contact",
+            ("advocate", "address"): "Advocate Address",
+            ("court", "court_name"): "Court",
+            ("case", "judge_name"): "Judge",
+            ("proceeding_case_status", "case_status_name"): "Case Status",
+            ("case", "filing_date"): "Institution Date",
+            ("case_proceeding", "hearing_date"): "Next Hearing",
+            ("case_proceeding", "disputed_amount"): "Disputed Amount",
+            ("case_proceeding", "deferred_amount"): "Deferred Amount",
+            ("case_proceeding", "recovered_amount"): "Recoverable Amount",
+            ("case", "reference_number"): "Reference No",
+            ("case", "file_number"): "File No",
+            ("case", "computer_number"): "Computer No",
+            ("case", "computer_date"): "Computer Date",
+            ("case", "diary_number"): "Diary No",
+            ("case", "diary_date"): "Diary Date",
+            ("case", "printing_date"): "Printing Date",
+            ("case", "fir_number"): "FIR No",
+            ("case", "fir_date"): "FIR Date",
+            ("case", "police_station"): "Police Station",
+            ("case", "offence_sections"): "Offence (Sections)",
+            ("case", "bail_status"): "Bail Status",
+            ("case", "trial_status"): "Trial Status",
+            ("case", "employee_involved"): "Employee Involved",
+            ("case", "fir_amount"): "Amount Involved in FIR",
+            ("case", "remarks"): "Remarks",
+            ("lms_user", "user_name"): "Entered By",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if (
         request.entity == "case"
         and "archived cases" in request.title.casefold()
         and item.entity == "case_status"
         and item.field == "case_status_name"
     ):
-        # Cases.CaseStatusId is the LMS Category (e.g. Initiated). The latest
-        # proceeding has its own CaseStatusId and is validated separately.
         return "Category"
     field = registry.get_field(item.entity, item.field)
     if item.entity == request.entity:
