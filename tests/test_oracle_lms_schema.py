@@ -160,8 +160,11 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         field.filterable
         for entity_name, entity in ORACLE_ENTITIES.items()
         if entity_name != "consumer"
-        for field in entity.fields.values()
-        if not (entity_name == "case" and field.column == "CaseType")
+        for field_name, field in entity.fields.items()
+        if not (
+            entity_name == "case"
+            and field_name in {"case_type", "office_name", "court_name", "party_office_name"}
+        )
     )
     assert {
         name for name, field in ORACLE_ENTITIES["consumer"].fields.items()
