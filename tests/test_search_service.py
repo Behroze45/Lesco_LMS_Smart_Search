@@ -77,7 +77,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         ask.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
-
     def test_oracle_consumer_intent_cannot_be_routed_to_advocate_records(self):
         plan = SearchPlan(
             result_tables=[
@@ -144,6 +143,14 @@ class TestSearchServiceMasking(unittest.TestCase):
                 )
             ]
             self.assertIsNone(_consumer_profile_plan_clarification(plan))
+            plan.result_tables[0].filters[0].field = "customer_id"
+            plan.result_tables[0].filters[0].value = 12345678
+            self.assertIsNone(_consumer_profile_plan_clarification(plan))
+            plan.result_tables[0].filters[0].operator = "contains"
+            self.assertIn(
+                "exact match",
+                _consumer_profile_plan_clarification(plan),
+            )
 
     def test_ambiguous_lms_request_returns_clarification_without_database_access(self):
         response = json.dumps({
