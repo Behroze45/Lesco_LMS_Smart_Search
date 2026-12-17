@@ -51,8 +51,8 @@ _ENROLLMENT_CONTEXT_PATTERN = re.compile(
 )
 
 _CIBS_REFERENCE_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:CIBS|deferment)\\s+(?:consumer\\s+)?reference\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
-    r"(?P<value>\\d{10,20})(?![A-Za-z0-9])",
+    r"\b(?:CIBS|deferment)\s+(?:consumer\s+)?reference\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
