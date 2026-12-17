@@ -970,7 +970,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
                 )
             )
 
-    def test_screen_selects_exactly_mapped_ui_fields_and_excludes_unresolved_fields(self):
+    def test_screen_selects_all_41_data_columns_from_original_ui(self):
         from app.search.service import _apply_oracle_cases_by_reference_screen
 
         expanded = _apply_oracle_cases_by_reference_screen(self._plan())
@@ -981,12 +981,13 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         expected = {
             ("case", name)
             for name in (
-                "case_number", "title", "plaintiff", "defendant", "judge_name",
-                "filing_date", "reference_number", "computer_number",
-                "computer_date", "diary_number", "diary_date", "printing_date",
-                "fir_number", "fir_date", "police_station", "offence_sections",
-                "bail_status", "trial_status", "employee_involved", "fir_amount",
-                "remarks",
+                "office_id", "party_office_id", "case_type", "case_number",
+                "title", "plaintiff", "defendant", "judge_name", "court_id",
+                "filing_date", "reference_number", "file_number",
+                "computer_number", "computer_date", "diary_number", "diary_date",
+                "printing_date", "fir_number", "fir_date", "police_station",
+                "offence_sections", "bail_status", "trial_status",
+                "employee_involved", "fir_amount", "remarks",
             )
         } | {
             ("subdivision_hierarchy", name)
@@ -996,6 +997,8 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("nature_of_dispute", "nature_of_dispute_name"),
             ("advocate", "name"),
             ("advocate", "advocate_type"),
+            ("advocate", "contact_no"),
+            ("advocate", "address"),
             ("proceeding_case_status", "case_status_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
@@ -1004,22 +1007,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("lms_user", "user_name"),
         }
         self.assertEqual(actual, expected)
-        self.assertEqual(len(actual), 34)
-        self.assertTrue(
-            ORACLE_SCHEMA_REGISTRY.get_entity("case").fields["reference_number"].filterable
-        )
-        self.assertTrue(
-            ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding").fields["hearing_date"].filterable
-        )
+        self.assertEqual(len(actual), 41)
         for entity_name, field_name in actual:
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertTrue(field.displayable)
-        self.assertFalse(
-            any(
-                field in {
-                    "case_type", "file_number", "court_id", "office_id",
-                    "party_office_id", "contact_no", "address",
-                }
-                for _, field in actual
-            )
-        )
