@@ -535,20 +535,14 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     # PartyOfficeId is currently NULL in the validated Cases population.
     case_fields = (
         "office_id",
-        "circle_code",
-        "subdivision_code",
         "party_office_id",
         "case_type",
         "case_number",
         "title",
         "plaintiff",
         "defendant",
-        "nature_of_case_id",
-        "nature_of_dispute_id",
-        "advocate_id",
         "judge_name",
         "court_id",
-        "case_status_id",
         "filing_date",
         "reference_number",
         "file_number",
@@ -566,7 +560,6 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         "employee_involved",
         "fir_amount",
         "remarks",
-        "added_by",
     )
     related_fields = (
         ("subdivision_hierarchy", "circle_name"),
@@ -578,7 +571,7 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         ("advocate", "advocate_type"),
         ("advocate", "contact_no"),
         ("advocate", "address"),
-        ("case_status", "case_status_name"),
+        ("proceeding_case_status", "case_status_name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
         ("case_proceeding", "deferred_amount"),
