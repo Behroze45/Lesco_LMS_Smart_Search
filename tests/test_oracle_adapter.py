@@ -11,6 +11,7 @@ from app.data_access.oracle_adapter import (
     OracleQuery,
     OracleReadOnlyDataAccess,
     OracleSort,
+    _result_column_label,
 )
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import RelationshipDefinition, SchemaRegistry
@@ -1360,3 +1361,29 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
     assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
     assert '"AdvocateInformation"."AdvocateName"' in sql
     assert '"TBL_SUBDIV_HIERARCHY"."CIR_NAME"' in sql
+
+
+def test_archived_cases_case_status_lookup_is_labelled_as_category():
+    request = OracleQuery(
+        entity="case",
+        columns=(OracleFieldReference("case_status", "case_status_name"),),
+        title="Archived Cases",
+    )
+
+    assert (
+        _result_column_label(request, request.columns[0], ORACLE_SCHEMA_REGISTRY)
+        == "Category"
+    )
+
+
+def test_case_status_lookup_keeps_generic_label_outside_archived_cases():
+    request = OracleQuery(
+        entity="case",
+        columns=(OracleFieldReference("case_status", "case_status_name"),),
+        title="Search Results",
+    )
+
+    assert (
+        _result_column_label(request, request.columns[0], ORACLE_SCHEMA_REGISTRY)
+        == "Case Status — Case Status Name"
+    )
