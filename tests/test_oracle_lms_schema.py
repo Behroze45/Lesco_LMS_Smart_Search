@@ -176,6 +176,16 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "case_approval_id", "case_id", "approval_status", "requested_by",
             "requested_datetime", "reviewed_by", "reviewed_datetime", "review_remarks",
         },
+        "fir_detection": {
+            "case_id", "customer_id", "from_date", "detection_billed",
+            "detection_paid", "last_billed_on", "last_paid_on", "loaded_at",
+        },
+        "subdivision_hierarchy": {
+            "subdivision_id", "subdivision_code", "subdivision_name", "division_id",
+            "division_code", "division_name", "circle_id", "circle_code",
+            "circle_name", "region_id", "region_code", "region_name",
+            "created_at", "updated_at",
+        },
 
     }
     for entity, fields in expected.items():
@@ -226,6 +236,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "counsel_engagement_case",
         "counsel_engagement_advocate",
         "case_approval_case",
+        "fir_detection_case",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -266,6 +277,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "counsel_engagement_case",
         "counsel_engagement_advocate",
         "case_approval_case",
+        "fir_detection_case",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -364,6 +376,8 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("TBL_CIBS_USERS", ["USER_ID"], ["USER_ID"]),
         _table("CounselEngagements", ["EngagementId"], ["EngagementId"]),
         _table("CaseApproval", ["CaseApprovalId"], ["CaseApprovalId"]),
+        _table("TBL_FIR_DETECTION", ["CASE_ID"], ["CASE_ID"]),
+        _table("SUBDIV_HIERARCHY", ["SUBDIV_ID"], ["SUBDIV_ID"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
