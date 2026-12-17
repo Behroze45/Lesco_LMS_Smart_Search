@@ -81,7 +81,8 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("proceeding_case_status", "case_status_name") in selected
     assert ("case", "case_number") in selected
     assert ("case", "file_number") in selected
-    assert ("case", "entered_by_user_id") in selected
+    assert ("case", "entered_by_user_id") not in selected
+    assert ("lms_user", "user_name") in selected
     assert ("case", "court_id") in selected
     assert ("case", "party_office_id") in selected
     assert ("subdivision_hierarchy", "region_name") not in selected
