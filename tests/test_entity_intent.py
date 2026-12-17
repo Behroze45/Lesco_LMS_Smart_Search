@@ -47,7 +47,7 @@ class TestEntityIntent(unittest.TestCase):
             )
             self.assertEqual(
                 mentioned_entity_types("customer records"),
-                set(),
+                {"consumer"},
             )
             self.assertEqual(
                 mentioned_entity_types("advocate payments aur advocates"),
