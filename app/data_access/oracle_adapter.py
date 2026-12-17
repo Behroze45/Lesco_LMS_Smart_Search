@@ -69,11 +69,11 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
     """Return the original LMS grid heading for a selected Oracle field."""
     if request.entity == "case" and "cases by reference" in request.title.casefold():
         labels = {
-            ("office", "office_name"): "Office",
+            ("case", "office_name"): "Office",
             ("subdivision_hierarchy", "circle_name"): "Circle",
             ("subdivision_hierarchy", "division_name"): "Division",
             ("subdivision_hierarchy", "subdivision_name"): "Sub-Division",
-            ("party_office", "party_office_name"): "Party Office",
+            ("case", "party_office_name"): "Party Office",
             ("case", "case_type"): "Case Type",
             ("case", "case_number"): "Case No",
             ("case", "title"): "Case Title",
@@ -85,7 +85,7 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("advocate", "advocate_type"): "Advocate Type",
             ("advocate", "contact_no"): "Advocate Contact",
             ("advocate", "address"): "Advocate Address",
-            ("court", "court_name"): "Court",
+            ("case", "court_name"): "Court",
             ("case", "judge_name"): "Judge",
             ("proceeding_case_status", "case_status_name"): "Case Status",
             ("case", "filing_date"): "Institution Date",
