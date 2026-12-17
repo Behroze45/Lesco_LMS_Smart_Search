@@ -200,6 +200,80 @@ class TestEntityIntent(unittest.TestCase):
 
         self.assertEqual(fake_db.execute_search.call_count, len(cases))
 
+    def test_party_office_directory_uses_all_mapped_display_fields(self):
+        with patch(
+            "app.search.entity_intent.settings",
+            SimpleNamespace(database_type="oracle"),
+        ):
+            self.assertEqual(
+                mentioned_entity_types("party offices ki list dikhao"),
+                {"party_office"},
+            )
+
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Party Offices",
+                    base_entity="party_office",
+                    columns=[
+                        FieldReference(
+                            entity="party_office",
+                            field="party_office_name",
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Showing Party Offices.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "party offices ki list dikhao",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "search")
+        expected_fields = {
+            name
+            for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(
+                "party_office"
+            ).fields.items()
+            if definition.displayable
+        }
+        self.assertEqual(
+            {column.field for column in outcome.plan.result_tables[0].columns},
+            expected_fields,
+        )
+        self.assertTrue(
+            {
+                "party_office_name",
+                "circle_code",
+                "division_code",
+                "subdivision_code",
+            }.issubset(expected_fields)
+        )
+        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        fake_db.execute_search.assert_called_once()
+
     def test_court_clerk_directory_includes_approved_designation_name(self):
         plan = SearchPlan(
             operation="search",
