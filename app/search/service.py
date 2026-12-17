@@ -399,42 +399,42 @@ def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
-    """Apply the confirmed Archived Cases status and captured list-view fields."""
+    """Select verified Archived Cases columns without inventing status semantics."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
+    # These are the original list-view values with a verified scalar mapping.
+    # UI-only controls (row number, documents, actions) are not database fields.
+    # Court, Party Office, Case Type, Entered By and File No remain excluded
+    # until their source/lookup semantics are validated.
     case_fields = (
         "case_id",
         "plaintiff",
         "defendant",
-        "category",
         "case_number",
         "fir_number",
         "fir_date",
         "police_station",
-        "nature_of_case_id",
-        "nature_of_dispute_id",
         "judge_name",
         "title",
         "filing_date",
         "reference_number",
-        "file_number",
         "entry_number",
         "diary_number",
         "diary_date",
         "computer_number",
         "computer_date",
         "printing_date",
-        "added_by",
         "remarks",
-        "circle_code",
-        "subdivision_code",
-        "party_office_id",
     )
     related_fields = (
         ("advocate", "name"),
         ("case_status", "case_status_name"),
         ("nature_of_case", "nature_of_case_name"),
         ("nature_of_dispute", "nature_of_dispute_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "region_name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
         ("case_proceeding", "deferred_amount"),
@@ -456,18 +456,9 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         if table.base_entity != "case":
             updated_tables.append(table)
             continue
-        filters = list(table.filters)
-        archived_filter = FilterCondition(
-            entity="case_status",
-            field="case_status_name",
-            operator="equals",
-            value="Archived Cases",
-        )
-        if archived_filter not in filters:
-            filters.append(archived_filter)
-        updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters})
-        )
+        # Archived Cases is a UI route, not proof that CaseStatusName equals
+        # the literal text "Archived Cases". Preserve only user/model filters.
+        updated_tables.append(table.model_copy(update={"columns": columns}))
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
