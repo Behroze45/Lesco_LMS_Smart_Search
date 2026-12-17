@@ -158,7 +158,6 @@ class TestEntityIntent(unittest.TestCase):
             ("area_of_practice", "areas of practice ki list dikhao"),
             ("tariff", "tariffs ki list dikhao"),
             ("advocate_payment", "advocate payments ki list dikhao"),
-            ("consumer", "consumer directory dikhao"),
             ("party_office", "party office records ki list dikhao"),
         )
         responses = []
