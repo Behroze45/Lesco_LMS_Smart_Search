@@ -891,6 +891,133 @@ class OracleReadOnlyDataAccess:
                 statement = statement.order_by(self._column(cases, key_column).asc())
         return statement.offset(request.offset).limit(request.limit)
 
+    def _build_joined_statement(
+        self, tables: dict[str, Table], request: OracleQuery
+    ):
+        """Build joins exclusively from approved registry paths and fixed metadata."""
+        paths = [
+            self._registry.get_join_path(request.entity, target)
+            for target in sorted(tables)
+            if target != request.entity
+        ]
+        ordered_relationships = []
+        seen = set()
+        connected = {request.entity}
+        for path in paths:
+            for relationship in path:
+                if relationship.name in seen:
+                    continue
+                if (
+                    relationship.left_entity in connected
+                    and relationship.right_entity not in connected
+                ):
+                    next_entity = relationship.right_entity
+                elif (
+                    relationship.right_entity in connected
+                    and relationship.left_entity not in connected
+                ):
+                    next_entity = relationship.left_entity
+                elif (
+                    relationship.left_entity in connected
+                    and relationship.right_entity in connected
+                ):
+                    continue
+                else:
+                    raise ValueError(
+                        "Approved join paths do not form a safe join tree."
+                    )
+                ordered_relationships.append(relationship)
+                connected.add(next_entity)
+                seen.add(relationship.name)
+
+        if connected != set(tables):
+            raise ValueError("Could not construct a complete approved join tree.")
+
+        # Reject row-multiplying relationships before resolving selected columns.
+        # OFFSET/LIMIT over joined rows can split or duplicate parent records.
+        if any(
+            relationship.cardinality != "many_to_one"
+            for relationship in ordered_relationships
+        ):
+            raise ValueError(
+                "One-to-many and many-to-many joins require a parent-key "
+                "pagination strategy and are not enabled."
+            )
+
+        references = [
+            self._column_reference(request.entity, item) for item in request.columns
+        ]
+        selected = [
+            self._column(
+                tables[item.entity],
+                self._registry.get_field(item.entity, item.field).physical_column,
+            ).label(f"result_{index}")
+            for index, item in enumerate(references)
+        ]
+        statement = select(*selected).select_from(tables[request.entity])
+        joined_entities = {request.entity}
+        for relationship in ordered_relationships:
+            left = tables[relationship.left_entity]
+            right = tables[relationship.right_entity]
+            if relationship.join_type not in {"inner", "left_outer"}:
+                raise ValueError("Unsupported approved relationship join type.")
+            left_column = self._column(left, relationship.left_column)
+            right_column = self._column(right, relationship.right_column)
+            if relationship.right_column_cast == "number":
+                # Live validation confirmed all lookup keys are numeric.
+                right_column = func.to_number(right_column)
+            elif relationship.right_column_cast is not None:
+                raise ValueError("Unsupported approved relationship column cast.")
+            left_joined = relationship.left_entity in joined_entities
+            right_joined = relationship.right_entity in joined_entities
+            if left_joined == right_joined:
+                raise ValueError("Approved joins do not form a simple join tree.")
+            if relationship.join_type == "left_outer" and not left_joined:
+                raise ValueError(
+                    "LEFT OUTER relationships can only be traversed from their "
+                    "preserved left entity."
+                )
+            next_table = right if left_joined else left
+            statement = statement.join(
+                next_table,
+                left_column == right_column,
+                isouter=relationship.join_type == "left_outer",
+            )
+            joined_entities.add(
+                relationship.right_entity if left_joined else relationship.left_entity
+            )
+
+        def expression(item: OracleFilter):
+            entity = item.entity or request.entity
+            field = self._registry.get_field(entity, item.field)
+            return self._filter_expression(
+                self._column(tables[entity], field.physical_column),
+                field.data_type,
+                item,
+            )
+
+        if request.filters:
+            statement = statement.where(
+                and_(*(expression(item) for item in request.filters))
+            )
+        if request.any_of:
+            statement = statement.where(
+                or_(*(expression(item) for item in request.any_of))
+            )
+        for item in request.sort_by:
+            entity = item.entity or request.entity
+            field = self._registry.get_field(entity, item.field)
+            column = self._column(tables[entity], field.physical_column)
+            statement = statement.order_by(
+                column.desc() if item.direction == "desc" else column.asc()
+            )
+        for key_column in self._registry.get_entity(request.entity).key_columns:
+            statement = statement.order_by(
+                self._column(tables[request.entity], key_column).asc()
+            )
+        return statement.offset(request.offset).limit(request.limit)
+
+
 __all__ = [
     "OracleFieldReference",
     "OracleFilter",
