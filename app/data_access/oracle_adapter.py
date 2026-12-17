@@ -773,7 +773,9 @@ class OracleReadOnlyDataAccess:
         paths = []
         for target in sorted(related_entities):
             try:
-                paths.append(("case", target, self._registry.get_join_path("case", target)))
+                paths.append(
+                    ("case", target, self._registry.get_join_path("case", target))
+                )
             except ValueError:
                 paths.append((
                     "case_proceeding",
