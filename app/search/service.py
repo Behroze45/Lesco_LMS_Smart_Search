@@ -533,7 +533,8 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     # CaseType labels are unresolved, and FileNo is ambiguous with DirectionCases.
     # Advocate contact/address are explicitly excluded as sensitive UI fields.
     # The UI's CASE STATUS is the latest proceeding status, not the case Category.
-    # Supported controls: exact Reference Number and Next Hearing date bounds.
+    # Filterable controls: Reference Number and Next Hearing date bounds; the
+    # natural-language plan supplies the requested equality/range operators.
     # Case Type labels and Entry Date bounds remain disabled pending verified semantics.
     case_fields = (
         "case_number",
