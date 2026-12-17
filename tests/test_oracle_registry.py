@@ -53,7 +53,7 @@ def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
     assert not ORACLE_SCHEMA_REGISTRY.get_field(
         "consumer", "customer_name"
     ).filterable
-    assert ORACLE_SCHEMA_REGISTRY.get_join_path("consumer", "case") == []
+    assert not ORACLE_SCHEMA_REGISTRY.are_related("consumer", "case")
 
 
 def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
