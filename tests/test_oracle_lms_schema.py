@@ -471,3 +471,54 @@ def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
 
     assert any("Primary-key mismatch for Cases" in item for item in errors)
     assert any("Missing mapped column: Cases.CaseName" in item for item in errors)
+
+
+def test_case_detail_lookup_entities_cover_verified_columns_and_keys():
+    expected = {
+        "case_status": {
+            "table": "CaseStatus",
+            "key": ("CaseStatusId",),
+            "fields": {"case_status_id", "case_status_name", "status"},
+        },
+        "nature_of_case": {
+            "table": "NatureOfCase",
+            "key": ("NatureOfCaseId",),
+            "fields": {"nature_of_case_id", "nature_of_case_name", "case_type_id", "status"},
+        },
+        "nature_of_dispute": {
+            "table": "NatureOfDispute",
+            "key": ("NatureOfDisputeId",),
+            "fields": {"nature_of_dispute_id", "nature_of_dispute_name", "case_type_id", "status"},
+        },
+    }
+    for entity_name, details in expected.items():
+        entity = ORACLE_ENTITIES[entity_name]
+        assert entity.table == details["table"]
+        assert entity.key_columns == details["key"]
+        assert entity.key_review == "candidate_key_live_validated_unique"
+        assert set(entity.fields) == details["fields"]
+        assert all(field.displayable and field.filterable for field in entity.fields.values())
+
+
+def test_case_detail_lookup_relationships_are_live_approved_left_joins():
+    from app.database.oracle_lms_schema import ORACLE_RELATIONSHIPS
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    expected = {
+        "case_status_lookup": ("case", "CaseStatusId", "case_status", "CaseStatusId"),
+        "case_nature_of_case_lookup": ("case", "NatureOfCaseId", "nature_of_case", "NatureOfCaseId"),
+        "case_nature_of_dispute_lookup": ("case", "NatureOfDisputeId", "nature_of_dispute", "NatureOfDisputeId"),
+    }
+    by_name = {relationship.name: relationship for relationship in ORACLE_RELATIONSHIPS}
+    for name, columns in expected.items():
+        relationship = by_name[name]
+        assert (
+            relationship.left_entity,
+            relationship.left_column,
+            relationship.right_entity,
+            relationship.right_column,
+        ) == columns
+        assert relationship.cardinality == "many_to_one"
+        assert relationship.join_type == "left_outer"
+        assert relationship.production_ready
+        assert ORACLE_SCHEMA_REGISTRY.get_join_path("case", columns[2])[0].name == name
