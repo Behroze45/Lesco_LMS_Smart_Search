@@ -254,8 +254,11 @@ def test_oracle_registry_activates_only_live_approved_relationships():
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
+    consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+    assert consumer.physical_table == "TBL_CUSTOMERS"
+
     try:
-        ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+        ORACLE_SCHEMA_REGISTRY.get_entity("unreviewed_entity")
     except ValueError as error:
         assert "Unsupported LMS entity" in str(error)
     else:
