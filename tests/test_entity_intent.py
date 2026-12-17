@@ -100,7 +100,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.plan.result_tables[0].limit, 500)
         fake_db.execute_search.assert_called_once()
 
-    def test_direction_case_action_directory_uses_all_mapped_display_fields(self):
+    def test_direction_case_action_request_does_not_expand_to_directory(self):
         plan = SearchPlan(
             operation="search",
             result_tables=[
@@ -110,7 +110,7 @@ class TestEntityIntent(unittest.TestCase):
                     columns=[FieldReference(entity="direction_case_action", field="action_type")],
                 ),
             ],
-            explanation="Showing compliance actions.",
+            explanation="Showing requested compliance action field.",
         )
         response = json.dumps({
             "action": "search",
@@ -130,58 +130,53 @@ class TestEntityIntent(unittest.TestCase):
                 data_access=fake_db,
             )
         self.assertEqual(outcome.action, "search")
-        from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-        expected_fields = {
-            name
-            for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(
-                "direction_case_action"
-            ).fields.items()
-            if definition.displayable
-        }
         self.assertEqual(
-            {column.field for column in outcome.plan.result_tables[0].columns},
-            expected_fields,
+            {(column.entity, column.field) for column in outcome.plan.result_tables[0].columns},
+            {("direction_case_action", "action_type")},
         )
-        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        self.assertEqual(outcome.plan.result_tables[0].limit, 100)
         fake_db.execute_search.assert_called_once()
 
-    def test_remaining_oracle_module_directories_use_all_mapped_fields(self):
+    def test_only_captured_oracle_screens_expand_to_full_directories(self):
         cases = (
-            ("office", "office records ki list dikhao"),
-            ("office_address", "office addresses ki list dikhao"),
-            ("court", "court records ki list dikhao"),
-            ("area_of_practice", "areas of practice ki list dikhao"),
-            ("tariff", "tariffs ki list dikhao"),
-            ("advocate_payment", "advocate payments ki list dikhao"),
+            ("office", "office records ki list dikhao", False),
+            ("office_address", "office addresses ki list dikhao", False),
+            ("court", "court records ki list dikhao", True),
+            ("area_of_practice", "areas of practice ki list dikhao", False),
+            ("tariff", "tariffs ki list dikhao", False),
+            ("advocate_payment", "advocate payments ki list dikhao", True),
         )
         responses = []
         expected_fields = {}
-        for entity, query in cases:
+        for entity, query, is_directory in cases:
+            first_field = next(
+                name for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
+                if definition.displayable
+            )
             plan = SearchPlan(
                 operation="search",
                 result_tables=[
                     ResultTablePlan(
-                        title=f"{entity} directory",
+                        title=f"{entity} records",
                         base_entity=entity,
-                        columns=[FieldReference(entity=entity, field=next(
-                            name for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
-                            if definition.displayable
-                        ))],
+                        columns=[FieldReference(entity=entity, field=first_field)],
                     ),
                 ],
-                explanation=f"Showing {entity} records.",
+                explanation=f"Showing requested {entity} records.",
             )
             responses.append(json.dumps({
                 "action": "search",
                 "search_plan": plan.model_dump(),
                 "clarification_question": None,
             }))
-            expected_fields[entity] = {
-                name
-                for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
-                if definition.displayable
-            }
+            expected_fields[entity] = (
+                {
+                    name
+                    for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields.items()
+                    if definition.displayable
+                }
+                if is_directory else {first_field}
+            )
 
         fake_db = MagicMock()
         fake_db.execute_search.return_value = []
@@ -191,14 +186,17 @@ class TestEntityIntent(unittest.TestCase):
             patch("app.search.service.validate_search_plan"),
             patch("app.search.service.ask_ollama", side_effect=responses),
         ):
-            for (entity, query), expected in zip(cases, expected_fields.values(), strict=True):
+            for (entity, query, is_directory), expected in zip(cases, expected_fields.values(), strict=True):
                 outcome = run_search(query, data_access=fake_db)
                 self.assertEqual(outcome.action, "search")
                 self.assertEqual(
                     {column.field for column in outcome.plan.result_tables[0].columns},
                     expected,
                 )
-                self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+                self.assertEqual(
+                    outcome.plan.result_tables[0].limit,
+                    500 if is_directory else 100,
+                )
 
         self.assertEqual(fake_db.execute_search.call_count, len(cases))
 
