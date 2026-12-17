@@ -191,6 +191,27 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
             filters=(OracleFilter("case_id", "equals", 42),),
         )
     )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_deferment",
+            columns=("reference_number", "deferred_amount", "order_status"),
+            filters=(OracleFilter("reference_number", "equals", "12345678901234"),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_deferment_withdrawal",
+            columns=("parent_doc_id", "withdrawal_amount", "withdrawal_date"),
+            filters=(OracleFilter("parent_doc_id", "equals", 1001),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_user",
+            columns=("name", "designation"),
+            filters=(OracleFilter("name", "contains", "Legal"),),
+        )
+    )
 
     with pytest.raises(ValueError, match="Select between"):
         adapter._validate(OracleQuery(entity="case", columns=()))
