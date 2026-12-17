@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, exists, literal_column, or_, select
+from sqlalchemy import MetaData, Table, and_, exists, func, literal_column, or_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
@@ -468,6 +468,9 @@ class OracleReadOnlyDataAccess:
             if len(referenced_entities) == 1:
                 statement = self._build_statement(tables[request.entity], request)
                 records = connection.execute(statement).mappings().all()
+            elif self._is_latest_proceeding_amount_query(request):
+                statement = self._build_latest_proceeding_statement(tables, request)
+                records = connection.execute(statement).mappings().all()
             else:
                 paths = [
                     self._registry.get_join_path(request.entity, target)
@@ -722,7 +725,76 @@ class OracleReadOnlyDataAccess:
             },
         ]
 
-    def _build_joined_statement(
+        @staticmethod
+    def _is_latest_proceeding_amount_query(request: OracleQuery) -> bool:
+        """Identify the fixed Cases up to 1 Lac query shape."""
+        if request.entity != "case":
+            return False
+        refs = [
+            OracleReadOnlyDataAccess._column_reference(request.entity, item)
+            for item in request.columns
+        ]
+        refs.extend(
+            OracleFieldReference(item.entity or request.entity, item.field)
+            for item in (*request.filters, *request.any_of, *request.sort_by)
+        )
+        if not any(x.entity == "case_proceeding" and x.field == "disputed_amount" for x in refs):
+            return False
+        amount_filters = {
+            (item.operator, item.value)
+            for item in request.filters
+            if (item.entity or request.entity) == "case_proceeding"
+            and item.field == "disputed_amount"
+        }
+        return {("greater_than", 0), ("less_or_equal", 100000)}.issubset(amount_filters)
+
+    def _build_latest_proceeding_statement(self, tables: dict[str, Table], request: OracleQuery):
+        """Join each case to its highest-ID proceeding and apply approved filters."""
+        if set(tables) != {"case", "case_proceeding"}:
+            raise ValueError("Latest-proceeding search supports only case and proceeding.")
+        cases, proceedings = tables["case"], tables["case_proceeding"]
+        ranked = select(
+            *proceedings.c,
+            func.row_number().over(
+                partition_by=self._column(proceedings, "CaseId"),
+                order_by=self._column(proceedings, "CaseProceedingId").desc(),
+            ).label("__latest_rank"),
+        ).subquery("latest_case_proceeding")
+        refs = [self._column_reference(request.entity, item) for item in request.columns]
+        selected = []
+        for index, ref in enumerate(refs):
+            target = cases if ref.entity == "case" else ranked
+            field = self._registry.get_field(ref.entity, ref.field)
+            selected.append(self._column(target, field.physical_column).label(f"result_{index}"))
+        statement = (
+            select(*selected)
+            .select_from(cases.join(
+                ranked, self._column(cases, "CaseId") == self._column(ranked, "CaseId")
+            ))
+            .where(self._column(ranked, "__latest_rank") == 1)
+        )
+
+        def expression(item: OracleFilter):
+            entity = item.entity or request.entity
+            target = cases if entity == "case" else ranked
+            field = self._registry.get_field(entity, item.field)
+            return self._filter_expression(
+                self._column(target, field.physical_column), field.data_type, item
+            )
+
+        if request.filters:
+            statement = statement.where(and_(*(expression(x) for x in request.filters)))
+        if request.any_of:
+            statement = statement.where(or_(*(expression(x) for x in request.any_of)))
+        for item in request.sort_by:
+            entity = item.entity or request.entity
+            target = cases if entity == "case" else ranked
+            field = self._registry.get_field(entity, item.field)
+            column = self._column(target, field.physical_column)
+            statement = statement.order_by(column.desc() if item.direction == "desc" else column.asc())
+        return statement.order_by(self._column(cases, "CaseId").asc()).offset(request.offset).limit(request.limit)
+
+def _build_joined_statement(
         self, tables: dict[str, Table], request: OracleQuery
     ):
         """Build joins exclusively from approved registry paths and fixed metadata."""
