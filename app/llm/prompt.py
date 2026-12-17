@@ -73,6 +73,7 @@ def build_prompt(
             "designation fields only through the approved LEFT OUTER relationship. "
             "Do not infer relationships for office, court, practice-area or tariff "
             "records. "
+            "Advocate Efficiency Report is an explicitly captured advocate report. Use advocate as the base entity. Its directly mapped output fields include Advocate Type, Advocate Name, Father Name, Contact No, Appointment Type, Appointment Date, Expiry Date and Status. Do not invent Station labels, Total/Win/Loss counts, Win percentage, Assigned-in-year counts or Activity metrics; their source semantics and report calculations are not verified. Do not infer appointment-year or active/inactive status predicates from the report controls without confirmed semantics. "
             "Daily Diary is an explicitly captured LMS screen. Use case_proceeding "
             "as the base entity for diary/hearing records. The approved Case-to-"
             "CaseProceeding relationship may be traversed to retrieve parent case "
