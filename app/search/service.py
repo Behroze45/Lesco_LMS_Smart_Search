@@ -529,7 +529,6 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
-        ("case", "file_number"),
         ("case", "case_number"),
         ("case", "title"),
         ("case", "plaintiff"),
