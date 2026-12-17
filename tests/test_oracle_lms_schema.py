@@ -315,6 +315,7 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
         _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
         _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
+        _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
