@@ -1213,3 +1213,48 @@ def test_latest_proceeding_amount_query_compiles_ranked_join_and_amount_bounds()
     assert '"latest_case_proceeding"."DisputedAmount" >' in sql
     assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
     assert 100000 in compiled.params.values()
+
+
+def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_number():
+    adapter = _adapter()
+    metadata = MetaData()
+    case_table = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("SubdivisionCode", Numeric),
+    )
+    hierarchy_table = Table(
+        "TBL_SUBDIV_HIERARCHY",
+        metadata,
+        Column("SUBDIV_CODE", String(20)),
+        Column("SUBDIV_NAME", String(100)),
+        Column("DIV_NAME", String(100)),
+        Column("CIR_NAME", String(100)),
+        Column("REG_NAME", String(100)),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
+            OracleFieldReference("subdivision_hierarchy", "division_name"),
+            OracleFieldReference("subdivision_hierarchy", "circle_name"),
+            OracleFieldReference("subdivision_hierarchy", "region_name"),
+        ),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_joined_statement(
+        {"case": case_table, "subdivision_hierarchy": hierarchy_table},
+        request,
+    )
+    sql = str(statement.compile(dialect=oracle.dialect()))
+
+    assert 'LEFT OUTER JOIN "TBL_SUBDIV_HIERARCHY"' in sql
+    assert (
+        '"Cases"."SubdivisionCode" = '
+        'TO_NUMBER("TBL_SUBDIV_HIERARCHY"."SUBDIV_CODE")'
+    ) in sql
+    for label in ("SUBDIV_NAME", "DIV_NAME", "CIR_NAME", "REG_NAME"):
+        assert f'"TBL_SUBDIV_HIERARCHY"."{label}"' in sql
