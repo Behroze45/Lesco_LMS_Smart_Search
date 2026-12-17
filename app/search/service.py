@@ -78,7 +78,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
-            record_types = "advocate, consumer, case, proceeding, direction case, party office ya CIBS deferment"
+            record_types = "advocate, consumer, case, proceeding, direction case, party office ya CIBS deferment/withdrawal"
         else:
             record_types = "advocate, consumer, ya case"
         return (
@@ -144,7 +144,7 @@ def _missing_value_clarification(user_query: str) -> str:
         return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز یا پارٹی آفسز؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
-        entities = "advocates, consumers, cases, proceedings, direction cases, party offices ya CIBS deferments"
+        entities = "advocates, consumers, cases, proceedings, direction cases, party offices, CIBS deferments ya withdrawals"
     else:
         entities = "advocates, consumers, ya cases"
     if any(
