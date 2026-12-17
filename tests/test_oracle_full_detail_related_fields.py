@@ -91,18 +91,24 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
 
     case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
     for field in (
+        "case_number",
         "title",
         "plaintiff",
         "defendant",
+        "fir_number",
+        "fir_date",
+        "police_station",
         "computer_number",
         "computer_date",
         "filing_date",
         "reference_number",
         "file_number",
         "judge_name",
+        "entry_number",
         "diary_number",
         "diary_date",
         "printing_date",
+        "remarks",
         "category",
         "nature_of_case_id",
         "nature_of_dispute_id",
@@ -116,6 +122,15 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
     assert advocate.fields["advocate_type"].filterable
     assert advocate.fields["name"].filterable
+    status = ORACLE_SCHEMA_REGISTRY.get_entity("case_status")
+    assert status.fields["case_status_name"].filterable
+    nature = ORACLE_SCHEMA_REGISTRY.get_entity("nature_of_case")
+    assert nature.fields["nature_of_case_name"].filterable
+    dispute = ORACLE_SCHEMA_REGISTRY.get_entity("nature_of_dispute")
+    assert dispute.fields["nature_of_dispute_name"].filterable
+    hierarchy = ORACLE_SCHEMA_REGISTRY.get_entity("subdivision_hierarchy")
+    for field in ("circle_name", "division_name", "subdivision_name"):
+        assert hierarchy.fields[field].filterable
     proceeding = ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding")
     assert proceeding.fields["hearing_date"].filterable
 
