@@ -589,7 +589,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "A LEFT OUTER JOIN is used to preserve direction-case rows if the "
             "module is populated; unmatched court details remain NULL."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_office",
@@ -605,7 +605,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "contains zero rows, so reference match rates cannot be measured. "
             "LEFT OUTER JOIN preserves direction-case rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_source_case",
@@ -621,7 +621,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "be measured. LEFT OUTER JOIN preserves direction-case rows if "
             "populated; unmatched source-case details remain NULL."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_action_parent",
@@ -637,7 +637,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "match rates cannot be measured. LEFT OUTER JOIN preserves action "
             "rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_action_office",
@@ -653,7 +653,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "so reference match rates cannot be measured. LEFT OUTER JOIN "
             "preserves action rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="advocate_payment_advocate",
@@ -669,7 +669,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "rows, so payment reference match rates cannot be measured. LEFT "
             "OUTER JOIN preserves payment rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="advocate_payment_case",
@@ -684,7 +684,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "contains zero rows, so payment reference match rates cannot be "
             "measured. LEFT OUTER JOIN preserves payment rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
 
     OracleRelationshipMapping(
