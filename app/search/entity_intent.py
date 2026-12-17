@@ -100,7 +100,6 @@ def mentioned_entity_types(query: str) -> set[str]:
     found = set()
     entity_terms = dict(_ENTITY_TERMS)
     if settings.database_type == "oracle":
-        entity_terms.pop("consumer", None)
         entity_terms.update(_ORACLE_ENTITY_TERMS)
 
     matches = {}
