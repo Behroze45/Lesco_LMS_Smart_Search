@@ -58,6 +58,10 @@ class TestEntityIntent(unittest.TestCase):
                 {"party_office_instruction"},
             )
             self.assertEqual(
+                mentioned_entity_types("multi office cases"),
+                {"multi_office_case"},
+            )
+            self.assertEqual(
                 mentioned_entity_types("advocate payments aur advocates"),
                 {"advocate_payment", "advocate"},
             )
@@ -164,6 +168,7 @@ class TestEntityIntent(unittest.TestCase):
             ("advocate_payment", "advocate payments ki list dikhao"),
             ("party_office", "party office records ki list dikhao"),
             ("party_office_instruction", "party office instructions ki list dikhao"),
+            ("multi_office_case", "multi office cases ki list dikhao"),
         )
         responses = []
         expected_fields = {}
