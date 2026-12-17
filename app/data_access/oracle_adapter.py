@@ -778,20 +778,16 @@ class OracleReadOnlyDataAccess:
         # Lookups attached to Cases and lookups attached to the latest
         # CaseProceeding row are resolved through their respective approved paths.
         related_entities = set(tables) - {"case", "case_proceeding"}
-        case_related = set()
-        proceeding_related = set()
         paths = []
         for target in sorted(related_entities):
             try:
                 paths.append(("case", target, self._registry.get_join_path("case", target)))
-                case_related.add(target)
             except ValueError:
                 paths.append((
                     "case_proceeding",
                     target,
                     self._registry.get_join_path("case_proceeding", target),
                 ))
-                proceeding_related.add(target)
         ordered_relationships = []
         seen = set()
         connected = {"case", "case_proceeding"}
