@@ -74,6 +74,14 @@ class TestEntityIntent(unittest.TestCase):
                 {"cibs_user"},
             )
             self.assertEqual(
+                mentioned_entity_types("counsel engagements"),
+                {"counsel_engagement"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("case approvals"),
+                {"case_approval"},
+            )
+            self.assertEqual(
                 mentioned_entity_types("advocate payments aur advocates"),
                 {"advocate_payment", "advocate"},
             )
@@ -184,6 +192,8 @@ class TestEntityIntent(unittest.TestCase):
             ("cibs_deferment", "CIBS deferments ki list dikhao"),
             ("cibs_deferment_withdrawal", "CIBS withdrawals ki list dikhao"),
             ("cibs_user", "CIBS users ki list dikhao"),
+            ("counsel_engagement", "counsel engagements ki list dikhao"),
+            ("case_approval", "case approvals ki list dikhao"),
         )
         responses = []
         expected_fields = {}
