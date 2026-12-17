@@ -30,6 +30,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "legacy_document",
         "counsel_engagement",
         "case_approval",
+        "decision",
         "case_status",
         "nature_of_case",
         "nature_of_dispute",
@@ -100,6 +101,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert practice.physical_table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
     assert practice.key_review == "candidate_key_live_validated_unique"
+    decision = ORACLE_SCHEMA_REGISTRY.get_entity("decision")
+    assert decision.physical_table == "Decisions"
+    assert decision.key_columns == ("ROWID",)
+    assert decision.key_review == "oracle_rowid_pseudocolumn_read_only"
     approval = ORACLE_SCHEMA_REGISTRY.get_entity("case_approval")
     assert approval.physical_table == "CaseApproval"
     assert approval.key_columns == ("CaseApprovalId",)
@@ -107,6 +112,11 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
+    decision_details = ORACLE_SCHEMA_REGISTRY.get_field(
+        "decision", "decision_details"
+    )
+    assert decision_details.physical_column == "DecisionDetails"
+    assert decision_details.displayable and decision_details.filterable
     approval_status = ORACLE_SCHEMA_REGISTRY.get_field(
         "case_approval", "approval_status"
     )
