@@ -146,6 +146,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "created_at", "updated_at", "circle_code", "division_code",
             "subdivision_code",
         },
+        "party_office_instruction": {
+            "instruction_id", "office_address_id", "instruction_text", "status",
+            "added_by", "added_datetime", "updated_by", "updated_datetime",
+        },
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -183,6 +187,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "advocate_payment_case",
         "case_consumer",
         "case_party_office",
+        "party_office_instruction_address",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -206,7 +211,7 @@ def test_approved_oracle_relationships_have_safe_join_paths():
     assert clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
-    for relation_name in ("case_consumer", "case_party_office"):
+    for relation_name in ("case_consumer", "case_party_office", "party_office_instruction_address"):
         relation = next(item for item in ORACLE_RELATIONSHIPS if item.name == relation_name)
         assert not relation.production_ready
         assert relation.join_type == "left_outer"
@@ -309,6 +314,7 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         ),
         _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
         _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
+        _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
