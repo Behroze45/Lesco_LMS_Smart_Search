@@ -504,6 +504,26 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             review_remarks=OracleFieldMapping("ReviewRemarks", "Review Remarks", "text"),
         ),
     ),
+    "subdivision_hierarchy": OracleEntityMapping(
+        entity="subdivision_hierarchy",
+        table="TBL_SUBDIV_HIERARCHY",
+        key_columns=("SUBDIV_CODE",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            subdivision_id=OracleFieldMapping("SUBDIV_ID", "Subdivision ID", "numeric", displayable=False, filterable=False),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text", sortable=True),
+            subdivision_name=OracleFieldMapping("SUBDIV_NAME", "Subdivision", "text", sortable=True),
+            division_id=OracleFieldMapping("DIV_ID", "Division ID", "numeric", displayable=False, filterable=False),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text", sortable=True),
+            division_name=OracleFieldMapping("DIV_NAME", "Division", "text", sortable=True),
+            circle_id=OracleFieldMapping("CIR_ID", "Circle ID", "numeric", displayable=False, filterable=False),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text", sortable=True),
+            circle_name=OracleFieldMapping("CIR_NAME", "Circle", "text", sortable=True),
+            region_id=OracleFieldMapping("REG_ID", "Region ID", "numeric", displayable=False, filterable=False),
+            region_code=OracleFieldMapping("REG_CODE", "Region Code", "text", sortable=True),
+            region_name=OracleFieldMapping("REG_NAME", "Region", "text", sortable=True),
+        ),
+    ),
     "case_status": OracleEntityMapping(
         entity="case_status",
         table="CaseStatus",
@@ -764,6 +784,29 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "LEFT OUTER JOIN preserves case rows and exposes the verified "
             "CaseStatusName label."
         ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_subdivision_hierarchy",
+        left_entity="case",
+        left_column="SubdivisionCode",
+        right_entity="subdivision_hierarchy",
+        right_column="SUBDIV_CODE",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only validation of TBL_SUBDIV_HIERARCHY: 221 rows; "
+            "SUBDIV_CODE is non-null, numeric, unique, and has zero duplicate "
+            "groups. All eight hierarchy code/name columns are populated for "
+            "all 221 rows. Of 51,065 non-null Cases.SubdivisionCode values, "
+            "49,764 match using an explicit numeric comparison; the LEFT OUTER "
+            "JOIN returns all 51,066 case rows with no fan-out. The 1,301 "
+            "unmatched/non-null references remain preserved with NULL hierarchy "
+            "labels. Cases.SubdivisionCode is NUMBER while SUBDIV_CODE is "
+            "VARCHAR2, so the adapter explicitly applies TO_NUMBER to the "
+            "validated numeric lookup key."
+        ),
+        right_column_cast="number",
         production_ready=True,
     ),
     OracleRelationshipMapping(
