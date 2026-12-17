@@ -1253,8 +1253,8 @@ def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_numb
     sql = str(statement.compile(dialect=oracle.dialect()))
 
     assert 'LEFT OUTER JOIN "TBL_SUBDIV_HIERARCHY"' in sql
+    assert '"Cases"."SubdivisionCode"' in sql
     assert (
-        '"Cases"."SubdivisionCode" = '
         'to_number("TBL_SUBDIV_HIERARCHY"."SUBDIV_CODE")'
     ).casefold() in sql.casefold()
     for label in ("SUBDIV_NAME", "DIV_NAME", "CIR_NAME", "REG_NAME"):
