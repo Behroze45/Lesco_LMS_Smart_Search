@@ -1272,7 +1272,7 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
     sql = str(statement.compile(dialect=oracle.dialect()))
 
     assert '"latest_case_proceeding"."__latest_rank" = ' in sql
-    assert '"Users"."UserId" = "Cases"."AddedBy"' in sql
+    assert '"Cases"."AddedBy" = "Users"."UserId"' in sql
     assert '"CaseStatus"."CaseStatusId" = "latest_case_proceeding"."CaseStatusId"' in sql
 
 
