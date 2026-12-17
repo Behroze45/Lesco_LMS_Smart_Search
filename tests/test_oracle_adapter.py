@@ -1258,3 +1258,21 @@ def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_numb
     ) in sql
     for label in ("SUBDIV_NAME", "DIV_NAME", "CIR_NAME", "REG_NAME"):
         assert f'"TBL_SUBDIV_HIERARCHY"."{label}"' in sql
+
+
+def test_subdivision_hierarchy_mapping_and_join_cast_are_reviewed_in_registry():
+    entity = ORACLE_SCHEMA_REGISTRY.get_entity("subdivision_hierarchy")
+    assert entity.physical_table == "TBL_SUBDIV_HIERARCHY"
+    assert entity.key_columns == ("SUBDIV_CODE",)
+    assert entity.fields["subdivision_id"].displayable is False
+    assert entity.fields["division_id"].displayable is False
+    assert entity.fields["circle_id"].displayable is False
+    assert entity.fields["region_id"].displayable is False
+
+    relationship = ORACLE_SCHEMA_REGISTRY.get_relationship(
+        "case_subdivision_hierarchy"
+    )
+    assert relationship.approved is True
+    assert relationship.join_type == "left_outer"
+    assert relationship.cardinality == "many_to_one"
+    assert relationship.right_column_cast == "number"
