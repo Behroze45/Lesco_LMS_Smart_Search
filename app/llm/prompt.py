@@ -78,8 +78,8 @@ def build_prompt(
             "filterable. Require an exact equals or in filter on one of those indexed "
             "identifiers; never run an unfiltered consumer scan or use contains. "
             "Do not infer any consumer-to-case relationship. CNIC, NTN, Old Reference "
-            "No and Meter Number are not present in the reviewed current customer "
-            "mapping; do not map them to advocate fields or substitute another "
+            "No, Meter Number, phone/contact and email are not searchable in the reviewed "
+            "current customer mapping; do not map them to advocate fields or substitute another "
             "identifier. Ask which supported identifier to use."
         )
         relationship_guidance = (
