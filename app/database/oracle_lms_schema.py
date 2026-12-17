@@ -523,6 +523,74 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         ),
     ),
 
+    "cibs_deferment": OracleEntityMapping(
+        entity="cibs_deferment",
+        table="TBL_CIBS_DEFERMENTS",
+        key_columns=("DOC_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            doc_id=OracleFieldMapping("DOC_ID", "Deferment Document ID", "numeric"),
+            doc_type=OracleFieldMapping("DOC_TYPE", "Document Type", "numeric"),
+            customer_id=OracleFieldMapping("CUST_ID", "Customer ID", "numeric"),
+            reference_number=OracleFieldMapping("REFERENCE_NO", "Reference Number", "text"),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "numeric"),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "numeric"),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "numeric"),
+            bill_cycle_id=OracleFieldMapping("BILLCYC_ID", "Bill Cycle ID", "numeric"),
+            deferred_amount=OracleFieldMapping("DEFERRED_AMOUNT", "Deferred Amount", "numeric"),
+            deferral_date=OracleFieldMapping("DEFERRAL_DATE", "Deferral Date", "date"),
+            decision_date=OracleFieldMapping("DECISION_DATE", "Decision Date", "date"),
+            authority_type=OracleFieldMapping("AUTHORITY_TYPE", "Authority Type", "numeric"),
+            authority_subtype=OracleFieldMapping("AUTHORITY_SUBTYPE", "Authority Subtype", "numeric"),
+            authority_name=OracleFieldMapping("AUTHORITY_NAME", "Authority Name", "text"),
+            authority_document_reference=OracleFieldMapping("AUTHORITY_DOCREF", "Authority Document Reference", "text"),
+            order_details=OracleFieldMapping("ORDER_DETAILS", "Order Details", "text"),
+            case_number=OracleFieldMapping("CASE_NO", "Case Number", "text"),
+            case_id_reference=OracleFieldMapping("CASE_ID_NO", "Case ID Reference", "text"),
+            title=OracleFieldMapping("TITLE", "Title", "text"),
+            next_hearing=OracleFieldMapping("NEXT_HEARING", "Next Hearing", "date"),
+            order_status=OracleFieldMapping("ORDER_STATUS", "Order Status", "text"),
+            regional_office_user_id=OracleFieldMapping("RO_USER_ID", "Regional Office User ID", "numeric"),
+            operation_unit_id=OracleFieldMapping("OU_ID", "Operation Unit ID", "numeric"),
+            loaded_at=OracleFieldMapping("LOADED_AT", "Loaded At", "date"),
+            released_amount=OracleFieldMapping("RELEASED_AMOUNT", "Released Amount", "numeric"),
+            released_consumer=OracleFieldMapping("RELEASED_CONSUMER", "Released Consumer", "numeric"),
+            last_release_date=OracleFieldMapping("LAST_RELEASE_DATE", "Last Release Date", "date"),
+        ),
+    ),
+    "cibs_deferment_withdrawal": OracleEntityMapping(
+        entity="cibs_deferment_withdrawal",
+        table="TBL_CIBS_DEFER_WITHDRAWALS",
+        key_columns=("DOC_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            doc_id=OracleFieldMapping("DOC_ID", "Withdrawal Document ID", "numeric"),
+            parent_doc_id=OracleFieldMapping("PARENT_DOC_ID", "Parent Deferment Document ID", "numeric"),
+            customer_id=OracleFieldMapping("CUST_ID", "Customer ID", "numeric"),
+            bill_cycle_id=OracleFieldMapping("BILLCYC_ID", "Bill Cycle ID", "numeric"),
+            withdrawal_amount=OracleFieldMapping("WITHDRAWAL_AMOUNT", "Withdrawal Amount", "numeric"),
+            balance_amount=OracleFieldMapping("BALANCE_AMOUNT", "Balance Amount", "numeric"),
+            in_favour_of=OracleFieldMapping("IN_FAVOUR_OF", "In Favour Of", "numeric"),
+            order_details=OracleFieldMapping("ORDER_DETAILS", "Order Details", "text"),
+            withdrawal_date=OracleFieldMapping("WITHDRAWAL_DATE", "Withdrawal Date", "date"),
+            user_id=OracleFieldMapping("USER_ID", "User ID", "numeric"),
+            loaded_at=OracleFieldMapping("LOADED_AT", "Loaded At", "date"),
+        ),
+    ),
+    "cibs_user": OracleEntityMapping(
+        entity="cibs_user",
+        table="TBL_CIBS_USERS",
+        key_columns=("USER_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            user_id=OracleFieldMapping("USER_ID", "CIBS User ID", "numeric"),
+            login=OracleFieldMapping("LOGIN", "Login", "text"),
+            name=OracleFieldMapping("NAME", "Name", "text", sortable=True),
+            erp_number=OracleFieldMapping("ERP_NO", "ERP Number", "numeric"),
+            designation=OracleFieldMapping("DESIGNATION", "Designation", "text"),
+        ),
+    ),
+
 })
 
 
@@ -779,6 +847,98 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "MultiOfcCases.OfficeAddressId to OfficeAddress.OfficeAddressId. "
             "Live row counts, match rates and duplicate fan-out have not yet "
             "been validated; keep disabled."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="cibs_deferment_consumer",
+        left_entity="cibs_deferment",
+        left_column="CUST_ID",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate customer identifier reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_consumer",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="CUST_ID",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate customer identifier reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_parent_deferment",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="PARENT_DOC_ID",
+        right_entity="cibs_deferment",
+        right_column="DOC_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate parent-document reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_deferment_ro_user",
+        left_entity="cibs_deferment",
+        left_column="RO_USER_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate regional-office user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_deferment_operation_unit_user",
+        left_entity="cibs_deferment",
+        left_column="OU_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate operation-unit user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_user",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="USER_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate withdrawal user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
         ),
         production_ready=False,
     ),
