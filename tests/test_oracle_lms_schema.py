@@ -153,6 +153,22 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "multi_office_case": {
             "multi_office_case_id", "case_id", "office_address_id",
         },
+        "cibs_deferment": {
+            "doc_id", "doc_type", "customer_id", "reference_number", "circle_code",
+            "division_code", "subdivision_code", "bill_cycle_id", "deferred_amount",
+            "deferral_date", "decision_date", "authority_type", "authority_subtype",
+            "authority_name", "authority_document_reference", "order_details",
+            "case_number", "case_id_reference", "title", "next_hearing",
+            "order_status", "regional_office_user_id", "operation_unit_id",
+            "loaded_at", "released_amount", "released_consumer", "last_release_date",
+        },
+        "cibs_deferment_withdrawal": {
+            "doc_id", "parent_doc_id", "customer_id", "bill_cycle_id",
+            "withdrawal_amount", "balance_amount", "in_favour_of", "order_details",
+            "withdrawal_date", "user_id", "loaded_at",
+        },
+        "cibs_user": {"user_id", "login", "name", "erp_number", "designation"},
+
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -193,6 +209,12 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -224,6 +246,12 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -317,6 +345,9 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
         _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
         _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
+        _table("TBL_CIBS_DEFERMENTS", ["DOC_ID"], ["DOC_ID"]),
+        _table("TBL_CIBS_DEFER_WITHDRAWALS", ["DOC_ID"], ["DOC_ID"]),
+        _table("TBL_CIBS_USERS", ["USER_ID"], ["USER_ID"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
