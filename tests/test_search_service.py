@@ -970,7 +970,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
                 )
             )
 
-    def test_screen_selects_all_41_data_columns_from_original_ui(self):
+    def test_screen_selects_all_41_ui_columns_using_labels_not_raw_ids(self):
         from app.search.service import _apply_oracle_cases_by_reference_screen
 
         expanded = _apply_oracle_cases_by_reference_screen(self._plan())
@@ -981,18 +981,20 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         expected = {
             ("case", name)
             for name in (
-                "office_id", "party_office_id", "case_type", "case_number",
-                "title", "plaintiff", "defendant", "judge_name", "court_id",
-                "filing_date", "reference_number", "file_number",
+                "case_type", "case_number", "title", "plaintiff", "defendant",
+                "judge_name", "filing_date", "reference_number", "file_number",
                 "computer_number", "computer_date", "diary_number", "diary_date",
                 "printing_date", "fir_number", "fir_date", "police_station",
                 "offence_sections", "bail_status", "trial_status",
-                "employee_involved", "fir_amount", "remarks", "added_by",
+                "employee_involved", "fir_amount", "remarks",
             )
         } | {
-            ("subdivision_hierarchy", name)
-            for name in ("circle_name", "division_name", "subdivision_name")
-        } | {
+            ("office", "office_name"),
+            ("party_office", "party_office_name"),
+            ("court", "court_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
             ("nature_of_case", "nature_of_case_name"),
             ("nature_of_dispute", "nature_of_dispute_name"),
             ("advocate", "name"),
@@ -1004,9 +1006,19 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
             ("case_proceeding", "recovered_amount"),
+            ("lms_user", "user_name"),
         }
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual), 41)
         for entity_name, field_name in actual:
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertTrue(field.displayable)
+
+        for entity_name, field_name in (
+            ("case", "office_id"),
+            ("case", "court_id"),
+            ("case", "party_office_id"),
+            ("case", "added_by"),
+        ):
+            field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
+            self.assertFalse(field.displayable)
