@@ -63,6 +63,11 @@ _ORACLE_ENTITY_TERMS = {
         "deferment withdrawals", "withdrawal records",
     ),
     "cibs_user": ("cibs user", "cibs users"),
+    "counsel_engagement": (
+        "counsel engagement", "counsel engagements", "engagement records",
+    ),
+    "case_approval": ("case approval", "case approvals", "approval records"),
+
 
 }
 
