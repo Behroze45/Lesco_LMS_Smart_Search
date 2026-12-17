@@ -591,6 +591,40 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         ),
     ),
 
+    "counsel_engagement": OracleEntityMapping(
+        entity="counsel_engagement",
+        table="CounselEngagements",
+        key_columns=("EngagementId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            engagement_id=OracleFieldMapping("EngagementId", "Engagement ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
+            engaged_on=OracleFieldMapping("EngagedOn", "Engaged On", "date", sortable=True),
+            engaged_by=OracleFieldMapping("EngagedBy", "Engaged By", "numeric"),
+            cancelled_on=OracleFieldMapping("CancelledOn", "Cancelled On", "date", sortable=True),
+            cancelled_by=OracleFieldMapping("CancelledBy", "Cancelled By", "numeric"),
+            cancel_reason=OracleFieldMapping("CancelReason", "Cancellation Reason", "text"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+        ),
+    ),
+    "case_approval": OracleEntityMapping(
+        entity="case_approval",
+        table="CaseApproval",
+        key_columns=("CaseApprovalId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            case_approval_id=OracleFieldMapping("CaseApprovalId", "Case Approval ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            approval_status=OracleFieldMapping("ApprovalStatus", "Approval Status", "text", sortable=True),
+            requested_by=OracleFieldMapping("RequestedBy", "Requested By", "numeric"),
+            requested_datetime=OracleFieldMapping("RequestedDatetime", "Requested Date/Time", "date", sortable=True),
+            reviewed_by=OracleFieldMapping("ReviewedBy", "Reviewed By", "numeric"),
+            reviewed_datetime=OracleFieldMapping("ReviewedDatetime", "Reviewed Date/Time", "date", sortable=True),
+            review_remarks=OracleFieldMapping("ReviewRemarks", "Review Remarks", "text"),
+        ),
+    ),
+
 })
 
 
@@ -939,6 +973,52 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "Candidate withdrawal user reference is covered by the read-only "
             "CIBS validation script; live counts and match-rate output must be "
             "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="counsel_engagement_case",
+        left_entity="counsel_engagement",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CounselEngagements.CaseId to Cases.CaseId reference. "
+            "The read-only validation script must be run and its live match-rate, "
+            "duplicate and row-preservation results reviewed before enabling."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="counsel_engagement_advocate",
+        left_entity="counsel_engagement",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CounselEngagements.AdvocateId to AdvocateInformation.AdvocateId "
+            "reference. The read-only validation script must be run and its live "
+            "match-rate, duplicate and row-preservation results reviewed before enabling."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="case_approval_case",
+        left_entity="case_approval",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CaseApproval.CaseId to Cases.CaseId reference. Live match-rate, "
+            "duplicate and row-preservation validation is required before enabling."
         ),
         production_ready=False,
     ),
