@@ -523,6 +523,16 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             region_name=OracleFieldMapping("REG_NAME", "Region", "text", sortable=True),
         ),
     ),
+    "lms_user": OracleEntityMapping(
+        entity="lms_user",
+        table="Users",
+        key_columns=("UserId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            user_id=OracleFieldMapping("UserId", "LMS User ID", "numeric"),
+            user_name=OracleFieldMapping("UserName", "Entered By", "text", sortable=True),
+        ),
+    ),
     "case_status": OracleEntityMapping(
         entity="case_status",
         table="CaseStatus",
@@ -810,6 +820,23 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "All 155,976 non-null CaseProceeding.CaseStatusId references matched. "
             "LEFT OUTER JOIN preserves proceeding rows and exposes the validated "
             "CaseStatusName label for the latest proceeding."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_entered_by_user",
+        left_entity="case",
+        left_column="AddedBy",
+        right_entity="lms_user",
+        right_column="UserId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only validation: Users contains 342 rows; UserId is "
+            "non-null and unique with zero duplicate groups. Of 51,066 non-null "
+            "Cases.AddedBy references, 51,065 matched and one did not. "
+            "UserName is non-null for every matched row and the LEFT OUTER JOIN "
+            "has no fan-out; the unmatched case remains with a NULL label."
         ),
         production_ready=True,
     ),
