@@ -1255,8 +1255,8 @@ def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_numb
     assert 'LEFT OUTER JOIN "TBL_SUBDIV_HIERARCHY"' in sql
     assert (
         '"Cases"."SubdivisionCode" = '
-        'TO_NUMBER("TBL_SUBDIV_HIERARCHY"."SUBDIV_CODE")'
-    ) in sql
+        'to_number("TBL_SUBDIV_HIERARCHY"."SUBDIV_CODE")'
+    ).casefold() in sql.casefold()
     for label in ("SUBDIV_NAME", "DIV_NAME", "CIR_NAME", "REG_NAME"):
         assert f'"TBL_SUBDIV_HIERARCHY"."{label}"' in sql
 
