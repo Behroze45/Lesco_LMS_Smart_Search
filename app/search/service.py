@@ -576,7 +576,6 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         ("case_proceeding", "disputed_amount"),
         ("case_proceeding", "deferred_amount"),
         ("case_proceeding", "recovered_amount"),
-        ("lms_user", "user_name"),
     )
     case_entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
     columns = [
