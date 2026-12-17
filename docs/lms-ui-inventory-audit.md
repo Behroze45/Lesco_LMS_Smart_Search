@@ -132,6 +132,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Assistant Performance | 3 filters, 3 output columns | Assistant identity and case-count attribution need source validation |
 | Daily Diary | 8 filters, 12 output columns | Proceeding mapping exists; court/counsel/party-office mappings and date/row semantics need validation |
 | Fee Bills | 9 filters, 24 output columns | Cases fee fields plus `CounselEngagements` (9/9) and `CaseApproval` (8/8) are mapped independently. Bill submission date, engagement-letter date, fee amount, payment type and Fee Bill Approved semantics remain unresolved; do not alias similar columns without evidence. |
+| Counsel Engagement / Case Approval | Fee Bill and Counsel-related screens | `CounselEngagements` (9/9) and `CaseApproval` (8/8) are mapped independently; their candidate joins to Cases/Advocates remain disabled pending aggregate read-only validation. |
 | Direction Cases | 5 filters, 15 output columns | Parent fields mapped; action history table empty and no action relationship approved |
 | Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` (9/9 columns) and `PartyOfficeInstructions` (8/8 columns) are independently mapped. The declared Instructions-to-OfficeAddress join remains disabled pending live row-preservation validation. |
 | Multi Office Cases | Relationship-backed case/office-address data | `MultiOfcCases` (3/3 columns) is independently mapped. Its declared Cases and OfficeAddress joins remain disabled pending live row-preservation validation. |
