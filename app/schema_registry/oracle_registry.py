@@ -51,6 +51,7 @@ def build_oracle_schema_registry() -> SchemaRegistry:
             join_type=item.join_type,
             evidence=item.evidence,
             approved=item.production_ready,
+            right_column_cast=item.right_column_cast,
         )
         for item in ORACLE_RELATIONSHIPS
     }
