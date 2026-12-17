@@ -84,6 +84,15 @@ class OracleReadOnlyDataAccess:
 
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
+        if (
+            request.entity == "consumer"
+            and not request.filters
+            and not request.any_of
+        ):
+            raise ValueError(
+                "Consumer Profile Search requires at least one search criterion; "
+                "unfiltered scans of the customer table are not allowed."
+            )
         if not entity.physical_table or not entity.key_columns:
             raise ValueError("Oracle entity has no reviewed physical table/key.")
         if not 1 <= len(request.columns) <= MAX_COLUMNS:
