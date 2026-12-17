@@ -1,17 +1,17 @@
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan
+from app.search.schemas import FieldReference, ResultTablePlan
 
 
 def test_every_reviewed_oracle_entity_is_representable_in_a_search_plan():
     """Keep the planner's Pydantic entity contract aligned with the Oracle registry."""
-    tables = []
+    plans = []
     for entity_name, definition in ORACLE_SCHEMA_REGISTRY.entities.items():
         displayable_field = next(
             name
             for name, field in definition.fields.items()
             if field.displayable
         )
-        tables.append(
+        plans.append(
             ResultTablePlan(
                 title=f"{entity_name} records",
                 base_entity=entity_name,
@@ -24,11 +24,10 @@ def test_every_reviewed_oracle_entity_is_representable_in_a_search_plan():
             )
         )
 
-    plan = SearchPlan(
-        result_tables=tables[:5],
-        explanation="Validate Oracle entity plan compatibility.",
+    assert len(plans) == len(ORACLE_SCHEMA_REGISTRY.entities)
+    assert {plan.base_entity for plan in plans} == set(
+        ORACLE_SCHEMA_REGISTRY.entities
     )
-    assert len(plan.result_tables) == 5
 
 
 def test_recently_integrated_oracle_entities_are_valid_plan_entities():
