@@ -102,3 +102,30 @@ The user ran `scripts.inspect_oracle_case_detail_lookup_values.py` against the r
 The lookup labels and active flags are now known, but a production search mapping still requires confirmation of the CaseType master/source and the correct semantics for NULL CaseTypeId entries. `CaseStatusId=13` is a verified lookup label, but it must not be conflated with the separate Pending Cases report predicate, whose total-count evidence did not match a simple CaseStatusId=13 filter.
 
 A new metadata-only discovery script, `scripts/discover_oracle_case_type_lookup.py`, searches `ALL_TAB_COLUMNS` for tables and columns whose names indicate CaseType/category metadata. It does not query business rows or enable a mapping. Its output is the next evidence needed to identify the correct master table and label column.
+
+
+## Verified lookup integration (2026-12-17)
+
+The read-only lookup validation and label inspection have now been carried
+through into the Oracle Smart Search manifest:
+
+| Case field | Lookup table | Key / label | Live evidence |
+|---|---|---|---|
+| `Cases.CaseStatusId` | `CaseStatus` | `CaseStatusId` / `CaseStatusName` | 18 lookup rows; unique non-null key; all 51,066 case references matched |
+| `Cases.NatureOfCaseId` | `NatureOfCase` | `NatureOfCaseId` / `NatureOfCaseName` | 29 lookup rows; unique non-null key; all 51,066 case references matched |
+| `Cases.NatureOfDisputeId` | `NatureOfDispute` | `NatureOfDisputeId` / `NatureOfDisputeName` | 45 lookup rows; unique non-null key; all 51,066 case references matched |
+
+All three are explicit many-to-one LEFT OUTER JOINs. The join preserves the
+case row if a future record has no lookup match. Every physical field in these
+three lookup tables is mapped as displayable and filterable, including status
+and the independent `CaseTypeId` classification fields.
+
+The label inspection found 18 active CaseStatus rows, 28 active and one
+inactive NatureOfCase row, and 45 active NatureOfDispute rows. The inactive
+NatureOfCase value is retained rather than silently discarded, so historical
+case references can still resolve.
+
+This does **not** establish a relationship between either lookup's
+`CaseTypeId` and `Cases.CaseType`. No Civil/Criminal translation or
+CaseType label is inferred. The separate CaseType master/source remains an
+open item.
