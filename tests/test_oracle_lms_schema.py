@@ -168,6 +168,14 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "withdrawal_date", "user_id", "loaded_at",
         },
         "cibs_user": {"user_id", "login", "name", "erp_number", "designation"},
+        "counsel_engagement": {
+            "engagement_id", "case_id", "advocate_id", "engaged_on", "engaged_by",
+            "cancelled_on", "cancelled_by", "cancel_reason", "added_datetime",
+        },
+        "case_approval": {
+            "case_approval_id", "case_id", "approval_status", "requested_by",
+            "requested_datetime", "reviewed_by", "reviewed_datetime", "review_remarks",
+        },
 
     }
     for entity, fields in expected.items():
@@ -215,6 +223,9 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "cibs_deferment_ro_user",
         "cibs_deferment_operation_unit_user",
         "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -252,6 +263,9 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "cibs_deferment_ro_user",
         "cibs_deferment_operation_unit_user",
         "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -348,6 +362,8 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("TBL_CIBS_DEFERMENTS", ["DOC_ID"], ["DOC_ID"]),
         _table("TBL_CIBS_DEFER_WITHDRAWALS", ["DOC_ID"], ["DOC_ID"]),
         _table("TBL_CIBS_USERS", ["USER_ID"], ["USER_ID"]),
+        _table("CounselEngagements", ["EngagementId"], ["EngagementId"]),
+        _table("CaseApproval", ["CaseApprovalId"], ["CaseApprovalId"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
