@@ -166,7 +166,6 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
     assert ORACLE_ENTITIES["office_address"].fields["office_phone"].displayable
 
 
-
 def test_consumer_profile_mapping_covers_exact_customer_table_columns():
     entity = ORACLE_ENTITIES["consumer"]
     expected_columns = {
