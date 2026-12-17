@@ -789,6 +789,10 @@ class TestEntityIntent(unittest.TestCase):
                 ("advocate", "name"),
                 ("case", "filing_date"),
                 ("case_status", "case_status_name"),
+                ("subdivision_hierarchy", "subdivision_name"),
+                ("subdivision_hierarchy", "division_name"),
+                ("subdivision_hierarchy", "circle_name"),
+                ("subdivision_hierarchy", "region_name"),
             },
         )
         filters = {
