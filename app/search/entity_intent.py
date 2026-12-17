@@ -52,6 +52,9 @@ _ORACLE_ENTITY_TERMS = {
     "party_office_instruction": (
         "party office instructions", "office instructions", "instruction records",
     ),
+    "multi_office_case": (
+        "multi office case", "multi office cases", "multiple office cases",
+    ),
 }
 
 
