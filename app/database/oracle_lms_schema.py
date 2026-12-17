@@ -79,6 +79,33 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             ),
         ),
     ),
+    "consumer": OracleEntityMapping(
+        entity="consumer",
+        table="TBL_CUSTOMERS",
+        key_columns=("CUSTOMERID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            customer_id=OracleFieldMapping("CUSTOMERID", "Customer ID", "numeric"),
+            customer_name=OracleFieldMapping("CUSTOMERNAME", "Customer Name", "text", filterable=False),
+            address=OracleFieldMapping("ADDRESS", "Address", "text", filterable=False),
+            reference_number=OracleFieldMapping("REFERENCENO", "Reference Number", "text"),
+            sanctioned_load=OracleFieldMapping("SANCTIONEDLOAD", "Sanctioned Load", "numeric", filterable=False),
+            tariff=OracleFieldMapping("TARIFF", "Tariff", "text", filterable=False),
+            contact_no=OracleFieldMapping("CONTACTNO", "Contact Number", "text", filterable=False),
+            feeder_code=OracleFieldMapping("FEEDERCODE", "Feeder Code", "numeric", filterable=False),
+            feeder_name=OracleFieldMapping("FEEDERNAME", "Feeder Name", "text", filterable=False),
+            grid_code=OracleFieldMapping("GRIDCODE", "Grid Code", "numeric", filterable=False),
+            grid_name=OracleFieldMapping("GRIDNAME", "Grid Name", "text", filterable=False),
+            subdivision_code=OracleFieldMapping("SUBDIVCODE", "Sub-Division Code", "numeric", filterable=False),
+            subdivision_name=OracleFieldMapping("SUBDIVNAME", "Sub-Division Name", "text", filterable=False),
+            division_code=OracleFieldMapping("DIVCODE", "Division Code", "numeric", filterable=False),
+            division_name=OracleFieldMapping("DIVNAME", "Division Name", "text", filterable=False),
+            circle_code=OracleFieldMapping("CIRCODE", "Circle Code", "numeric", filterable=False),
+            circle_name=OracleFieldMapping("CIRNAME", "Circle Name", "text", filterable=False),
+            region_code=OracleFieldMapping("REGCODE", "Region Code", "numeric", filterable=False),
+            region_name=OracleFieldMapping("REGNAME", "Region Name", "text", filterable=False),
+        ),
+    ),
     "case": OracleEntityMapping(
         entity="case",
         table="Cases",
@@ -941,7 +968,6 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
 # access-control data, customer PII, historical/deleted records, or unresolved
 # semantics/joins. They remain discoverable through metadata inspection only.
 EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
-    "TBL_CUSTOMERS": "Customer personal/contact/address and billing-related data requires separate approval.",
     "USERS": "Authentication and user personal data.",
     "Users": "Authentication and user personal data.",
     "SESSIONS": "Session payloads and network identifiers.",
