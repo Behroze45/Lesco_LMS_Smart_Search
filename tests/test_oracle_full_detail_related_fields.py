@@ -82,3 +82,57 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("case", "added_by") not in selected
     assert ("subdivision_hierarchy", "region_name") not in selected
     assert not expanded.result_tables[0].filters
+
+def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only():
+    from app.search.service import _apply_oracle_up_to_1_lac_screen
+
+    plan = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Cases up to 1 Lac",
+                base_entity="case",
+                columns=[
+                    FieldReference(entity="case", field="case_number"),
+                ],
+            )
+        ],
+        explanation="Cases up to 1 Lac.",
+    )
+
+    expanded = _apply_oracle_up_to_1_lac_screen(plan)
+    table = expanded.result_tables[0]
+    selected = {(column.entity, column.field) for column in table.columns}
+
+    assert selected == {
+        ("case", "case_number"),
+        ("case", "title"),
+        ("case", "filing_date"),
+        ("case", "reference_number"),
+        ("advocate", "name"),
+        ("case_proceeding", "hearing_date"),
+        ("case_proceeding", "disputed_amount"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+    }
+    filters = {
+        (item.entity, item.field, item.operator, item.value)
+        for item in table.filters
+    }
+    assert (
+        "case_proceeding",
+        "disputed_amount",
+        "greater_than",
+        0,
+    ) in filters
+    assert (
+        "case_proceeding",
+        "disputed_amount",
+        "less_or_equal",
+        100000,
+    ) in filters
+    assert not any(
+        item.entity in {"case", "case_status"}
+        and item.field in {"status", "case_status_id", "case_status_name"}
+        for item in table.filters
+    )
