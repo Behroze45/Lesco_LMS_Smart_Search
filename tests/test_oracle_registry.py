@@ -36,6 +36,8 @@ def test_oracle_registry_is_separate_from_development_registry():
         "nature_of_case",
         "nature_of_dispute",
         "subdivision_hierarchy",
+        "lms_user",
+        "proceeding_case_status",
     }
 
 
@@ -246,6 +248,8 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"case", "nature_of_case"}),
         frozenset({"case", "nature_of_dispute"}),
         frozenset({"case", "subdivision_hierarchy"}),
+        frozenset({"case", "lms_user"}),
+        frozenset({"case_proceeding", "proceeding_case_status"}),
     })
     for relationship in registry.relationship_definitions.values():
         assert relationship.approved
@@ -330,6 +334,8 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "case_nature_of_case_lookup",
         "case_nature_of_dispute_lookup",
         "case_subdivision_hierarchy",
+        "case_entered_by_user",
+        "proceeding_case_status_lookup",
     }
 
 
