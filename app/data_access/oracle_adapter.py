@@ -740,7 +740,7 @@ class OracleReadOnlyDataAccess:
 
     @staticmethod
     def _is_latest_proceeding_amount_query(request: OracleQuery) -> bool:
-        """Identify the fixed Cases up to 1 Lac query shape."""
+        """Use a single latest proceeding whenever a case query needs proceeding data."""
         if request.entity != "case":
             return False
         refs = [
@@ -751,15 +751,7 @@ class OracleReadOnlyDataAccess:
             OracleFieldReference(item.entity or request.entity, item.field)
             for item in (*request.filters, *request.any_of, *request.sort_by)
         )
-        if not any(x.entity == "case_proceeding" and x.field == "disputed_amount" for x in refs):
-            return False
-        amount_filters = {
-            (item.operator, item.value)
-            for item in request.filters
-            if (item.entity or request.entity) == "case_proceeding"
-            and item.field == "disputed_amount"
-        }
-        return {("greater_than", 0), ("less_or_equal", 100000)}.issubset(amount_filters)
+        return any(item.entity == "case_proceeding" for item in refs)
 
     def _build_latest_proceeding_statement(self, tables: dict[str, Table], request: OracleQuery):
         """Join each case to its latest proceeding and approved related lookups."""
