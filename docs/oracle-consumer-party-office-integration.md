@@ -141,7 +141,7 @@ Logical fields: `engagement_id`, `case_id`, `advocate_id`, `engaged_on`, `engage
 
 Logical fields: `case_approval_id`, `case_id`, `approval_status`, `requested_by`, `requested_datetime`, `reviewed_by`, `reviewed_datetime`, `review_remarks`.
 
-Both entities are independently searchable. The candidate links to Cases and AdvocateInformation remain disabled until live aggregate validation is reviewed. Run `scripts/validate_oracle_counsel_engagements.py` for the CounselEngagements reference metrics. Do not assume `EngagedOn` is the same business date as the Fee Bills screen's Engagement Letter No. Date, and do not assume `CaseApproval.ApprovalStatus` means Fee Bill Approved until UI/report semantics are confirmed.
+Both entities are independently searchable. The candidate links to Cases and AdvocateInformation remain disabled until live aggregate validation is reviewed. Run `scripts/validate_oracle_counsel_engagements.py` for CounselEngagements and `scripts/validate_oracle_case_approvals.py` for CaseApproval reference metrics. Do not assume `EngagedOn` is the same business date as the Fee Bills screen's Engagement Letter No. Date, and do not assume `CaseApproval.ApprovalStatus` means Fee Bill Approved until UI/report semantics are confirmed.
 
 ## Verification still required
 
