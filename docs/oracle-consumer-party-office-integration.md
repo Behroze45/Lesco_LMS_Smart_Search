@@ -131,6 +131,18 @@ CIBS deferment reference numbers and customer IDs are masked before LLM processi
 
 Candidate relationships (customer IDs, parent deferment IDs and user IDs) are recorded as unapproved. The read-only validator `scripts/validate_oracle_consumer_cibs.py` must be run and its aggregate match-rate results reviewed before any join is enabled.
 
+## Counsel Engagements and Case Approvals
+
+### `CounselEngagements` — 9/9 physical columns
+
+Logical fields: `engagement_id`, `case_id`, `advocate_id`, `engaged_on`, `engaged_by`, `cancelled_on`, `cancelled_by`, `cancel_reason`, `added_datetime`.
+
+### `CaseApproval` — 8/8 physical columns
+
+Logical fields: `case_approval_id`, `case_id`, `approval_status`, `requested_by`, `requested_datetime`, `reviewed_by`, `reviewed_datetime`, `review_remarks`.
+
+Both entities are independently searchable. The candidate links to Cases and AdvocateInformation remain disabled until live aggregate validation is reviewed. Run `scripts/validate_oracle_counsel_engagements.py` for the CounselEngagements reference metrics. Do not assume `EngagedOn` is the same business date as the Fee Bills screen's Engagement Letter No. Date, and do not assume `CaseApproval.ApprovalStatus` means Fee Bill Approved until UI/report semantics are confirmed.
+
 ## Verification still required
 
 - Run the Oracle metadata validator against the live test database; the new table/column/PK checks are included in the registry validator.
