@@ -267,6 +267,9 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
         "party_office": r"\b(party\s+offices?)\b",
         "party_office_instruction": r"\b(party\s+office\s+instructions?|office\s+instructions?)\b",
         "multi_office_case": r"\b(multi(?:ple)?\s+office\s+cases?)\b",
+        "cibs_deferment": r"\b(cibs\s+deferments?|deferments?)\b",
+        "cibs_deferment_withdrawal": r"\b(cibs\s+withdrawals?|deferment\s+withdrawals?)\b",
+        "cibs_user": r"\b(cibs\s+users?)\b",
     }
     subject = subject_patterns.get(entity)
     if subject is None:
