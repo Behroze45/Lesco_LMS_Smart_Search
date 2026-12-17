@@ -299,6 +299,20 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
+    "counsel_engagement": OracleEntityMapping(
+        entity="counsel_engagement",
+        table="CounselEngagements",
+        key_columns=("EngagementId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            engagement_id=OracleFieldMapping("EngagementId", "Engagement ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
+            engaged_on=OracleFieldMapping("EngagedOn", "Engaged On", "date", sortable=True),
+            cancelled_on=OracleFieldMapping("CancelledOn", "Cancelled On", "date", sortable=True),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+        ),
+    ),
     "direction_case_action": OracleEntityMapping(
         entity="direction_case_action",
         table="DirectionCaseActions",
