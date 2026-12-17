@@ -350,6 +350,67 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.plan.result_tables[0].limit, 500)
         fake_db.execute_search.assert_called_once()
 
+    def test_advocate_efficiency_report_selects_only_mapped_ui_fields(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate Efficiency Report",
+                    base_entity="advocate",
+                    columns=[
+                        FieldReference(entity="advocate", field="name"),
+                    ],
+                ),
+            ],
+            explanation="Showing Advocate Efficiency Report records.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "Advocate Efficiency Report dikhao",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "search")
+        selected = {
+            (column.entity, column.field)
+            for column in outcome.plan.result_tables[0].columns
+        }
+        self.assertEqual(
+            selected,
+            {
+                ("advocate", "advocate_type"),
+                ("advocate", "name"),
+                ("advocate", "father_name"),
+                ("advocate", "contact_no"),
+                ("advocate", "appointment_type"),
+                ("advocate", "appointment_date"),
+                ("advocate", "expiry_date"),
+                ("advocate", "status"),
+            },
+        )
+        self.assertNotIn(("advocate", "city_code"), selected)
+        self.assertNotIn(("advocate", "total_cases"), selected)
+        fake_db.execute_search.assert_called_once()
+
     def test_court_clerk_directory_includes_approved_designation_name(self):
         plan = SearchPlan(
             operation="search",
