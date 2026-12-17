@@ -549,6 +549,44 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_court_clerk_report_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Court Clerk Report on court-clerk records."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\\bcourt\\s+clerk\\s+report\\b", user_query, re.IGNORECASE))
+        and any(table.base_entity == "court_clerk" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
+    """Select only Court Clerk Report fields backed by direct/approved mappings."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        ("court_clerk", "clerk_name"),
+        ("court_clerk_designation", "designation_name"),
+    )
+    entities = {
+        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
+        for name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in entities[entity_name].fields
+            and entities[entity_name].fields[field_name].displayable
+        )
+    ]
+    updated_tables = [
+        table.model_copy(update={"columns": columns})
+        if table.base_entity == "court_clerk"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Advocate Efficiency Report on advocate records."""
     return (
@@ -943,6 +981,8 @@ def run_search(
         plan = _apply_oracle_decided_cases_screen(plan)
     elif _is_daily_diary_request(cleaned_query, plan):
         plan = _apply_oracle_daily_diary_screen(plan)
+    elif _is_court_clerk_report_request(cleaned_query, plan):
+        plan = _apply_oracle_court_clerk_report_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_efficiency_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
