@@ -772,16 +772,29 @@ class OracleReadOnlyDataAccess:
         related_entities = set(tables) - {"case", "case_proceeding"}
         paths = []
         for target in sorted(related_entities):
+            # Proceeding status belongs to the ranked latest child row. Starting
+            # from Case would select the one-to-many parent/child path instead.
+            if target == "proceeding_case_status":
+                paths.append(
+                    (
+                        "case_proceeding",
+                        target,
+                        self._registry.get_join_path("case_proceeding", target),
+                    )
+                )
+                continue
             try:
                 paths.append(
                     ("case", target, self._registry.get_join_path("case", target))
                 )
             except ValueError:
-                paths.append((
-                    "case_proceeding",
-                    target,
-                    self._registry.get_join_path("case_proceeding", target),
-                ))
+                paths.append(
+                    (
+                        "case_proceeding",
+                        target,
+                        self._registry.get_join_path("case_proceeding", target),
+                    )
+                )
         ordered_relationships = []
         seen = set()
         connected = {"case", "case_proceeding"}
