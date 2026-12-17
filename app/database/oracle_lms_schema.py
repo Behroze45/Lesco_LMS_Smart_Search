@@ -190,7 +190,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             settlement_date=OracleFieldMapping("SettlementDate", "Settlement Date", "date"),
             stay_vacated_date=OracleFieldMapping("StayVacatedDate", "Stay Vacated Date", "date"),
             added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
-            entered_by_user_id=OracleFieldMapping("AddedBy", "Entered By (User ID)", "numeric"),
+            entered_by_user_id=OracleFieldMapping("AddedBy", "Entered By (User ID)", "numeric", displayable=False),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
             advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
             billing_verification=OracleFieldMapping("BillingVerification", "Billing Verification", "numeric"),
