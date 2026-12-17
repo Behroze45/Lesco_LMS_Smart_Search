@@ -71,6 +71,16 @@ def build_prompt(
             "designation fields only through the approved LEFT OUTER relationship. "
             "Do not infer relationships for office, court, practice-area or tariff "
             "records."
+            "Consumer Profile Search is an explicitly captured LMS screen; use "
+            "consumer as the base_entity for explicit consumer/customer profile "
+            "requests. The consumer entity exposes all reviewed TBL_CUSTOMERS profile "
+            "columns for display, but only customer_id and reference_number are "
+            "filterable. Require an exact equals or in filter on one of those indexed "
+            "identifiers; never run an unfiltered consumer scan or use contains. "
+            "Do not infer any consumer-to-case relationship. CNIC, NTN, Old Reference "
+            "No and Meter Number are not present in the reviewed current customer "
+            "mapping; do not map them to advocate fields or substitute another "
+            "identifier. Ask which supported identifier to use."
         )
         relationship_guidance = (
             "Only these cross-entity relationships are approved: case to advocate "
@@ -95,14 +105,15 @@ def build_prompt(
         )
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
-            "instead of guessing whether the user means an advocate, case, case "
-            "proceeding, direction case, or tariff reference."
+            "instead of guessing whether the user means an advocate, consumer, case, "
+            "case proceeding, direction case, or tariff reference."
         )
         identifier_guidance = (
             "Phone, CNIC, NTN and email identifiers are masked before the LLM "
             "call and remain opaque placeholders. Python routes each placeholder "
             "only to its exact mapped field after planning; never infer another "
-            "destination. Database result values are never included in LLM prompts."
+            "destination. CNIC and NTN routes are advocate-only; never use them "
+            "for a consumer profile. Database result values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
