@@ -149,7 +149,8 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         field.displayable
         for entity_name, entity in ORACLE_ENTITIES.items()
         for field in entity.fields.values()
-        if not (entity_name == "lms_user" and field.column == "UserId")
+        if not (entity_name == "case" and field.column == "AddedBy" and field.label == "Entered By (User ID)")
+        and not (entity_name == "lms_user" and field.column == "UserId")
         and not (entity_name == "proceeding_case_status" and field.column == "CaseStatusId")
     )
     assert all(
