@@ -65,6 +65,23 @@ class OracleQuery:
     title: str = "Search Results"
 
 
+def _result_column_label(request, item, registry: SchemaRegistry) -> str:
+    """Return the LMS screen label for a selected Oracle field."""
+    if (
+        request.entity == "case"
+        and "archived cases" in request.title.casefold()
+        and item.entity == "case_status"
+        and item.field == "case_status_name"
+    ):
+        # Cases.CaseStatusId is the LMS Category (e.g. Initiated). The latest
+        # proceeding has its own CaseStatusId and is validated separately.
+        return "Category"
+    field = registry.get_field(item.entity, item.field)
+    if item.entity == request.entity:
+        return field.label
+    return f"{item.entity.replace('_', ' ').title()} — {field.label}"
+
+
 class OracleReadOnlyDataAccess:
     """Execute allowlisted Oracle SELECT statements; never writes."""
 
@@ -494,23 +511,7 @@ class OracleReadOnlyDataAccess:
                 records = connection.execute(statement).mappings().all()
 
         labels = [
-            (
-                "Category"
-                if (
-                    request.entity == "case"
-                    and "archived cases" in request.title.casefold()
-                    and item.entity == "case_status"
-                    and item.field == "case_status_name"
-                )
-                else (
-                    self._registry.get_field(item.entity, item.field).label
-                    if item.entity == request.entity
-                    else (
-                        f"{item.entity.replace('_', ' ').title()} — "
-                        f"{self._registry.get_field(item.entity, item.field).label}"
-                    )
-                )
-            )
+            _result_column_label(request, item, self._registry)
             for item in column_refs
         ]
         if len(labels) != len(set(labels)):
