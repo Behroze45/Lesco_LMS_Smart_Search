@@ -80,4 +80,5 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("case", "case_number") in selected
     assert ("case", "file_number") not in selected
     assert ("case", "added_by") not in selected
+    assert ("subdivision_hierarchy", "region_name") not in selected
     assert not expanded.result_tables[0].filters
