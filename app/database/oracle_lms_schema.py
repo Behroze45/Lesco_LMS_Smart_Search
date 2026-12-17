@@ -446,6 +446,21 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
         ),
     ),
+    "decision": OracleEntityMapping(
+        entity="decision",
+        table="Decisions",
+        key_columns=("ROWID",),
+        key_review="oracle_rowid_pseudocolumn_read_only",
+        fields=_fields(
+            decision_id=OracleFieldMapping("DecisionId", "Decision ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            decision_details=OracleFieldMapping("DecisionDetails", "Decision Details", "text"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date", sortable=True),
+        ),
+    ),
     "case_approval": OracleEntityMapping(
         entity="case_approval",
         table="CaseApproval",
