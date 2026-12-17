@@ -559,9 +559,11 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         "employee_involved",
         "fir_amount",
         "remarks",
-        "added_by",
     )
     related_fields = (
+        ("office", "office_name"),
+        ("party_office", "party_office_name"),
+        ("court", "court_name"),
         ("subdivision_hierarchy", "circle_name"),
         ("subdivision_hierarchy", "division_name"),
         ("subdivision_hierarchy", "subdivision_name"),
@@ -572,6 +574,7 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         ("advocate", "contact_no"),
         ("advocate", "address"),
         ("proceeding_case_status", "case_status_name"),
+        ("lms_user", "user_name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
         ("case_proceeding", "deferred_amount"),
