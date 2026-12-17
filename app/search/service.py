@@ -283,7 +283,7 @@ def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Archived Cases screen, not generic case searches."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\barchived\\s+cases?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\barchived\s+cases?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "case" for table in plan.result_tables)
     )
 
