@@ -825,6 +825,7 @@ class OracleReadOnlyDataAccess:
                     self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
                 )
             )
+            .where(self._column(ranked, "__latest_rank") == 1)
         )
         joined_entities = {"case"}
         for relationship in ordered_relationships:
