@@ -631,7 +631,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
 # access-control data, customer PII, historical/deleted records, or unresolved
 # semantics/joins. They remain discoverable through metadata inspection only.
 EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
-    "TBL_CUSTOMERS": "Customer personal/contact/address and billing-related data requires separate approval.",
+    "TBL_CUSTOMERS": "Temporary mapping gate only: reconcile every original-LMS customer/billing field and verify indexed exact-value filters; PII is not a reason to omit fields. Keep fields user-visible and mask values before LLM processing.",
     "USERS": "Authentication and user personal data.",
     "Users": "Authentication and user personal data.",
     "SESSIONS": "Session payloads and network identifiers.",
