@@ -309,6 +309,7 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "title"),
         ("case", "filing_date"),
         ("case", "reference_number"),
+        ("case_status", "case_status_name"),
         ("advocate", "name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
