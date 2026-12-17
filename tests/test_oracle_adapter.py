@@ -169,6 +169,13 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
             sort_by=(OracleSort("created_at", "desc"),),
         )
     )
+    adapter._validate(
+        OracleQuery(
+            entity="party_office_instruction",
+            columns=("instruction_text", "status"),
+            filters=(OracleFilter("status", "equals", 1),),
+        )
+    )
 
     with pytest.raises(ValueError, match="Select between"):
         adapter._validate(OracleQuery(entity="case", columns=()))
