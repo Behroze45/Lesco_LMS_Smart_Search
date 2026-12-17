@@ -456,7 +456,7 @@ def run_search(
         }
         has_typed_identifier = bool(
             identifier_kinds.intersection(
-                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CIBS_REFERENCE"}
+                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID"}
             )
         )
 
