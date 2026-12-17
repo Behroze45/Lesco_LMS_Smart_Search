@@ -67,6 +67,14 @@ _ORACLE_ENTITY_TERMS = {
         "counsel engagement", "counsel engagements", "engagement records",
     ),
     "case_approval": ("case approval", "case approvals", "approval records"),
+    "fir_detection": (
+        "FIR detection", "FIR detections", "theft detection", "theft detections",
+    ),
+    "subdivision_hierarchy": (
+        "subdivision hierarchy", "circle division subdivision", "subdivision lookup",
+        "circle lookup", "division lookup",
+    ),
+
 
 
 }
