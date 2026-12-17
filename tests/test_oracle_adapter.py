@@ -1284,3 +1284,68 @@ def test_subdivision_hierarchy_mapping_and_join_cast_are_reviewed_in_registry():
     assert relationship.join_type == "left_outer"
     assert relationship.cardinality == "many_to_one"
     assert relationship.right_column_cast == "number"
+
+def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy_joins():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("AdvocateId", Numeric),
+        Column("SubdivisionCode", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DisputedAmount", Numeric),
+    )
+    advocates = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric, primary_key=True),
+        Column("AdvocateName", String(100)),
+    )
+    hierarchy = Table(
+        "TBL_SUBDIV_HIERARCHY",
+        metadata,
+        Column("SUBDIV_CODE", String(20)),
+        Column("SUBDIV_NAME", String(100)),
+        Column("DIV_NAME", String(100)),
+        Column("CIR_NAME", String(100)),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "disputed_amount"),
+            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("subdivision_hierarchy", "circle_name"),
+            OracleFieldReference("subdivision_hierarchy", "division_name"),
+            OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
+        ),
+        filters=(
+            OracleFilter("disputed_amount", "greater_than", 0, entity="case_proceeding"),
+            OracleFilter("disputed_amount", "less_or_equal", 100000, entity="case_proceeding"),
+        ),
+    )
+
+    tables = {
+        "case": cases,
+        "case_proceeding": proceedings,
+        "advocate": advocates,
+        "subdivision_hierarchy": hierarchy,
+    }
+    adapter._validate(request)
+    statement = adapter._build_latest_proceeding_statement(tables, request)
+    sql = str(statement.compile(dialect=oracle.dialect()))
+
+    assert "row_number() over (partition by" in sql.casefold()
+    assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
+    assert 'LEFT OUTER JOIN "TBL_SUBDIV_HIERARCHY"' in sql
+    assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
+    assert '"AdvocateInformation"."AdvocateName"' in sql
+    assert '"TBL_SUBDIV_HIERARCHY"."CIR_NAME"' in sql
