@@ -494,11 +494,22 @@ class OracleReadOnlyDataAccess:
                 records = connection.execute(statement).mappings().all()
 
         labels = [
-            self._registry.get_field(item.entity, item.field).label
-            if item.entity == request.entity
-            else (
-                f"{item.entity.replace('_', ' ').title()} — "
-                f"{self._registry.get_field(item.entity, item.field).label}"
+            (
+                "Category"
+                if (
+                    request.entity == "case"
+                    and "archived cases" in request.title.casefold()
+                    and item.entity == "case_status"
+                    and item.field == "case_status_name"
+                )
+                else (
+                    self._registry.get_field(item.entity, item.field).label
+                    if item.entity == request.entity
+                    else (
+                        f"{item.entity.replace('_', ' ').title()} — "
+                        f"{self._registry.get_field(item.entity, item.field).label}"
+                    )
+                )
             )
             for item in column_refs
         ]
