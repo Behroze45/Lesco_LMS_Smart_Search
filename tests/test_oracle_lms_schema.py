@@ -134,6 +134,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
+        "case_approval": {"case_approval_id", "case_id", "approval_status", "requested_by", "requested_datetime", "reviewed_by", "reviewed_datetime", "review_remarks"},
         "case_attachment": {"attachment_id", "case_id", "file_name", "file_path", "comments", "status", "added_by", "added_datetime"},
         "document": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime"},
         "document_record": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime", "created_at", "updated_at"},
@@ -403,6 +404,12 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             ["NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", "Status"],
             ["NatureOfDisputeId"],
         ),
+        _table(
+            "CaseApproval",
+            ["CaseApprovalId", "CaseId", "ApprovalStatus", "RequestedBy", "RequestedDatetime",
+             "ReviewedBy", "ReviewedDatetime", "ReviewRemarks"],
+            ["CaseApprovalId"],
+        ),
     )
 
     assert validate_oracle_mappings(tables) == ()
@@ -489,6 +496,26 @@ def test_validate_oracle_mappings_fails_closed_on_missing_column_and_wrong_pk():
 
     assert any("Primary-key mismatch for Cases" in item for item in errors)
     assert any("Missing mapped column: Cases.CaseName" in item for item in errors)
+
+
+def test_case_approval_mapping_covers_all_verified_columns_and_declared_key():
+    entity = ORACLE_ENTITIES["case_approval"]
+    assert entity.table == "CaseApproval"
+    assert entity.key_columns == ("CaseApprovalId",)
+    assert entity.key_review == "declared_primary_key"
+    assert {field.column for field in entity.fields.values()} == {
+        "CaseApprovalId", "CaseId", "ApprovalStatus", "RequestedBy",
+        "RequestedDatetime", "ReviewedBy", "ReviewedDatetime", "ReviewRemarks",
+    }
+    assert all(field.displayable and field.filterable for field in entity.fields.values())
+    assert entity.fields["approval_status"].sortable
+    assert entity.fields["requested_datetime"].sortable
+    assert entity.fields["reviewed_datetime"].sortable
+    assert not any(
+        {relationship.left_entity, relationship.right_entity}
+        == {"case", "case_approval"}
+        for relationship in ORACLE_RELATIONSHIPS
+    )
 
 
 def test_case_detail_lookup_entities_cover_verified_columns_and_keys():
