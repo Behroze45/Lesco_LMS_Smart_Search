@@ -110,6 +110,18 @@ class TestSearchServiceMasking(unittest.TestCase):
                 type("OracleSettings", (), {"database_type": "oracle"})(),
             ),
             patch("app.search.service.ask_ollama", return_value=response),
+            patch("app.search.validator.SCHEMA_REGISTRY", __import__(
+                "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
+            ).ORACLE_SCHEMA_REGISTRY),
+            patch("app.search.service.FILTERABLE_FIELDS", {
+                **__import__("app.search.validator", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS,
+                "consumer": {
+                    name for name, field in __import__(
+                        "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
+                    ).ORACLE_SCHEMA_REGISTRY.get_entity("consumer").fields.items()
+                    if field.filterable
+                },
+            }),
         ):
             outcome = run_search(
                 "consumer profile reference no 01-11561-0126100",
@@ -193,6 +205,7 @@ class TestSearchServiceMasking(unittest.TestCase):
                     columns=[FieldReference(entity="consumer", field="customer_name")],
                 )
             ],
+            explanation="Consumer profile lookup.",
         )
         with patch(
             "app.search.service.settings",
