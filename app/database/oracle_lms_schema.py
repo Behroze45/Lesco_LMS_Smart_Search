@@ -449,6 +449,51 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
 
         ),
     )
+    "consumer": OracleEntityMapping(
+        entity="consumer",
+        table="TBL_CUSTOMERS",
+        key_columns=("CUSTOMERID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            customer_id=OracleFieldMapping("CUSTOMERID", "Customer ID", "numeric"),
+            consumer_name=OracleFieldMapping("CUSTOMERNAME", "Consumer Name", "text", sortable=True),
+            address=OracleFieldMapping("ADDRESS", "Address", "text"),
+            reference_number=OracleFieldMapping("REFERENCENO", "Reference Number", "text", sortable=True),
+            sanctioned_load=OracleFieldMapping("SANCTIONEDLOAD", "Sanctioned Load", "numeric", sortable=True),
+            tariff=OracleFieldMapping("TARIFF", "Tariff", "text", sortable=True),
+            contact_no=OracleFieldMapping("CONTACTNO", "Contact Number", "text"),
+            feeder_code=OracleFieldMapping("FEEDERCODE", "Feeder Code", "numeric"),
+            feeder_name=OracleFieldMapping("FEEDERNAME", "Feeder Name", "text", sortable=True),
+            grid_code=OracleFieldMapping("GRIDCODE", "Grid Code", "numeric"),
+            grid_name=OracleFieldMapping("GRIDNAME", "Grid Name", "text", sortable=True),
+            subdivision_code=OracleFieldMapping("SUBDIVCODE", "Subdivision Code", "numeric"),
+            subdivision_name=OracleFieldMapping("SUBDIVNAME", "Subdivision Name", "text", sortable=True),
+            division_code=OracleFieldMapping("DIVCODE", "Division Code", "numeric"),
+            division_name=OracleFieldMapping("DIVNAME", "Division Name", "text", sortable=True),
+            circle_code=OracleFieldMapping("CIRCODE", "Circle Code", "numeric"),
+            circle_name=OracleFieldMapping("CIRNAME", "Circle Name", "text", sortable=True),
+            region_code=OracleFieldMapping("REGCODE", "Region Code", "numeric"),
+            region_name=OracleFieldMapping("REGNAME", "Region Name", "text", sortable=True),
+        ),
+    ),
+    "party_office": OracleEntityMapping(
+        entity="party_office",
+        table="PARTYOFFICES",
+        key_columns=("PARTYOFFICEID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            party_office_id=OracleFieldMapping("PARTYOFFICEID", "Party Office ID", "numeric"),
+            name=OracleFieldMapping("PARTYOFFICENAME", "Party Office Name", "text", sortable=True),
+            source_office_id=OracleFieldMapping("SOURCEOFFICEID", "Source Office ID", "numeric"),
+            status=OracleFieldMapping("STATUS", "Status", "text", sortable=True),
+            created_at=OracleFieldMapping("CREATED_AT", "Created At", "date", sortable=True),
+            updated_at=OracleFieldMapping("UPDATED_AT", "Updated At", "date", sortable=True),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text"),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text"),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text"),
+        ),
+    ),
+
 })
 
 
@@ -624,6 +669,40 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         ),
         production_ready=True,
     ),
+
+    OracleRelationshipMapping(
+        name="case_consumer",
+        left_entity="case",
+        left_column="CustomerId",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Physical metadata confirms Cases.CustomerId and the declared "
+            "TBL_CUSTOMERS.CUSTOMERID primary key. Live reference match rate, "
+            "duplicate behavior and row preservation have not yet been validated; "
+            "keep this relationship disabled until read-only validation completes."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="case_party_office",
+        left_entity="case",
+        left_column="PartyOfficeId",
+        right_entity="party_office",
+        right_column="PARTYOFFICEID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Physical metadata confirms Cases.PartyOfficeId and the declared "
+            "PARTYOFFICES.PARTYOFFICEID primary key. Live reference match rate, "
+            "duplicate behavior and row preservation have not yet been validated; "
+            "keep this relationship disabled until read-only validation completes."
+        ),
+        production_ready=False,
+    ),
+
 )
 
 
@@ -631,8 +710,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
 # access-control data, customer PII, historical/deleted records, or unresolved
 # semantics/joins. They remain discoverable through metadata inspection only.
 EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
-    "TBL_CUSTOMERS": "Temporary mapping gate only: reconcile every original-LMS customer/billing field and verify indexed exact-value filters; PII is not a reason to omit fields. Keep fields user-visible and mask values before LLM processing.",
-    "USERS": "Authentication and user personal data.",
+        "USERS": "Authentication and user personal data.",
     "Users": "Authentication and user personal data.",
     "SESSIONS": "Session payloads and network identifiers.",
     "PERSONAL_ACCESS_TOKENS": "Authentication tokens.",
