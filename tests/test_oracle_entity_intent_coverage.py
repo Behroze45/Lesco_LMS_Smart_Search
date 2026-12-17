@@ -77,10 +77,10 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "Daily Diary is an explicitly captured LMS screen" in prompt
     assert "Decided Cases is an explicitly captured LMS screen" in prompt
     assert "Initiated Cases is an explicitly captured LMS report" in prompt
-    assert "Do not infer FILE NO, COURT, ENTRY DATE" in prompt
+    assert "Do not invent Court-name, Counsel Engaged, Division, Circle or Region mappings" in prompt
     assert "Unattended Cases is an explicitly captured LMS report" in prompt
-    assert "Court Clerk Report is an explicitly captured report" in prompt
-    assert "Do not include USER NAME or MOBILE NO" in prompt
+    assert "Court Clerk Report is an explicitly captured report with UI columns" in prompt
+    assert "USER NAME is currently only UserIdRef" in prompt
     assert "Do not infer what makes a case unattended" in prompt
     assert "Do not infer a decided-status filter or numeric status code" in prompt
     assert "Use case_proceeding as the base entity" in prompt
