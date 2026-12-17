@@ -87,7 +87,6 @@ class OracleReadOnlyDataAccess:
         if (
             request.entity == "consumer"
             and not request.filters
-            and not request.any_of
         ):
             raise ValueError(
                 "Consumer Profile Search requires at least one search criterion; "
