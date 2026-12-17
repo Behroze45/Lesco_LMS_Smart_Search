@@ -38,7 +38,7 @@ def build_prompt(
             "technical audit fields out of ordinary directory results unless "
             "explicitly requested. Treat direction_case, direction_case_action, "
             "advocate_payment, court_clerk, court_clerk_designation, court, office, "
-            office_address, area_of_practice, tariff, consumer and party_office as independent searchable 
+            office_address, area_of_practice, tariff, consumer, party_office and party_office_instruction as independent searchable 
             "record types. For Direction Case Actions, use direction_case_action "
             "as the base entity unless the user explicitly requests parent Direction "
             "Cases too; do not join actions to DirectionCases or Offices because "
@@ -74,7 +74,7 @@ def build_prompt(
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
             "instead of guessing whether the user means an advocate, case, case "
-            "proceeding, direction case, tariff reference, consumer, or party office."
+            "proceeding, direction case, tariff reference, consumer, party office, or party-office instruction."
         )
         identifier_guidance = (
             "Phone, CNIC, NTN, email, bank account, IP, consumer reference and explicitly labelled consumer contact identifiers are masked before the LLM "
