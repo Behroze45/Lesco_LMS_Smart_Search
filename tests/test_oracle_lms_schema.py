@@ -134,6 +134,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
+        "case_attachment": {"attachment_id", "case_id", "file_name", "file_path", "comments", "status", "added_by", "added_datetime"},
+        "document": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime"},
+        "document_record": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime", "created_at", "updated_at"},
+        "legacy_document": {"document_id", "document_name", "document_details", "plaintiff", "written_statement", "comments", "reply", "applicator_of_affidevit", "power_of_atorny", "engagement_letter", "copy_of_decision", "noting_sheet", "appeal", "written_letter", "aor", "case_id", "added_by", "updated_by", "added_datetime", "updated_datetime"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -349,6 +353,26 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "MultiOfcCases",
             ["MultiOfcCaseId", "CaseId", "OfficeAddressId", "CreatedAt"],
             ["MultiOfcCaseId"],
+        ),
+        _table(
+            "CaseAttachments",
+            ["AttachmentId", "CaseId", "FileName", "FilePath", "Comments", "Status", "AddedBy", "AddedDatetime"],
+            ["AttachmentId"],
+        ),
+        _table(
+            "Documents",
+            ["DocumentId", "CaseId", "DocumentTypeId", "DocumentName", "DocumentPath", "Status", "AddedBy", "AddedDatetime", "UpdatedBy", "UpdatedDatetime"],
+        ),
+        _table(
+            "DOCUMENTS",
+            ["DOCUMENTID", "CASEID", "DOCUMENTTYPEID", "DOCUMENTNAME", "DOCUMENTPATH", "STATUS", "ADDEDBY", "ADDEDDATETIME", "UPDATEDBY", "UPDATEDDATETIME", "CREATED_AT", "UPDATED_AT"],
+            ["DOCUMENTID"],
+            {"DOCUMENTTYPEID": "CHAR", "STATUS": "CHAR", "CREATED_AT": "TIMESTAMP(6)", "UPDATED_AT": "TIMESTAMP(6)"},
+        ),
+        _table(
+            "DOCUMENTSOLD",
+            ["DOCUMENTID", "DOCUMENTNAME", "DOCUMENTDETAILS", "PLAINTIFF", "WRITTENSTATEMENT", "COMMENTS", "REPLY", "APPLICATOROFAFFIDEVIT", "POWEROFATORNY", "ENGAGEEMNTLETTER", "COPYOFDECISION", "NOTINGSHEET", "APPEAL", "WRITTENLETTER", "AOR", "CASEID", "ADDEDBY", "ADDEDDATETIME", "UPDATEDBY", "UPDATEDDATETIME"],
+            type_overrides={"DOCUMENTDETAILS": "CLOB", "WRITTENSTATEMENT": "NCLOB", "COMMENTS": "NCLOB", "REPLY": "NCLOB", "APPLICATOROFAFFIDEVIT": "NCLOB", "POWEROFATORNY": "NCLOB", "ENGAGEEMNTLETTER": "NCLOB", "COPYOFDECISION": "NCLOB", "NOTINGSHEET": "NCLOB", "APPEAL": "NCLOB", "WRITTENLETTER": "NCLOB", "AOR": "NCLOB"},
         ),
         _table(
             "AreaOfPractice",
