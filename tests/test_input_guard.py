@@ -98,6 +98,36 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             validate_sensitive_identifier_usage(plan, result.replacements)
         restore_sensitive_identifiers(plan, result.replacements)
         self.assertEqual(plan.result_tables[0].filters[0].value, "03001234567")
+    def test_masks_cibs_reference_and_routes_to_deferment(self):
+        result = mask_sensitive_identifiers(
+            "Find CIBS reference number 12345678901234"
+        )
+        self.assertNotIn("12345678901234", result.text)
+        self.assertIn("__CIBS_REFERENCE_1__", result.text)
+        identifier = result.replacements["__CIBS_REFERENCE_1__"]
+        self.assertEqual(identifier.kind, "CIBS_REFERENCE")
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="CIBS Deferments",
+                    base_entity="cibs_deferment",
+                    columns=[FieldReference(entity="cibs_deferment", field="doc_id")],
+                    filters=[FilterCondition(
+                        entity="cibs_deferment",
+                        field="reference_number",
+                        operator="equals",
+                        value="__CIBS_REFERENCE_1__",
+                    )],
+                ),
+            ],
+            explanation="Matching CIBS deferment",
+        )
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, result.replacements)
+        restore_sensitive_identifiers(plan, result.replacements)
+        self.assertEqual(plan.result_tables[0].filters[0].value, "12345678901234")
     def test_masks_pakistani_mobile_number_with_typed_token(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number 03245886954"
