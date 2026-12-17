@@ -257,6 +257,79 @@ class TestEntityIntent(unittest.TestCase):
                 {"court_clerk"},
             )
 
+    def test_archived_cases_screen_applies_confirmed_status_and_ui_columns(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Archived Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                ),
+            ],
+            explanation="Showing archived cases.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search("Archived Cases dikhao", data_access=fake_db)
+
+        self.assertEqual(outcome.action, "search")
+        table = outcome.plan.result_tables[0]
+        self.assertEqual(table.base_entity, "case")
+        self.assertIn(
+            ("case_status", "case_status_name", "equals", "Archived Cases"),
+            {
+                (item.entity, item.field, item.operator, item.value)
+                for item in table.filters
+            },
+        )
+        selected = {
+            (column.entity, column.field)
+            for column in table.columns
+        }
+        self.assertTrue({
+            ("case", "case_id"),
+            ("case", "plaintiff"),
+            ("case", "defendant"),
+            ("case", "case_number"),
+            ("case", "fir_number"),
+            ("case", "reference_number"),
+            ("case", "entry_number"),
+            ("case", "added_by"),
+            ("advocate", "name"),
+            ("case_status", "case_status_name"),
+            ("nature_of_case", "nature_of_case_name"),
+            ("nature_of_dispute", "nature_of_dispute_name"),
+            ("case_proceeding", "hearing_date"),
+            ("case_proceeding", "disputed_amount"),
+            ("case_proceeding", "deferred_amount"),
+            ("case_proceeding", "recovered_amount"),
+        }.issubset(selected))
+        fake_db.execute_search.assert_called_once()
+        executed_plan = fake_db.execute_search.call_args.args[0]
+        self.assertEqual(
+            executed_plan.result_tables[0].filters[-1].value,
+            "Archived Cases",
+        )
+
     def test_person_name_search_is_clarified_even_if_qwen_guesses_advocate(self):
         guessed_plan = SearchPlan(
             operation="search",
