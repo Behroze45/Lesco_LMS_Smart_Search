@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID", "CONSUMER_ADDRESS"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -63,6 +63,12 @@ _CONSUMER_ID_CONTEXT_PATTERN = re.compile(
 _CIBS_REFERENCE_CONTEXT_PATTERN = re.compile(
     r"\b(?:CIBS(?:\s+deferment)?|deferment)\s+(?:consumer\s+)?(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
     r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_ADDRESS_CONTEXT_PATTERN = re.compile(
+    r"\\b(?:consumer|customer)\\s+(?:with\\s+)?address\\s*(?:is\\s+)?[:#-]?\\s*"
+    r"(?P<value>.+?)(?=\\s+(?:and|with|where|for|whose|having)\\b|[;?]|$)",
     re.IGNORECASE,
 )
 
@@ -174,6 +180,10 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     )
     contextual_text = _CIBS_REFERENCE_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "CIBS_REFERENCE"),
+        contextual_text,
+    )
+    contextual_text = _CONSUMER_ADDRESS_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_ADDRESS"),
         contextual_text,
     )
     contextual_text = _CONSUMER_REFERENCE_CONTEXT_PATTERN.sub(
