@@ -36,6 +36,68 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             explanation="Matching advocate",
         )
 
+    def test_masks_consumer_reference_number_and_routes_to_consumer(self):
+        result = mask_sensitive_identifiers(
+            "Find consumer with reference number 12345678901234"
+        )
+        self.assertNotIn("12345678901234", result.text)
+        self.assertIn("__CONSUMER_REFERENCE_1__", result.text)
+        identifier = result.replacements["__CONSUMER_REFERENCE_1__"]
+        self.assertEqual(identifier.kind, "CONSUMER_REFERENCE")
+        self.assertEqual(identifier.value, "12345678901234")
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Consumers",
+                    base_entity="consumer",
+                    columns=[FieldReference(entity="consumer", field="consumer_name")],
+                    filters=[FilterCondition(
+                        entity="consumer",
+                        field="reference_number",
+                        operator="equals",
+                        value="__CONSUMER_REFERENCE_1__",
+                    )],
+                ),
+            ],
+            explanation="Matching consumer",
+        )
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, result.replacements)
+        restore_sensitive_identifiers(plan, result.replacements)
+        self.assertEqual(plan.result_tables[0].filters[0].value, "12345678901234")
+
+    def test_masks_consumer_contact_number_and_routes_to_consumer(self):
+        result = mask_sensitive_identifiers(
+            "Find customer contact number 03001234567"
+        )
+        self.assertNotIn("03001234567", result.text)
+        self.assertIn("__CONSUMER_PHONE_1__", result.text)
+        identifier = result.replacements["__CONSUMER_PHONE_1__"]
+        self.assertEqual(identifier.kind, "CONSUMER_PHONE")
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Consumers",
+                    base_entity="consumer",
+                    columns=[FieldReference(entity="consumer", field="consumer_name")],
+                    filters=[FilterCondition(
+                        entity="consumer",
+                        field="contact_no",
+                        operator="equals",
+                        value="__CONSUMER_PHONE_1__",
+                    )],
+                ),
+            ],
+            explanation="Matching consumer",
+        )
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, result.replacements)
+        restore_sensitive_identifiers(plan, result.replacements)
+        self.assertEqual(plan.result_tables[0].filters[0].value, "03001234567")
     def test_masks_pakistani_mobile_number_with_typed_token(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number 03245886954"
