@@ -372,7 +372,10 @@ class OracleReadOnlyDataAccess:
             field = self._registry.get_field(
                 request.entity, self._column_reference(request.entity, item).field
             )
-            if request.entity == "case" and field.name in {"case_type", "office_name", "court_name", "party_office_name"}:
+            if (
+                request.entity == "case"
+                and field.name in {"case_type", "office_name", "court_name", "party_office_name"}
+            ):
                 selected.append(literal_column("NULL").label(f"result_{index}"))
             else:
                 selected.append(
@@ -905,7 +908,10 @@ class OracleReadOnlyDataAccess:
         for index, ref in enumerate(refs):
             target = ranked if ref.entity == "case_proceeding" else join_targets[ref.entity]
             field = self._registry.get_field(ref.entity, ref.field)
-            if ref.entity == "case" and ref.field in {"case_type", "office_name", "court_name", "party_office_name"}:
+            if (
+                ref.entity == "case"
+                and ref.field in {"case_type", "office_name", "court_name", "party_office_name"}
+            ):
                 # The original LMS exposes Civil/Criminal labels, but Oracle's
                 # Cases.CaseType numeric codes have no verified label lookup yet.
                 # Preserve the UI column as NULL rather than leak an internal ID.
