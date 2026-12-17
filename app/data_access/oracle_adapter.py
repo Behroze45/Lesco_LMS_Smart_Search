@@ -769,6 +769,13 @@ class OracleReadOnlyDataAccess:
         # CaseProceeding is joined through its ranked latest-row subquery.
         # Lookups attached to Cases and lookups attached to the latest
         # CaseProceeding row are resolved through their respective approved paths.
+        join_targets = dict(tables)
+        if "proceeding_case_status" in tables:
+            # CaseStatus is also used by Cases.Category. The latest proceeding
+            # status therefore needs a distinct SQL alias for the same lookup.
+            join_targets["proceeding_case_status"] = tables[
+                "proceeding_case_status"
+            ].alias("latest_proceeding_case_status")
         related_entities = set(tables) - {"case", "case_proceeding"}
         paths = []
         for target in sorted(related_entities):
@@ -837,7 +844,7 @@ class OracleReadOnlyDataAccess:
         refs = [self._column_reference(request.entity, item) for item in request.columns]
         selected = []
         for index, ref in enumerate(refs):
-            target = ranked if ref.entity == "case_proceeding" else tables[ref.entity]
+            target = ranked if ref.entity == "case_proceeding" else join_targets[ref.entity]
             field = self._registry.get_field(ref.entity, ref.field)
             selected.append(
                 self._column(target, field.physical_column).label(f"result_{index}")
@@ -856,11 +863,11 @@ class OracleReadOnlyDataAccess:
         for relationship in ordered_relationships:
             left = (
                 ranked if relationship.left_entity == "case_proceeding"
-                else tables[relationship.left_entity]
+                else join_targets[relationship.left_entity]
             )
             right = (
                 ranked if relationship.right_entity == "case_proceeding"
-                else tables[relationship.right_entity]
+                else join_targets[relationship.right_entity]
             )
             left_column = self._column(left, relationship.left_column)
             right_column = self._column(right, relationship.right_column)
@@ -891,7 +898,7 @@ class OracleReadOnlyDataAccess:
 
         def expression(item: OracleFilter):
             entity = item.entity or request.entity
-            target = ranked if entity == "case_proceeding" else tables[entity]
+            target = ranked if entity == "case_proceeding" else join_targets[entity]
             field = self._registry.get_field(entity, item.field)
             return self._filter_expression(
                 self._column(target, field.physical_column), field.data_type, item
