@@ -1448,3 +1448,77 @@ def test_case_status_lookup_keeps_generic_label_outside_archived_cases():
         _result_column_label(request, request.columns[0], ORACLE_SCHEMA_REGISTRY)
         == "Case Status — Case Status Name"
     )
+
+
+def test_cases_by_reference_uses_lookup_labels_and_never_selects_raw_ids():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("CaseType", Numeric),
+        Column("OfficeId", Numeric),
+        Column("CourtId", Numeric),
+        Column("PartyOfficeId", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+    )
+    offices = Table(
+        "Offices",
+        metadata,
+        Column("OfficeId", Numeric, primary_key=True),
+        Column("OfficeName", String(255)),
+    )
+    courts = Table(
+        "Courts",
+        metadata,
+        Column("CourtId", Numeric, primary_key=True),
+        Column("CourtName", String(255)),
+    )
+    party_offices = Table(
+        "PARTYOFFICES",
+        metadata,
+        Column("PARTYOFFICEID", Numeric, primary_key=True),
+        Column("PARTYOFFICENAME", String(255)),
+    )
+    request = OracleQuery(
+        entity="case",
+        title="Cases by Reference",
+        columns=(
+            OracleFieldReference("case", "case_type"),
+            OracleFieldReference("office", "office_name"),
+            OracleFieldReference("court", "court_name"),
+            OracleFieldReference("party_office", "party_office_name"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_latest_proceeding_statement(
+        {
+            "case": cases,
+            "case_proceeding": proceedings,
+            "office": offices,
+            "court": courts,
+            "party_office": party_offices,
+        },
+        request,
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert "NULL AS result_0" in sql
+    assert '"Offices"."OfficeName"' in sql
+    assert '"Courts"."CourtName"' in sql
+    assert '"PARTYOFFICES"."PARTYOFFICENAME"' in sql
+    assert '"Cases"."CaseType"' not in sql
+    assert '"Cases"."OfficeId"' in sql
+    assert '"Cases"."CourtId"' in sql
+    assert '"Cases"."PartyOfficeId"' in sql
