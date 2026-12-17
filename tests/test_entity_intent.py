@@ -807,7 +807,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertNotIn(("case", "case_status_id", "equals", 13), filters)
         fake_db.execute_search.assert_called_once()
 
-    def test_archived_cases_screen_applies_confirmed_status_and_ui_columns(self):
+    def test_archived_cases_screen_selects_verified_columns_without_guessing_status(self):
         plan = SearchPlan(
             operation="search",
             result_tables=[
@@ -844,13 +844,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.action, "search")
         table = outcome.plan.result_tables[0]
         self.assertEqual(table.base_entity, "case")
-        self.assertIn(
-            ("case_status", "case_status_name", "equals", "Archived Cases"),
-            {
-                (item.entity, item.field, item.operator, item.value)
-                for item in table.filters
-            },
-        )
+        self.assertFalse(table.filters)
         selected = {
             (column.entity, column.field)
             for column in table.columns
@@ -863,11 +857,20 @@ class TestEntityIntent(unittest.TestCase):
             ("case", "fir_number"),
             ("case", "reference_number"),
             ("case", "entry_number"),
-            ("case", "added_by"),
+            ("case", "diary_number"),
+            ("case", "diary_date"),
+            ("case", "computer_number"),
+            ("case", "computer_date"),
+            ("case", "printing_date"),
+            ("case", "remarks"),
             ("advocate", "name"),
             ("case_status", "case_status_name"),
             ("nature_of_case", "nature_of_case_name"),
             ("nature_of_dispute", "nature_of_dispute_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "region_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
@@ -875,10 +878,7 @@ class TestEntityIntent(unittest.TestCase):
         }.issubset(selected))
         fake_db.execute_search.assert_called_once()
         executed_plan = fake_db.execute_search.call_args.args[0]
-        self.assertEqual(
-            executed_plan.result_tables[0].filters[-1].value,
-            "Archived Cases",
-        )
+        self.assertFalse(executed_plan.result_tables[0].filters)
 
     def test_person_name_search_is_clarified_even_if_qwen_guesses_advocate(self):
         guessed_plan = SearchPlan(
