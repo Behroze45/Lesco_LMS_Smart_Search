@@ -723,6 +723,81 @@ class TestEntityIntent(unittest.TestCase):
         self.assertNotIn(("office", "office_name"), selected)
         fake_db.execute_search.assert_called_once()
 
+    def test_pending_cases_screen_uses_verified_status_lookup_and_ui_fields(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Pending Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="status",
+                            operator="equals",
+                            value="Pending",
+                        ),
+                    ],
+                ),
+            ],
+            explanation="Showing pending cases.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search("Pending Cases dikhao", data_access=fake_db)
+
+        self.assertEqual(outcome.action, "search")
+        table = outcome.plan.result_tables[0]
+        selected = {
+            (column.entity, column.field)
+            for column in table.columns
+        }
+        self.assertEqual(
+            selected,
+            {
+                ("case", "case_number"),
+                ("case", "fir_number"),
+                ("case", "fir_date"),
+                ("case", "police_station"),
+                ("case", "title"),
+                ("case", "plaintiff"),
+                ("case", "defendant"),
+                ("advocate", "name"),
+                ("case", "filing_date"),
+                ("case_status", "case_status_name"),
+            },
+        )
+        filters = {
+            (item.entity, item.field, item.operator, item.value)
+            for item in table.filters
+        }
+        self.assertIn(
+            ("case_status", "case_status_name", "equals", "Pending"),
+            filters,
+        )
+        self.assertNotIn(("case", "status", "equals", "Pending"), filters)
+        self.assertNotIn(("case", "case_status_id", "equals", 13), filters)
+        fake_db.execute_search.assert_called_once()
+
     def test_archived_cases_screen_applies_confirmed_status_and_ui_columns(self):
         plan = SearchPlan(
             operation="search",
