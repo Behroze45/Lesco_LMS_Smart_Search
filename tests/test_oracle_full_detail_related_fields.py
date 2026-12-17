@@ -108,6 +108,7 @@ def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only()
         ("case", "title"),
         ("case", "filing_date"),
         ("case", "reference_number"),
+        ("case_status", "case_status_name"),
         ("advocate", "name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
