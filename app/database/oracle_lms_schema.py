@@ -529,7 +529,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("UserId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
-            user_id=OracleFieldMapping("UserId", "LMS User ID", "numeric"),
+            user_id=OracleFieldMapping("UserId", "LMS User ID", "numeric", displayable=False),
             user_name=OracleFieldMapping("UserName", "Entered By", "text", sortable=True),
         ),
     ),
@@ -550,7 +550,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_columns=("CaseStatusId",),
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
-            case_status_id=OracleFieldMapping("CaseStatusId", "Proceeding Case Status ID", "numeric"),
+            case_status_id=OracleFieldMapping("CaseStatusId", "Proceeding Case Status ID", "numeric", displayable=False),
             case_status_name=OracleFieldMapping("CaseStatusName", "Case Status", "text", sortable=True),
             status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
         ),
