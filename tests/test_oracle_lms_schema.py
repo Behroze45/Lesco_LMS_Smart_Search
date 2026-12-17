@@ -146,18 +146,52 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
 
     assert all(
-        field.displayable and field.filterable
+        field.displayable
         for entity in ORACLE_ENTITIES.values()
         for field in entity.fields.values()
     )
+    assert all(
+        field.filterable
+        for entity_name, entity in ORACLE_ENTITIES.items()
+        if entity_name != "consumer"
+        for field in entity.fields.values()
+    )
+    assert {
+        name for name, field in ORACLE_ENTITIES["consumer"].fields.items()
+        if field.filterable
+    } == {"customer_id", "reference_number"}
     assert ORACLE_ENTITIES["case"].fields["document_path"].displayable
     assert ORACLE_ENTITIES["case"].fields["parties_info"].displayable
     assert ORACLE_ENTITIES["court_clerk"].fields["mobile_no"].displayable
     assert ORACLE_ENTITIES["office_address"].fields["office_phone"].displayable
 
 
+
+def test_consumer_profile_mapping_covers_exact_customer_table_columns():
+    entity = ORACLE_ENTITIES["consumer"]
+    expected_columns = {
+        "CUSTOMERID", "CUSTOMERNAME", "ADDRESS", "REFERENCENO",
+        "SANCTIONEDLOAD", "TARIFF", "CONTACTNO", "FEEDERCODE",
+        "FEEDERNAME", "GRIDCODE", "GRIDNAME", "SUBDIVCODE",
+        "SUBDIVNAME", "DIVCODE", "DIVNAME", "CIRCODE", "CIRNAME",
+        "REGCODE", "REGNAME",
+    }
+    assert entity.table == "TBL_CUSTOMERS"
+    assert entity.key_columns == ("CUSTOMERID",)
+    assert entity.key_review == "declared_primary_key"
+    assert {field.column for field in entity.fields.values()} == expected_columns
+    assert all(field.displayable for field in entity.fields.values())
+    assert {
+        name for name, field in entity.fields.items() if field.filterable
+    } == {"customer_id", "reference_number"}
+    assert not any(
+        item.left_entity == "consumer" or item.right_entity == "consumer"
+        for item in ORACLE_RELATIONSHIPS
+    )
+
+
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
-    assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
+    assert "TBL_CUSTOMERS" not in EXCLUDED_TABLES
     assert "USERS" in EXCLUDED_TABLES
     assert "Cases_History" in EXCLUDED_TABLES
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
@@ -290,6 +324,7 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             ["CaseProceedingId", "CaseId", "CaseNo", "DateOfHearing",
              "HearingDateStatus", "Comments"],
         ),
+        _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
         _table(
             "TBL_MD_TARIFFS", ["TRF_CODE", "TRF_ABBREVIATION", "TRF_DESCRIPTION"]
         ),
