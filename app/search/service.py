@@ -404,8 +404,9 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
 
     # These are the original list-view values with a verified scalar mapping.
     # UI-only controls (row number, documents, actions) are not database fields.
-    # Court, Party Office, Case Type, Entered By and File No remain excluded
-    # until their source/lookup semantics are validated.
+    # Case Type is included as the raw Cases.CaseType code. Court, Category,
+    # Party Office, Entered By and File No remain excluded until their
+    # source/lookup semantics are validated.
     case_fields = (
         "case_id",
         "plaintiff",
