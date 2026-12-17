@@ -509,6 +509,86 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_cases_by_reference_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Civil & Criminal Cases by Reference screen."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(
+                r"\\b(?:civil\\s*(?:&|and)\\s*criminal\\s+)?cases?\\s+by\\s+reference\\b",
+                user_query,
+                re.IGNORECASE,
+            )
+        )
+        and any(table.base_entity == "case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
+    """Select verified fields for Cases by Reference without guessing report filters."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        ("case", "file_number"),
+        ("case", "case_number"),
+        ("case", "title"),
+        ("case", "plaintiff"),
+        ("case", "defendant"),
+        ("nature_of_case", "nature_of_case_name"),
+        ("nature_of_dispute", "nature_of_dispute_name"),
+        ("advocate", "name"),
+        ("advocate", "advocate_type"),
+        ("advocate", "contact_no"),
+        ("advocate", "address"),
+        ("case", "judge_name"),
+        ("case_status", "case_status_name"),
+        ("case", "filing_date"),
+        ("case_proceeding", "hearing_date"),
+        ("case_proceeding", "disputed_amount"),
+        ("case_proceeding", "deferred_amount"),
+        ("case_proceeding", "recovered_amount"),
+        ("case", "reference_number"),
+        ("case", "computer_number"),
+        ("case", "computer_date"),
+        ("case", "diary_number"),
+        ("case", "diary_date"),
+        ("case", "printing_date"),
+        ("case", "fir_number"),
+        ("case", "fir_date"),
+        ("case", "police_station"),
+        ("case", "offence_sections"),
+        ("case", "bail_status"),
+        ("case", "trial_status"),
+        ("case", "employee_involved"),
+        ("case", "fir_amount"),
+        ("case", "remarks"),
+        ("lms_user", "user_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+    )
+    entities = {
+        entity_name: ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
+        for entity_name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in entities[entity_name].fields
+            and entities[entity_name].fields[field_name].displayable
+        )
+    ]
+
+    updated_tables = [
+        table.model_copy(update={"columns": columns})
+        if table.base_entity == "case"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_unattended_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Unattended Cases screen without guessing its criteria."""
     return (
@@ -1136,6 +1216,8 @@ def run_search(
         plan = _apply_oracle_pending_cases_screen(plan)
     elif _is_archived_cases_request(cleaned_query, plan):
         plan = _apply_oracle_archived_cases_screen(plan)
+    elif _is_cases_by_reference_request(cleaned_query, plan):
+        plan = _apply_oracle_cases_by_reference_screen(plan)
     elif _is_unattended_cases_request(cleaned_query, plan):
         plan = _apply_oracle_unattended_cases_screen(plan)
     elif _is_initiated_cases_request(cleaned_query, plan):
