@@ -279,6 +279,88 @@ def _is_full_detail_request(user_query: str) -> bool:
     return any(pattern.search(user_query) for pattern in _FULL_DETAIL_PATTERNS)
 
 
+def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Archived Cases screen, not generic case searches."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\\barchived\\s+cases?\\b", user_query, re.IGNORECASE))
+        and any(table.base_entity == "case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
+    """Apply the confirmed Archived Cases status and captured list-view fields."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    case_fields = (
+        "case_id",
+        "plaintiff",
+        "defendant",
+        "category",
+        "case_number",
+        "fir_number",
+        "fir_date",
+        "police_station",
+        "nature_of_case_id",
+        "nature_of_dispute_id",
+        "judge_name",
+        "title",
+        "filing_date",
+        "reference_number",
+        "file_number",
+        "entry_number",
+        "diary_number",
+        "diary_date",
+        "computer_number",
+        "computer_date",
+        "printing_date",
+        "added_by",
+        "remarks",
+        "circle_code",
+        "subdivision_code",
+        "party_office_id",
+    )
+    related_fields = (
+        ("advocate", "name"),
+        ("case_status", "case_status_name"),
+        ("nature_of_case", "nature_of_case_name"),
+        ("nature_of_dispute", "nature_of_dispute_name"),
+        ("case_proceeding", "hearing_date"),
+        ("case_proceeding", "disputed_amount"),
+        ("case_proceeding", "deferred_amount"),
+        ("case_proceeding", "recovered_amount"),
+    )
+    case_entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
+    columns = [
+        FieldReference(entity="case", field=name)
+        for name in case_fields
+        if name in case_entity.fields and case_entity.fields[name].displayable
+    ]
+    for entity_name, field_name in related_fields:
+        entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
+        if field_name in entity.fields and entity.fields[field_name].displayable:
+            columns.append(FieldReference(entity=entity_name, field=field_name))
+
+    updated_tables = []
+    for table in plan.result_tables:
+        if table.base_entity != "case":
+            updated_tables.append(table)
+            continue
+        filters = list(table.filters)
+        archived_filter = FilterCondition(
+            entity="case_status",
+            field="case_status_name",
+            operator="equals",
+            value="Archived Cases",
+        )
+        if archived_filter not in filters:
+            filters.append(archived_filter)
+        updated_tables.append(
+            table.model_copy(update={"columns": columns, "filters": filters})
+        )
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize a broad advocate directory request for LMS-style default columns."""
     if settings.database_type != "oracle":
@@ -619,7 +701,9 @@ def run_search(
             clarification_question=consumer_constraint_question,
             llm_elapsed_seconds=llm_elapsed,
         )
-    if _is_advocate_directory_request(cleaned_query, plan):
+    if _is_archived_cases_request(cleaned_query, plan):
+        plan = _apply_oracle_archived_cases_screen(plan)
+    elif _is_advocate_directory_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_directory_columns(plan)
     elif _is_oracle_directory_request(cleaned_query, plan):
         plan = _apply_oracle_entity_directory_columns(plan)
