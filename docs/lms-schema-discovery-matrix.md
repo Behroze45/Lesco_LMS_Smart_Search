@@ -14,7 +14,7 @@ This is a discovery register. A candidate source is not an approved search entit
 | Supplied constraint export | 87 objects represented; 15 have no constraint rows in that export | Cataloged; export completeness caveat retained |
 | Declared constraints | 60 PK, 7 UNIQUE, 8 enabled/validated FK constraints in supplied exports | Reviewed |
 | LMS functional scope | 23 supplied reports plus module workflows listed below | Inventoried |
-| Explicit Oracle search mappings | 25 entities | Current reviewed manifest; local runtime validation pending for latest additions |
+| Explicit Oracle search mappings | 26 entities | Current reviewed manifest; local runtime validation pending for latest additions |
 | Executable cross-entity joins | Case → AdvocateInformation LEFT OUTER; Case → CaseProceeding INNER; Court Clerk → Designation LEFT OUTER | Enabled only after live read-only validation; other joins remain fail-closed |
 | Report-to-source parity | Heuristic source discovery exists; exact existing-LMS report SQL/filter/output parity is not established for every report | Open evidence gate |
 
@@ -23,7 +23,7 @@ This is a discovery register. A candidate source is not an approved search entit
 The 102-object catalog is classified in `docs/oracle-object-catalog.md`. Preserve exact Oracle spelling and case; similarly named objects are separate objects.
 
 - Core legal transactional candidates: `AdvocateInformation`, `AdvocatePayments`, `Cases`, `CaseProceeding`, `DirectionCases`, `DirectionCaseActions`, `CounselEngagements`, `CaseAttachments`, `MultiOfcCases`, `PARTYOFFICES`, `PartyOfficeInstructions`.
-- Reviewed, mapped standalone/supporting entities: `TBL_MD_TARIFFS`, `TBL_CourtClerk`, `TBL_CourtClerkDesignation`, `Courts`, `Offices`, `OfficeAddress`, `AreaOfPractice`, and `CaseApproval`.
+- Reviewed, mapped standalone/supporting entities: `TBL_MD_TARIFFS`, `TBL_CourtClerk`, `TBL_CourtClerkDesignation`, `Courts`, `Offices`, `OfficeAddress`, `AreaOfPractice`, `CaseApproval`, and `Decisions`.
 - Customer/billing/CIBS sources: `TBL_CUSTOMERS`, `CUSTOMERS`, `CUSTOMER_DATA`, `TBL_BILLDETAILS`, `TBL_BILLADJUSTMENTS`, `TBL_METERREADING`, `TBL_PAYMENTDETAILS`, `TBL_CIBS_DEFERMENTS`, `TBL_CIBS_DEFER_WITHDRAWALS`, `TBL_CIBS_USERS`, `TBL_CIBS_DEFER_SYNC`, plus operation-unit/tariff reference sources. These remain a separate privacy and query-cost approval gate.
 - Historical, backup, duplicate, deleted, staging, authentication, authorization, session, audit, queue, cache, and migration objects remain excluded from general search as classified in the object catalog.
 
@@ -45,7 +45,7 @@ Status meanings:
 | Civil & Criminal by Reference | `Cases`; nature/type lookup candidates | Candidate | Exact case-type definitions and reference matching rules |
 | Newly Initiated Reports | `Cases` | Candidate | Exact initiation date and inclusion/exclusion rules |
 | Colored Case Report | `Cases`; possible status/decision fields | Candidate | Meaning of each color and the rule producing it |
-| Decided Cases | `Cases`; `Decisions` candidate | Candidate | Decision/disposal source, final-status mapping, report date rules |
+| Decided Cases | `Cases`; `Decisions` | Mapped sources; report logic unresolved | Decision details are searchable as a separate entity using read-only Oracle ROWID pagination; no CaseId join is enabled without live relationship validation |
 | Reconcile Cases | `Cases`; `query_file_information` candidate | Unresolved | Confirm reconciliation source, matching key and duplicate/history behavior |
 | Daily Diary | `CaseProceeding` | Mapped | Confirm diary/hearing/order fields and date semantics against LMS screen |
 | Case Approval workflow | `CaseApproval` | Mapped source | All eight physical columns are mapped; approval-status meanings and screen/report parity remain to be confirmed |
