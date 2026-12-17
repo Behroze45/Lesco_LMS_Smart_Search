@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -133,8 +133,28 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
                 return add_replacement(kind, match.group(kind))
         raise ValueError("Unsupported sensitive identifier pattern.")
 
-    # Contextual labels disambiguate account, NTN and enrollment values.
+    _CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
+    r"\\b(?:consumer|customer)\\s+(?:reference|ref)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
+    r"(?P<value>\\d{10,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
+    r"\\b(?:consumer|customer)\\s+(?:contact|phone|mobile)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
+    r"(?P<value>(?:03\\d{2}[- ]?\\d{7}|\\+?92[- ]?3\\d{2}[- ]?\\d{7}))(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+# Contextual labels disambiguate account, NTN and enrollment values.
     # Unlabelled numeric case/file numbers remain untouched.
+    contextual_text = _CONSUMER_REFERENCE_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_REFERENCE"),
+        normalized_query,
+    )
+    contextual_text = _CONSUMER_PHONE_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_PHONE"),
+        contextual_text,
+    )
     contextual_text = _BANK_ACCOUNT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "BANK_ACCOUNT"),
         normalized_query,
