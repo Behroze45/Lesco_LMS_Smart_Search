@@ -999,6 +999,8 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         }
         self.assertTrue(expected.issubset(actual))
         self.assertFalse(any(entity in {"court", "office", "party_office"} for entity, _ in actual))
+        self.assertNotIn(("case", "file_number"), actual)
+        self.assertNotIn(("case", "case_type"), actual)
         for entity_name, field_name in actual:
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertTrue(field.displayable)
