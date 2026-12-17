@@ -77,6 +77,8 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     }
 
     assert ("case", "category") in selected
+    assert ("case", "case_type") in selected
+    assert ("proceeding_case_status", "case_status_name") in selected
     assert ("case", "case_number") in selected
     assert ("case", "file_number") in selected
     assert ("case", "entered_by_user_id") in selected
@@ -110,6 +112,7 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
         "printing_date",
         "remarks",
         "category",
+        "case_type",
         "nature_of_case_id",
         "nature_of_dispute_id",
         "case_status_id",
