@@ -138,7 +138,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "document": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime"},
         "document_record": {"document_id", "case_id", "document_type_id", "document_name", "document_path", "status", "added_by", "updated_by", "added_datetime", "updated_datetime", "created_at", "updated_at"},
         "legacy_document": {"document_id", "document_name", "document_details", "plaintiff", "written_statement", "comments", "reply", "applicator_of_affidevit", "power_of_atorny", "engagement_letter", "copy_of_decision", "noting_sheet", "appeal", "written_letter", "aor", "case_id", "added_by", "updated_by", "added_datetime", "updated_datetime"},
-        "counsel_engagement": {"engagement_id", "case_id", "advocate_id", "engaged_on", "cancelled_on", "added_datetime"},
+        "counsel_engagement": {"engagement_id", "case_id", "advocate_id", "engaged_on", "engaged_by", "cancelled_on", "cancelled_by", "cancel_reason", "added_datetime"},
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
