@@ -70,7 +70,7 @@ def build_prompt(
             "for a separately supported related dataset. Court Clerk may include "
             "designation fields only through the approved LEFT OUTER relationship. "
             "Do not infer relationships for office, court, practice-area or tariff "
-            "records."
+            "records. "
             "Consumer Profile Search is an explicitly captured LMS screen; use "
             "consumer as the base_entity for explicit consumer/customer profile "
             "requests. The consumer entity exposes all reviewed TBL_CUSTOMERS profile "
