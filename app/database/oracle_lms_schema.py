@@ -448,7 +448,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             ),
 
         ),
-    )
+    ),
     "consumer": OracleEntityMapping(
         entity="consumer",
         table="TBL_CUSTOMERS",
