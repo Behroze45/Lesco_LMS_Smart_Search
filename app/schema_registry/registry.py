@@ -43,6 +43,7 @@ class RelationshipDefinition:
     join_type: str
     evidence: str
     approved: bool = False
+    right_column_cast: str | None = None
 
     def connects(self, first: str, second: str) -> bool:
         return {first, second} == {self.left_entity, self.right_entity}
