@@ -78,7 +78,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
-            record_types = "advocate, case, proceeding ya direction case"
+            record_types = "advocate, consumer, case, proceeding, direction case ya party office"
         else:
             record_types = "advocate, consumer, ya case"
         return (
@@ -144,7 +144,7 @@ def _missing_value_clarification(user_query: str) -> str:
         return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
-        entities = "advocates, cases, proceedings, ya direction cases"
+        entities = "advocates, consumers, cases, proceedings, direction cases ya party offices"
     else:
         entities = "advocates, consumers, ya cases"
     if any(
@@ -264,6 +264,8 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
         "office_address": r"\b(office\s+addresses?|party\s+office\s+addresses?)\b",
         "area_of_practice": r"\b(areas?\s+of\s+practice|practice\s+areas?)\b",
         "tariff": r"\b(tariffs?|tariff\s+codes?)\b",
+        "consumer": r"\\b(consumers?|customers?)\\b",
+        "party_office": r"\\b(party\\s+offices?)\\b",
     }
     subject = subject_patterns.get(entity)
     if subject is None:
