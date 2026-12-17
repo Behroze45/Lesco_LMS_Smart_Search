@@ -448,7 +448,183 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             ),
 
         ),
-    )
+    ),
+    "consumer": OracleEntityMapping(
+        entity="consumer",
+        table="TBL_CUSTOMERS",
+        key_columns=("CUSTOMERID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            customer_id=OracleFieldMapping("CUSTOMERID", "Customer ID", "numeric"),
+            consumer_name=OracleFieldMapping("CUSTOMERNAME", "Consumer Name", "text", sortable=True),
+            address=OracleFieldMapping("ADDRESS", "Address", "text"),
+            reference_number=OracleFieldMapping("REFERENCENO", "Reference Number", "text", sortable=True),
+            sanctioned_load=OracleFieldMapping("SANCTIONEDLOAD", "Sanctioned Load", "numeric", sortable=True),
+            tariff=OracleFieldMapping("TARIFF", "Tariff", "text", sortable=True),
+            contact_no=OracleFieldMapping("CONTACTNO", "Contact Number", "text"),
+            feeder_code=OracleFieldMapping("FEEDERCODE", "Feeder Code", "numeric"),
+            feeder_name=OracleFieldMapping("FEEDERNAME", "Feeder Name", "text", sortable=True),
+            grid_code=OracleFieldMapping("GRIDCODE", "Grid Code", "numeric"),
+            grid_name=OracleFieldMapping("GRIDNAME", "Grid Name", "text", sortable=True),
+            subdivision_code=OracleFieldMapping("SUBDIVCODE", "Subdivision Code", "numeric"),
+            subdivision_name=OracleFieldMapping("SUBDIVNAME", "Subdivision Name", "text", sortable=True),
+            division_code=OracleFieldMapping("DIVCODE", "Division Code", "numeric"),
+            division_name=OracleFieldMapping("DIVNAME", "Division Name", "text", sortable=True),
+            circle_code=OracleFieldMapping("CIRCODE", "Circle Code", "numeric"),
+            circle_name=OracleFieldMapping("CIRNAME", "Circle Name", "text", sortable=True),
+            region_code=OracleFieldMapping("REGCODE", "Region Code", "numeric"),
+            region_name=OracleFieldMapping("REGNAME", "Region Name", "text", sortable=True),
+        ),
+    ),
+    "party_office": OracleEntityMapping(
+        entity="party_office",
+        table="PARTYOFFICES",
+        key_columns=("PARTYOFFICEID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            party_office_id=OracleFieldMapping("PARTYOFFICEID", "Party Office ID", "numeric"),
+            name=OracleFieldMapping("PARTYOFFICENAME", "Party Office Name", "text", sortable=True),
+            source_office_id=OracleFieldMapping("SOURCEOFFICEID", "Source Office ID", "numeric"),
+            status=OracleFieldMapping("STATUS", "Status", "text", sortable=True),
+            created_at=OracleFieldMapping("CREATED_AT", "Created At", "date", sortable=True),
+            updated_at=OracleFieldMapping("UPDATED_AT", "Updated At", "date", sortable=True),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text"),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text"),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text"),
+        ),
+    ),
+
+    "party_office_instruction": OracleEntityMapping(
+        entity="party_office_instruction",
+        table="PartyOfficeInstructions",
+        key_columns=("InstructionId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            instruction_id=OracleFieldMapping("InstructionId", "Instruction ID", "numeric"),
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
+            instruction_text=OracleFieldMapping("InstructionText", "Instruction", "text"),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date", sortable=True),
+        ),
+    ),
+
+    "multi_office_case": OracleEntityMapping(
+        entity="multi_office_case",
+        table="MultiOfcCases",
+        key_columns=("MultiOfcCaseId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            multi_office_case_id=OracleFieldMapping("MultiOfcCaseId", "Multi Office Case ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
+        ),
+    ),
+
+    "cibs_deferment": OracleEntityMapping(
+        entity="cibs_deferment",
+        table="TBL_CIBS_DEFERMENTS",
+        key_columns=("DOC_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            doc_id=OracleFieldMapping("DOC_ID", "Deferment Document ID", "numeric"),
+            doc_type=OracleFieldMapping("DOC_TYPE", "Document Type", "numeric"),
+            customer_id=OracleFieldMapping("CUST_ID", "Customer ID", "numeric"),
+            reference_number=OracleFieldMapping("REFERENCE_NO", "Reference Number", "text"),
+            circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "numeric"),
+            division_code=OracleFieldMapping("DIV_CODE", "Division Code", "numeric"),
+            subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "numeric"),
+            bill_cycle_id=OracleFieldMapping("BILLCYC_ID", "Bill Cycle ID", "numeric"),
+            deferred_amount=OracleFieldMapping("DEFERRED_AMOUNT", "Deferred Amount", "numeric"),
+            deferral_date=OracleFieldMapping("DEFERRAL_DATE", "Deferral Date", "date"),
+            decision_date=OracleFieldMapping("DECISION_DATE", "Decision Date", "date"),
+            authority_type=OracleFieldMapping("AUTHORITY_TYPE", "Authority Type", "numeric"),
+            authority_subtype=OracleFieldMapping("AUTHORITY_SUBTYPE", "Authority Subtype", "numeric"),
+            authority_name=OracleFieldMapping("AUTHORITY_NAME", "Authority Name", "text"),
+            authority_document_reference=OracleFieldMapping("AUTHORITY_DOCREF", "Authority Document Reference", "text"),
+            order_details=OracleFieldMapping("ORDER_DETAILS", "Order Details", "text"),
+            case_number=OracleFieldMapping("CASE_NO", "Case Number", "text"),
+            case_id_reference=OracleFieldMapping("CASE_ID_NO", "Case ID Reference", "text"),
+            title=OracleFieldMapping("TITLE", "Title", "text"),
+            next_hearing=OracleFieldMapping("NEXT_HEARING", "Next Hearing", "date"),
+            order_status=OracleFieldMapping("ORDER_STATUS", "Order Status", "text"),
+            regional_office_user_id=OracleFieldMapping("RO_USER_ID", "Regional Office User ID", "numeric"),
+            operation_unit_id=OracleFieldMapping("OU_ID", "Operation Unit ID", "numeric"),
+            loaded_at=OracleFieldMapping("LOADED_AT", "Loaded At", "date"),
+            released_amount=OracleFieldMapping("RELEASED_AMOUNT", "Released Amount", "numeric"),
+            released_consumer=OracleFieldMapping("RELEASED_CONSUMER", "Released Consumer", "numeric"),
+            last_release_date=OracleFieldMapping("LAST_RELEASE_DATE", "Last Release Date", "date"),
+        ),
+    ),
+    "cibs_deferment_withdrawal": OracleEntityMapping(
+        entity="cibs_deferment_withdrawal",
+        table="TBL_CIBS_DEFER_WITHDRAWALS",
+        key_columns=("DOC_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            doc_id=OracleFieldMapping("DOC_ID", "Withdrawal Document ID", "numeric"),
+            parent_doc_id=OracleFieldMapping("PARENT_DOC_ID", "Parent Deferment Document ID", "numeric"),
+            customer_id=OracleFieldMapping("CUST_ID", "Customer ID", "numeric"),
+            bill_cycle_id=OracleFieldMapping("BILLCYC_ID", "Bill Cycle ID", "numeric"),
+            withdrawal_amount=OracleFieldMapping("WITHDRAWAL_AMOUNT", "Withdrawal Amount", "numeric"),
+            balance_amount=OracleFieldMapping("BALANCE_AMOUNT", "Balance Amount", "numeric"),
+            in_favour_of=OracleFieldMapping("IN_FAVOUR_OF", "In Favour Of", "numeric"),
+            order_details=OracleFieldMapping("ORDER_DETAILS", "Order Details", "text"),
+            withdrawal_date=OracleFieldMapping("WITHDRAWAL_DATE", "Withdrawal Date", "date"),
+            user_id=OracleFieldMapping("USER_ID", "User ID", "numeric"),
+            loaded_at=OracleFieldMapping("LOADED_AT", "Loaded At", "date"),
+        ),
+    ),
+    "cibs_user": OracleEntityMapping(
+        entity="cibs_user",
+        table="TBL_CIBS_USERS",
+        key_columns=("USER_ID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            user_id=OracleFieldMapping("USER_ID", "CIBS User ID", "numeric"),
+            login=OracleFieldMapping("LOGIN", "Login", "text"),
+            name=OracleFieldMapping("NAME", "Name", "text", sortable=True),
+            erp_number=OracleFieldMapping("ERP_NO", "ERP Number", "numeric"),
+            designation=OracleFieldMapping("DESIGNATION", "Designation", "text"),
+        ),
+    ),
+
+    "counsel_engagement": OracleEntityMapping(
+        entity="counsel_engagement",
+        table="CounselEngagements",
+        key_columns=("EngagementId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            engagement_id=OracleFieldMapping("EngagementId", "Engagement ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
+            engaged_on=OracleFieldMapping("EngagedOn", "Engaged On", "date", sortable=True),
+            engaged_by=OracleFieldMapping("EngagedBy", "Engaged By", "numeric"),
+            cancelled_on=OracleFieldMapping("CancelledOn", "Cancelled On", "date", sortable=True),
+            cancelled_by=OracleFieldMapping("CancelledBy", "Cancelled By", "numeric"),
+            cancel_reason=OracleFieldMapping("CancelReason", "Cancellation Reason", "text"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+        ),
+    ),
+    "case_approval": OracleEntityMapping(
+        entity="case_approval",
+        table="CaseApproval",
+        key_columns=("CaseApprovalId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            case_approval_id=OracleFieldMapping("CaseApprovalId", "Case Approval ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            approval_status=OracleFieldMapping("ApprovalStatus", "Approval Status", "text", sortable=True),
+            requested_by=OracleFieldMapping("RequestedBy", "Requested By", "numeric"),
+            requested_datetime=OracleFieldMapping("RequestedDatetime", "Requested Date/Time", "date", sortable=True),
+            reviewed_by=OracleFieldMapping("ReviewedBy", "Reviewed By", "numeric"),
+            reviewed_datetime=OracleFieldMapping("ReviewedDatetime", "Reviewed Date/Time", "date", sortable=True),
+            review_remarks=OracleFieldMapping("ReviewRemarks", "Review Remarks", "text"),
+        ),
+    ),
+
 })
 
 
@@ -527,7 +703,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "A LEFT OUTER JOIN is used to preserve direction-case rows if the "
             "module is populated; unmatched court details remain NULL."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_office",
@@ -543,7 +719,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "contains zero rows, so reference match rates cannot be measured. "
             "LEFT OUTER JOIN preserves direction-case rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_source_case",
@@ -559,7 +735,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "be measured. LEFT OUTER JOIN preserves direction-case rows if "
             "populated; unmatched source-case details remain NULL."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_action_parent",
@@ -575,7 +751,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "match rates cannot be measured. LEFT OUTER JOIN preserves action "
             "rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="direction_case_action_office",
@@ -591,7 +767,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "so reference match rates cannot be measured. LEFT OUTER JOIN "
             "preserves action rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="advocate_payment_advocate",
@@ -607,7 +783,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "rows, so payment reference match rates cannot be measured. LEFT "
             "OUTER JOIN preserves payment rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
     OracleRelationshipMapping(
         name="advocate_payment_case",
@@ -622,8 +798,231 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "contains zero rows, so payment reference match rates cannot be "
             "measured. LEFT OUTER JOIN preserves payment rows if populated."
         ),
-        production_ready=True,
+        production_ready=False,
     ),
+
+    OracleRelationshipMapping(
+        name="case_consumer",
+        left_entity="case",
+        left_column="CustomerId",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Physical metadata confirms Cases.CustomerId and the declared "
+            "TBL_CUSTOMERS.CUSTOMERID primary key. Live reference match rate, "
+            "duplicate behavior and row preservation have not yet been validated; "
+            "keep this relationship disabled until read-only validation completes."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="case_party_office",
+        left_entity="case",
+        left_column="PartyOfficeId",
+        right_entity="party_office",
+        right_column="PARTYOFFICEID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Physical metadata confirms Cases.PartyOfficeId and the declared "
+            "PARTYOFFICES.PARTYOFFICEID primary key. Live reference match rate, "
+            "duplicate behavior and row preservation have not yet been validated; "
+            "keep this relationship disabled until read-only validation completes."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="party_office_instruction_address",
+        left_entity="party_office_instruction",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares an enabled, validated foreign key from "
+            "PartyOfficeInstructions.OfficeAddressId to OfficeAddress.OfficeAddressId. "
+            "Live row-count, NULL, match-rate and row-preservation checks have not "
+            "yet been completed; keep this relationship disabled pending validation."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="multi_office_case_case",
+        left_entity="multi_office_case",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares a validated foreign key from "
+            "MultiOfcCases.CaseId to Cases.CaseId. Live row counts, match rates "
+            "and duplicate fan-out have not yet been validated; keep disabled."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="multi_office_case_address",
+        left_entity="multi_office_case",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares a validated foreign key from "
+            "MultiOfcCases.OfficeAddressId to OfficeAddress.OfficeAddressId. "
+            "Live row counts, match rates and duplicate fan-out have not yet "
+            "been validated; keep disabled."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="cibs_deferment_consumer",
+        left_entity="cibs_deferment",
+        left_column="CUST_ID",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate customer identifier reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_consumer",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="CUST_ID",
+        right_entity="consumer",
+        right_column="CUSTOMERID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate customer identifier reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_parent_deferment",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="PARENT_DOC_ID",
+        right_entity="cibs_deferment",
+        right_column="DOC_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate parent-document reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_deferment_ro_user",
+        left_entity="cibs_deferment",
+        left_column="RO_USER_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate regional-office user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_deferment_operation_unit_user",
+        left_entity="cibs_deferment",
+        left_column="OU_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate operation-unit user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="cibs_withdrawal_user",
+        left_entity="cibs_deferment_withdrawal",
+        left_column="USER_ID",
+        right_entity="cibs_user",
+        right_column="USER_ID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate withdrawal user reference is covered by the read-only "
+            "CIBS validation script; live counts and match-rate output must be "
+            "reviewed before enabling this relationship."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="counsel_engagement_case",
+        left_entity="counsel_engagement",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CounselEngagements.CaseId to Cases.CaseId reference. "
+            "The read-only validation script must be run and its live match-rate, "
+            "duplicate and row-preservation results reviewed before enabling."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="counsel_engagement_advocate",
+        left_entity="counsel_engagement",
+        left_column="AdvocateId",
+        right_entity="advocate",
+        right_column="AdvocateId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CounselEngagements.AdvocateId to AdvocateInformation.AdvocateId "
+            "reference. The read-only validation script must be run and its live "
+            "match-rate, duplicate and row-preservation results reviewed before enabling."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="case_approval_case",
+        left_entity="case_approval",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Candidate CaseApproval.CaseId to Cases.CaseId reference. Live match-rate, "
+            "duplicate and row-preservation validation is required before enabling."
+        ),
+        production_ready=False,
+    ),
+
 )
 
 
@@ -631,8 +1030,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
 # access-control data, customer PII, historical/deleted records, or unresolved
 # semantics/joins. They remain discoverable through metadata inspection only.
 EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
-    "TBL_CUSTOMERS": "Customer personal/contact/address and billing-related data requires separate approval.",
-    "USERS": "Authentication and user personal data.",
+        "USERS": "Authentication and user personal data.",
     "Users": "Authentication and user personal data.",
     "SESSIONS": "Session payloads and network identifiers.",
     "PERSONAL_ACCESS_TOKENS": "Authentication tokens.",
@@ -685,7 +1083,9 @@ def validate_oracle_mappings(
 
         if entity.key_review == "declared_primary_key":
             actual_pk = tuple(table.primary_key)
-            if actual_pk != entity.key_columns:
+            if tuple(item.casefold() for item in actual_pk) != tuple(
+                item.casefold() for item in entity.key_columns
+            ):
                 errors.append(
                     f"Primary-key mismatch for {entity.table}: "
                     f"expected {entity.key_columns}, found {actual_pk}"
@@ -716,9 +1116,11 @@ def validate_oracle_mappings(
         right_table = discovered.get(right.table)
         if left_table is None or right_table is None:
             continue
-        if relation.left_column not in {c.name for c in left_table.columns}:
+        left_columns = {column.name.casefold() for column in left_table.columns}
+        right_columns = {column.name.casefold() for column in right_table.columns}
+        if relation.left_column.casefold() not in left_columns:
             errors.append(f"Missing join column: {left.table}.{relation.left_column}")
-        if relation.right_column not in {c.name for c in right_table.columns}:
+        if relation.right_column.casefold() not in right_columns:
             errors.append(f"Missing join column: {right.table}.{relation.right_column}")
 
     return tuple(errors)

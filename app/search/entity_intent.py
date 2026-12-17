@@ -17,7 +17,7 @@ _ENTITY_TERMS = {
     "case": (
         "case", "cases", "muqadma", "muqadmay", "muqadme",
     ),
-    "consumer": ("consumer", "consumers", "customer", "customers"),
+    "consumer": ("consumer", "consumers", "customer", "customers", "customer id", "consumer id"),
     "case_proceeding": (
         "proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan",
     ),
@@ -48,6 +48,27 @@ _ORACLE_ENTITY_TERMS = {
         "area of practice", "areas of practice", "practice area",
         "practice areas",
     ),
+    "party_office": ("party office", "party offices", "party office records"),
+    "party_office_instruction": (
+        "party office instructions", "office instructions", "instruction records",
+    ),
+    "multi_office_case": (
+        "multi office case", "multi office cases", "multiple office cases",
+    ),
+    "cibs_deferment": (
+        "cibs deferment", "cibs deferments", "cibs reference", "cibs customer id", "deferment", "deferments",
+    ),
+    "cibs_deferment_withdrawal": (
+        "cibs withdrawal", "cibs withdrawals", "deferment withdrawal",
+        "deferment withdrawals", "withdrawal records",
+    ),
+    "cibs_user": ("cibs user", "cibs users"),
+    "counsel_engagement": (
+        "counsel engagement", "counsel engagements", "engagement records",
+    ),
+    "case_approval": ("case approval", "case approvals", "approval records"),
+
+
 }
 
 
@@ -61,7 +82,6 @@ def mentioned_entity_types(query: str) -> set[str]:
     found = set()
     entity_terms = dict(_ENTITY_TERMS)
     if settings.database_type == "oracle":
-        entity_terms.pop("consumer", None)
         entity_terms.update(_ORACLE_ENTITY_TERMS)
 
     matches = {}

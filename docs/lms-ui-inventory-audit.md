@@ -86,14 +86,14 @@ This is a first-pass reconciliation against the current code manifest `app/datab
 | Next Hearing, last hearing, proceedings/orders, hearing comments, deferred/recovered amounts | `CaseProceeding` via logical `case_proceeding` | Case-to-proceedings one-to-many relationship is live-approved; latest/current/aggregate semantics and tie handling remain report-specific |
 | Court Name | `Courts` entity exists | No approved Cases-to-Courts relationship; current `Cases.CourtId` match quality is inadequate. Do not join |
 | Circle / Division / Sub-Division | `Cases.SubdivisionCode` and office-related tables are candidates | Hierarchy mapping and exact source semantics unresolved; no hierarchy join approved |
-| Party Office | `Cases.PartyOfficeId` exists | Party-office source and relationship not approved in the current manifest |
+| Party Office | `PARTYOFFICES` is mapped with all 9 physical columns; `Cases.PartyOfficeId` candidate key is recorded | Party Offices is independently searchable. Case join remains disabled pending live match-rate and row-preservation validation. |
 | Direction case file/WP/title/order/received/deadline/nature/action-by/status/remarks | `DirectionCases` via `direction_case` | Field mappings exist; UI-to-field parity still needs confirmation |
 | Direction action/compliance history | `DirectionCaseActions` via `direction_case_action` | Table currently empty in test DB; no approved relationship. Do not imply action-history coverage |
 | Clerk name / designation | `TBL_CourtClerk` and `TBL_CourtClerkDesignation` | Clerk-to-designation LEFT OUTER relationship is live-approved |
 | Clerk user name / mobile / office code | `TBL_CourtClerk`: `MobileNo`, `OfficeAddressId`, `UserIdRef` mappings exist | Keep original-LMS fields available; verify exact column parity and mask mobile values before LLM processing, not from user-facing results. |
 | Office name / office status / subdivision code | `Offices` via `office` | Entity fields mapped; relationship to Cases and Party Offices is not approved |
 | Advocate payments | `AdvocatePayments` via `advocate_payment` | Table was empty in the validated test DB; not a usable report source yet |
-| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` and AMS/CIBS sources | Required wherever present in original LMS screens/reports. Reconcile every UI field to exact Oracle sources and validate joins/index-aware predicates. Mask sensitive values only before LLM processing. |
+| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` (19/19), `TBL_CIBS_DEFERMENTS` (27/27), `TBL_CIBS_DEFER_WITHDRAWALS` (11/11), and `TBL_CIBS_USERS` (5/5) mapped | Consumer and CIBS records are independently searchable. Customer/user/parent-document joins remain disabled until read-only validation; remaining AMS billing/meter report sources and formulas still need reconciliation. CIBS reference numbers are masked before LLM processing. |
 | Documents, Actions, export/download, entered-by identity | No scalar mapping implied by the UI headers | UI action or document metadata; unresolved and not automatically searchable |
 
 ### Relationship gates already passed
@@ -117,7 +117,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Civil & Criminal by Reference | 6 filters, 42 output columns | Advocate contact/address columns are visible but restricted; case type and reference semantics need validation |
 | Color Wise Cases | 10 filters, 10 output columns | Color thresholds and Red (>6 months) business rule need report-level parity; large advocate option list is not copied here |
 | Advocate Efficiency | 11 filters, 16 output columns | Win/loss/total/percentage/assigned/activity calculations need source and formula validation; contact field restricted |
-| Counsel-wise | 4 filters | No result headers captured; counsel engagement table was empty in test DB; blocked |
+| Counsel-wise | 4 filters | `CounselEngagements` (9/9 columns) is now mapped independently; test DB was previously empty, so report output/joins still require live validation. |
 | Office-wise Tracking | 2 filters, 8 output columns | Office hierarchy and category totals need exact source/formula validation |
 | Stay Orders > 6 Months | Threshold selector | No output headers captured; stay-status/date rules need evidence |
 | Recovery Report | 9 filters | No output headers captured; billing/connection/payment sources require separate approval |
@@ -128,13 +128,15 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Reconcile Cases | 13 filters, 15 output columns | Customer/deferment data path and report logic not approved |
 | Status-wise | 6 filters, 7 output columns | Grouping, status mapping and financial aggregates need validation |
 | Cases up to 1 Lac | 6 filters, summary tables and case detail table | Threshold and report predicate need validation |
-| Court Clerk Report | 1 filter, 7 output columns | Mobile number is visible in UI but remains excluded from Smart Search |
+| Court Clerk Report | 1 filter, 7 output columns | `TBL_CourtClerk.MobileNo` is mapped and user-visible; phone values are masked before LLM processing. Report parity still requires validation. |
 | Assistant Performance | 3 filters, 3 output columns | Assistant identity and case-count attribution need source validation |
 | Daily Diary | 8 filters, 12 output columns | Proceeding mapping exists; court/counsel/party-office mappings and date/row semantics need validation |
-| Fee Bills | 9 filters, 24 output columns | Engagement letter, bill, approval and payment source mapping not complete |
+| Fee Bills | 9 filters, 24 output columns | Cases fee fields plus `CounselEngagements` (9/9) and `CaseApproval` (8/8) are mapped independently. Bill submission date, engagement-letter date, fee amount, payment type and Fee Bill Approved semantics remain unresolved; do not alias similar columns without evidence. |
+| Counsel Engagement / Case Approval | Fee Bill and Counsel-related screens | `CounselEngagements` (9/9) and `CaseApproval` (8/8) are mapped independently; their candidate joins to Cases/Advocates remain disabled pending aggregate read-only validation. |
 | Direction Cases | 5 filters, 15 output columns | Parent fields mapped; action history table empty and no action relationship approved |
-| Party Offices | 5 form fields, 4 output columns | Office/party-office/instruction source and relationship unresolved |
-| Consumer Profile Search | Identity search selector with six identifier types | Customer profile remains excluded pending separate approval |
+| Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` (9/9 columns) and `PartyOfficeInstructions` (8/8 columns) are independently mapped. The declared Instructions-to-OfficeAddress join remains disabled pending live row-preservation validation. |
+| Multi Office Cases | Relationship-backed case/office-address data | `MultiOfcCases` (3/3 columns) is independently mapped. Its declared Cases and OfficeAddress joins remain disabled pending live row-preservation validation. |
+| Consumer Profile Search | Identity search selector with six identifier types | `TBL_CUSTOMERS` all 19 physical columns are mapped; reference/contact identifiers are masked before the LLM. Validate profile lookup semantics and report parity against the original UI. |
 | Add Court | Category/name form and 3-column list | Read-only search is not a write capability; court category lookup and Cases relationship unresolved |
 | Clerk Compliance | 6 filters | No result headers captured; compliance rule/source not mapped |
 | Dashboard | 6 filters and two chart headings | Aggregation definitions and chart data sources not captured |
@@ -155,7 +157,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 2. Produce a row-per-UI-field mapping ledger with exact source table/column, datatype, sensitivity, key/lookup/relationship evidence, and a status for every field.
 3. Close the high-priority Case Management gaps first: status lookup, case type lookup, nature lookups, court source, office hierarchy, Party Office, and Pending/Unattended/Initiated/Decided report parity.
 4. Inspect Add Case and pages with missing result headers through safe UI metadata capture; do not submit or mutate forms.
-5. Complete field-by-field mapping for Advocate contact/identity/bank/document fields and Consumer/CIBS data. Keep these fields in user-facing results/filters and apply masking only before LLM processing.
+5. Finish remaining AMS billing/meter and report-specific field mappings. Keep all original-LMS fields user-visible and apply sensitive-value masking only before LLM processing.
 6. Update the Smart Search allowlist only after the field and relationship evidence gates pass.
 
 ## Complete UI control ledger refresh

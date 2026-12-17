@@ -47,7 +47,39 @@ class TestEntityIntent(unittest.TestCase):
             )
             self.assertEqual(
                 mentioned_entity_types("customer records"),
-                set(),
+                {"consumer"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("party office records"),
+                {"party_office"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("party office instructions"),
+                {"party_office_instruction"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("multi office cases"),
+                {"multi_office_case"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("CIBS deferments"),
+                {"cibs_deferment"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("CIBS withdrawals"),
+                {"cibs_deferment_withdrawal"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("CIBS users"),
+                {"cibs_user"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("counsel engagements"),
+                {"counsel_engagement"},
+            )
+            self.assertEqual(
+                mentioned_entity_types("case approvals"),
+                {"case_approval"},
             )
             self.assertEqual(
                 mentioned_entity_types("advocate payments aur advocates"),
@@ -154,6 +186,14 @@ class TestEntityIntent(unittest.TestCase):
             ("area_of_practice", "areas of practice ki list dikhao"),
             ("tariff", "tariffs ki list dikhao"),
             ("advocate_payment", "advocate payments ki list dikhao"),
+            ("party_office", "party office records ki list dikhao"),
+            ("party_office_instruction", "party office instructions ki list dikhao"),
+            ("multi_office_case", "multi office cases ki list dikhao"),
+            ("cibs_deferment", "CIBS deferments ki list dikhao"),
+            ("cibs_deferment_withdrawal", "CIBS withdrawals ki list dikhao"),
+            ("cibs_user", "CIBS users ki list dikhao"),
+            ("counsel_engagement", "counsel engagements ki list dikhao"),
+            ("case_approval", "case approvals ki list dikhao"),
         )
         responses = []
         expected_fields = {}

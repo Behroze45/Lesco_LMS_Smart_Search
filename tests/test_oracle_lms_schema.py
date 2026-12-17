@@ -134,6 +134,49 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
+        "consumer": {
+            "customer_id", "consumer_name", "address", "reference_number",
+            "sanctioned_load", "tariff", "contact_no", "feeder_code",
+            "feeder_name", "grid_code", "grid_name", "subdivision_code",
+            "subdivision_name", "division_code", "division_name", "circle_code",
+            "circle_name", "region_code", "region_name",
+        },
+        "party_office": {
+            "party_office_id", "name", "source_office_id", "status",
+            "created_at", "updated_at", "circle_code", "division_code",
+            "subdivision_code",
+        },
+        "party_office_instruction": {
+            "instruction_id", "office_address_id", "instruction_text", "status",
+            "added_by", "added_datetime", "updated_by", "updated_datetime",
+        },
+        "multi_office_case": {
+            "multi_office_case_id", "case_id", "office_address_id",
+        },
+        "cibs_deferment": {
+            "doc_id", "doc_type", "customer_id", "reference_number", "circle_code",
+            "division_code", "subdivision_code", "bill_cycle_id", "deferred_amount",
+            "deferral_date", "decision_date", "authority_type", "authority_subtype",
+            "authority_name", "authority_document_reference", "order_details",
+            "case_number", "case_id_reference", "title", "next_hearing",
+            "order_status", "regional_office_user_id", "operation_unit_id",
+            "loaded_at", "released_amount", "released_consumer", "last_release_date",
+        },
+        "cibs_deferment_withdrawal": {
+            "doc_id", "parent_doc_id", "customer_id", "bill_cycle_id",
+            "withdrawal_amount", "balance_amount", "in_favour_of", "order_details",
+            "withdrawal_date", "user_id", "loaded_at",
+        },
+        "cibs_user": {"user_id", "login", "name", "erp_number", "designation"},
+        "counsel_engagement": {
+            "engagement_id", "case_id", "advocate_id", "engaged_on", "engaged_by",
+            "cancelled_on", "cancelled_by", "cancel_reason", "added_datetime",
+        },
+        "case_approval": {
+            "case_approval_id", "case_id", "approval_status", "requested_by",
+            "requested_datetime", "reviewed_by", "reviewed_datetime", "review_remarks",
+        },
+
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -150,7 +193,8 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
 
 
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
-    assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
+    assert "TBL_CUSTOMERS" not in EXCLUDED_TABLES
+    assert "PARTYOFFICES" not in EXCLUDED_TABLES
     assert "USERS" in EXCLUDED_TABLES
     assert "Cases_History" in EXCLUDED_TABLES
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
@@ -168,6 +212,20 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -191,13 +249,23 @@ def test_approved_oracle_relationships_have_safe_join_paths():
     assert clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
-    advocate_relation = next(
-        item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
-    )
-    assert advocate_relation.join_type == "left_outer"
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    for relation_name in (
+    unvalidated_relations = (
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -205,16 +273,15 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
-    ):
-        relation = next(
-            item for item in ORACLE_RELATIONSHIPS if item.name == relation_name
-        )
-        assert relation.production_ready
+    )
+    for relation_name in unvalidated_relations:
+        relation = next(item for item in ORACLE_RELATIONSHIPS if item.name == relation_name)
+        assert not relation.production_ready
         assert relation.join_type == "left_outer"
         assert relation.cardinality == "many_to_one"
-        assert ORACLE_SCHEMA_REGISTRY.get_join_path(
+        assert not ORACLE_SCHEMA_REGISTRY.are_related(
             relation.left_entity, relation.right_entity
-        )[0].name == relation_name
+        )
 
 
 def test_validate_oracle_mappings_accepts_matching_metadata():
@@ -288,9 +355,46 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "AreaOfPractice",
             ["AreaOfPracticeId", "AreaOfPracticeName", "Status"],
         ),
+        _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
+        _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
+        _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
+        _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
+        _table("TBL_CIBS_DEFERMENTS", ["DOC_ID"], ["DOC_ID"]),
+        _table("TBL_CIBS_DEFER_WITHDRAWALS", ["DOC_ID"], ["DOC_ID"]),
+        _table("TBL_CIBS_USERS", ["USER_ID"], ["USER_ID"]),
+        _table("CounselEngagements", ["EngagementId"], ["EngagementId"]),
+        _table("CaseApproval", ["CaseApprovalId"], ["CaseApprovalId"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
+
+
+def test_oracle_mapping_validation_accepts_lowercase_customer_and_party_office_metadata():
+    normalized_tables = []
+    for table_name, primary_key in (
+        ("TBL_CUSTOMERS", ("CUSTOMERID",)),
+        ("PARTYOFFICES", ("PARTYOFFICEID",)),
+    ):
+        table = _table(table_name, list(primary_key), list(primary_key))
+        normalized_tables.append(
+            OracleTable(
+                name=table.name,
+                columns=tuple(
+                    OracleColumn(
+                        column.name.lower(),
+                        column.data_type,
+                        column.nullable,
+                    )
+                    for column in table.columns
+                ),
+                primary_key=tuple(column.lower() for column in table.primary_key),
+                foreign_keys=table.foreign_keys,
+            )
+        )
+
+    errors = validate_oracle_mappings(tuple(normalized_tables))
+    assert not any("TBL_CUSTOMERS" in error for error in errors)
+    assert not any("PARTYOFFICES" in error for error in errors)
 
 
 def test_oracle_mapping_validation_accepts_driver_normalized_cnic_name():

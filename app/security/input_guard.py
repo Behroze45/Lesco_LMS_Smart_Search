@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID", "CONSUMER_ADDRESS"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -47,6 +47,40 @@ _BANK_ACCOUNT_CONTEXT_PATTERN = re.compile(
 _ENROLLMENT_CONTEXT_PATTERN = re.compile(
     r"\b(?:enrollment|enrolment)\s*(?:number|no\.?|#)\s*[:#-]?\s*"
     r"(?P<value>\d+)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CIBS_CUSTOMER_ID_CONTEXT_PATTERN = re.compile(
+    r"\bCIBS\s+customer\s+(?:ID|number|no\.?|#)\s*[:#-]?\s*(?P<value>\d{1,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_ID_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:ID|number|no\.?|#)\s*[:#-]?\s*(?P<value>\d{1,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CIBS_REFERENCE_CONTEXT_PATTERN = re.compile(
+    r"\b(?:CIBS(?:\s+deferment)?|deferment)\s+(?:consumer\s+)?(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_ADDRESS_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:with\s+)?address\s*(?:is\s+)?[:#-]?\s*"
+    r"(?P<value>.+?)(?=\s+(?:and|with|where|for|whose|having)\b|[;?]|$)",
+    re.IGNORECASE,
+)
+
+_CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:with\s+)?(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:with\s+)?(?:contact|phone|mobile)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\+?\d[\d\s()\-]{6,18}\d)(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -133,11 +167,36 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
                 return add_replacement(kind, match.group(kind))
         raise ValueError("Unsupported sensitive identifier pattern.")
 
-    # Contextual labels disambiguate account, NTN and enrollment values.
-    # Unlabelled numeric case/file numbers remain untouched.
+    # Contextual labels disambiguate consumer references, contact numbers,
+    # bank accounts, NTN and enrollment values. Unlabelled numeric values remain
+    # untouched unless they match a globally unambiguous identifier pattern.
+    contextual_text = _CIBS_CUSTOMER_ID_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CIBS_CUSTOMER_ID"),
+        normalized_query,
+    )
+    contextual_text = _CONSUMER_ID_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_ID"),
+        contextual_text,
+    )
+    contextual_text = _CIBS_REFERENCE_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CIBS_REFERENCE"),
+        contextual_text,
+    )
+    contextual_text = _CONSUMER_ADDRESS_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_ADDRESS"),
+        contextual_text,
+    )
+    contextual_text = _CONSUMER_REFERENCE_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_REFERENCE"),
+        contextual_text,
+    )
+    contextual_text = _CONSUMER_PHONE_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_PHONE"),
+        contextual_text,
+    )
     contextual_text = _BANK_ACCOUNT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "BANK_ACCOUNT"),
-        normalized_query,
+        contextual_text,
     )
     contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "ADVOCATE_ENROLLMENT"),

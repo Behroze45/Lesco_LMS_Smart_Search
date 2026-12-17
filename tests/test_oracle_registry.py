@@ -21,8 +21,17 @@ def test_oracle_registry_is_separate_from_development_registry():
         "office",
         "office_address",
         "area_of_practice",
+        "consumer",
+        "party_office",
+        "party_office_instruction",
+        "multi_office_case",
+        "cibs_deferment",
+        "cibs_deferment_withdrawal",
+        "cibs_user",
+        "counsel_engagement",
+        "case_approval",
     }
-    assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
+    assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
 
 def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
@@ -140,25 +149,17 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"case", "advocate"}),
         frozenset({"case", "case_proceeding"}),
         frozenset({"court_clerk", "court_clerk_designation"}),
-        frozenset({"direction_case", "court"}),
-        frozenset({"direction_case", "office"}),
-        frozenset({"direction_case", "case"}),
-        frozenset({"direction_case_action", "direction_case"}),
-        frozenset({"direction_case_action", "office"}),
-        frozenset({"advocate_payment", "advocate"}),
-        frozenset({"advocate_payment", "case"}),
     })
     for relationship in registry.relationship_definitions.values():
-        assert relationship.approved
         assert relationship.evidence
         assert registry.are_related(
             relationship.left_entity, relationship.right_entity
-        )
+        ) is relationship.approved
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
     try:
-        ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+        ORACLE_SCHEMA_REGISTRY.get_entity("users")
     except ValueError as error:
         assert "Unsupported LMS entity" in str(error)
     else:
@@ -221,4 +222,49 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
     }
+
+
+    for relationship_name in (
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
+        "counsel_engagement_case",
+        "counsel_engagement_advocate",
+        "case_approval_case",
+        "direction_case_court",
+        "direction_case_office",
+        "direction_case_source_case",
+        "direction_case_action_parent",
+        "direction_case_action_office",
+        "advocate_payment_advocate",
+        "advocate_payment_case",
+    ):
+        relationship = registry.get_relationship(relationship_name)
+        assert not relationship.approved
+        assert relationship.evidence
+        assert not registry.are_related(
+            relationship.left_entity, relationship.right_entity
+        )

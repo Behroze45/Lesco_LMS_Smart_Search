@@ -45,3 +45,15 @@ def test_oracle_prompt_describes_only_live_approved_relationships(monkeypatch):
     assert "court_clerk_designation" in generated_prompt
     assert "No cross-entity relationships are currently approved" not in generated_prompt
     assert "invent other relationships" in generated_prompt
+    assert "consumer and party_office as independent searchable record types" in generated_prompt
+    assert "Case-to-consumer and case-to-party_office are unvalidated candidate relationships" in generated_prompt
+    assert "__CONSUMER_REFERENCE_n__ maps only to consumer.reference_number" in generated_prompt
+    assert "__CONSUMER_PHONE_n__ maps only to consumer.contact_no" in generated_prompt
+    assert "__CIBS_REFERENCE_n__ maps only to cibs_deferment.reference_number" in generated_prompt
+    assert "__CONSUMER_ID_n__ maps only to consumer.customer_id" in generated_prompt
+    assert "__CIBS_CUSTOMER_ID_n__ maps only to cibs_deferment.customer_id" in generated_prompt
+    assert "CIBS deferment/customer/user and withdrawal/parent-document relationships are unvalidated" in generated_prompt
+    assert "CounselEngagements-to-Cases/Advocates and CaseApproval-to-Cases are also unvalidated" in generated_prompt
+    assert "party_office_instruction" in generated_prompt
+    assert "party_office_instruction-to-office_address relationship is also unvalidated" in generated_prompt
+    assert "MultiOfcCases-to-Cases and MultiOfcCases-to-OfficeAddress are unvalidated candidate relationships" in generated_prompt

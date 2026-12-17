@@ -31,6 +31,12 @@ ORACLE_IDENTIFIER_ROUTES: dict[str, IdentifierRoute] = {
     "EMAIL": IdentifierRoute(entity="advocate", field="email"),
     "BANK_ACCOUNT": IdentifierRoute(entity="advocate", field="bank_account_no"),
     "IP_ADDRESS": IdentifierRoute(entity="case", field="ip_address"),
+    "CONSUMER_REFERENCE": IdentifierRoute(entity="consumer", field="reference_number"),
+    "CONSUMER_PHONE": IdentifierRoute(entity="consumer", field="contact_no"),
+    "CIBS_REFERENCE": IdentifierRoute(entity="cibs_deferment", field="reference_number"),
+    "CONSUMER_ID": IdentifierRoute(entity="consumer", field="customer_id"),
+    "CONSUMER_ADDRESS": IdentifierRoute(entity="consumer", field="address"),
+    "CIBS_CUSTOMER_ID": IdentifierRoute(entity="cibs_deferment", field="customer_id"),
 }
 
 

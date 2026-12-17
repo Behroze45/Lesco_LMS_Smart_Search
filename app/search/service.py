@@ -74,11 +74,11 @@ def _fallback_clarification(user_query: str) -> str:
     if language == "urdu":
         return (
             f"آپ {subject} کے بارے میں کس قسم کا LMS ریکارڈ چاہتے ہیں؟ "
-            "کیا یہ وکیل، کیس، عدالتی کارروائی یا ڈائریکشن کیس ہے؟"
+            "کیا یہ وکیل، صارف، کیس، عدالتی کارروائی، ڈائریکشن کیس یا پارٹی آفس ہے؟"
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
-            record_types = "advocate, case, proceeding ya direction case"
+            record_types = "advocate, consumer, case, proceeding, direction case, party office ya CIBS deferment/withdrawal"
         else:
             record_types = "advocate, consumer, ya case"
         return (
@@ -87,7 +87,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     return (
         f"Are you asking about {subject} as an advocate or a case record? "
-        "or a case proceeding or direction case?"
+        "consumer, a case proceeding, a direction case, or a party office record?"
     )
 
 
@@ -141,10 +141,10 @@ def is_missing_value_request(user_query: str) -> bool:
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
     if re.search(r"[\u0600-\u06ff]", user_query):
-        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز، پارٹی آفسز یا CIBS ڈیفرمنٹس؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
-        entities = "advocates, cases, proceedings, ya direction cases"
+        entities = "advocates, consumers, cases, proceedings, direction cases, party offices, CIBS deferments ya withdrawals"
     else:
         entities = "advocates, consumers, ya cases"
     if any(
@@ -264,6 +264,14 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
         "office_address": r"\b(office\s+addresses?|party\s+office\s+addresses?)\b",
         "area_of_practice": r"\b(areas?\s+of\s+practice|practice\s+areas?)\b",
         "tariff": r"\b(tariffs?|tariff\s+codes?)\b",
+        "party_office": r"\b(party\s+offices?)\b",
+        "party_office_instruction": r"\b(party\s+office\s+instructions?|office\s+instructions?)\b",
+        "multi_office_case": r"\b(multi(?:ple)?\s+office\s+cases?)\b",
+        "cibs_deferment": r"\b(cibs\s+deferments?|deferments?)\b",
+        "cibs_deferment_withdrawal": r"\b(cibs\s+withdrawals?|deferment\s+withdrawals?)\b",
+        "cibs_user": r"\b(cibs\s+users?)\b",
+        "counsel_engagement": r"\b(counsel\s+engagements?|engagement\s+records?)\b",
+        "case_approval": r"\b(case\s+approvals?|approval\s+records?)\b",
     }
     subject = subject_patterns.get(entity)
     if subject is None:
@@ -450,7 +458,7 @@ def run_search(
         }
         has_typed_identifier = bool(
             identifier_kinds.intersection(
-                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS"}
+                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID", "CONSUMER_ADDRESS"}
             )
         )
 

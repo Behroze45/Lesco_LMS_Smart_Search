@@ -153,7 +153,79 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
     adapter = _adapter()
 
     with pytest.raises(ValueError, match="Unsupported LMS entity"):
-        adapter._validate(OracleQuery(entity="consumer", columns=("consumer_name",)))
+        adapter._validate(OracleQuery(entity="users", columns=("id",)))
+
+    with pytest.raises(ValueError, match="unfiltered scans"):
+        adapter._validate(
+            OracleQuery(
+                entity="consumer",
+                columns=("consumer_name", "reference_number", "contact_no"),
+            )
+        )
+    adapter._validate(
+        OracleQuery(
+            entity="consumer",
+            columns=("consumer_name", "reference_number", "contact_no"),
+            filters=(OracleFilter("reference_number", "equals", "12345678901234"),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="party_office",
+            columns=("name", "status", "created_at"),
+            filters=(OracleFilter("name", "contains", "Legal"),),
+            sort_by=(OracleSort("created_at", "desc"),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="party_office_instruction",
+            columns=("instruction_text", "status"),
+            filters=(OracleFilter("status", "equals", 1),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="multi_office_case",
+            columns=("case_id", "office_address_id"),
+            filters=(OracleFilter("case_id", "equals", 42),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_deferment",
+            columns=("reference_number", "deferred_amount", "order_status"),
+            filters=(OracleFilter("reference_number", "equals", "12345678901234"),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_deferment_withdrawal",
+            columns=("parent_doc_id", "withdrawal_amount", "withdrawal_date"),
+            filters=(OracleFilter("parent_doc_id", "equals", 1001),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="cibs_user",
+            columns=("name", "designation"),
+            filters=(OracleFilter("name", "contains", "Legal"),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="counsel_engagement",
+            columns=("engaged_on", "cancel_reason"),
+            filters=(OracleFilter("case_id", "equals", 100),),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="case_approval",
+            columns=("approval_status", "reviewed_datetime"),
+            filters=(OracleFilter("approval_status", "equals", "Approved"),),
+        )
+    )
 
     with pytest.raises(ValueError, match="Select between"):
         adapter._validate(OracleQuery(entity="case", columns=()))
