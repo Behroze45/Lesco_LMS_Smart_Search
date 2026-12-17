@@ -50,6 +50,18 @@ _ENROLLMENT_CONTEXT_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+_CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
+    r"\b(?:consumer|customer)\s+(?:contact|phone|mobile)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>(?:03\d{2}[- ]?\d{7}|\+?92[- ]?3\d{2}[- ]?\d{7}))(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
 # This product accepts natural-language search, not SQL fragments. Detect
 # common tautology, UNION, statement-stacking and SQL-comment payloads before
 # the query reaches the LLM. A plain apostrophe is deliberately not rejected.
@@ -133,20 +145,9 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
                 return add_replacement(kind, match.group(kind))
         raise ValueError("Unsupported sensitive identifier pattern.")
 
-    _CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
-    r"\b(?:consumer|customer)\s+(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
-    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
-    re.IGNORECASE,
-)
-
-_CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
-    r"\b(?:consumer|customer)\s+(?:contact|phone|mobile)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
-    r"(?P<value>(?:03\d{2}[- ]?\d{7}|\+?92[- ]?3\d{2}[- ]?\d{7}))(?![A-Za-z0-9])",
-    re.IGNORECASE,
-)
-
-# Contextual labels disambiguate account, NTN and enrollment values.
-    # Unlabelled numeric case/file numbers remain untouched.
+    # Contextual labels disambiguate consumer references, contact numbers,
+    # bank accounts, NTN and enrollment values. Unlabelled numeric values remain
+    # untouched unless they match a globally unambiguous identifier pattern.
     contextual_text = _CONSUMER_REFERENCE_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "CONSUMER_REFERENCE"),
         normalized_query,
@@ -157,7 +158,7 @@ _CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
     )
     contextual_text = _BANK_ACCOUNT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "BANK_ACCOUNT"),
-        normalized_query,
+        contextual_text,
     )
     contextual_text = _ENROLLMENT_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "ADVOCATE_ENROLLMENT"),
