@@ -51,7 +51,7 @@ _ENROLLMENT_CONTEXT_PATTERN = re.compile(
 )
 
 _FIR_CUSTOMER_ID_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:FIR|theft)\\s+customer\\s+(?:ID|number|no\\.?|#)\\s*[:#-]?\\s*(?P<value>\\d{1,20})(?![A-Za-z0-9])",
+    r"\b(?:FIR|theft)\s+customer\s+(?:ID|number|no\.?|#)\s*[:#-]?\s*(?P<value>\d{1,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
