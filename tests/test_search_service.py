@@ -206,9 +206,20 @@ class TestSearchServiceMasking(unittest.TestCase):
             ],
             explanation="Consumer profile lookup.",
         )
-        with patch(
-            "app.search.service.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.FILTERABLE_FIELDS", {
+                "consumer": {
+                    name
+                    for name, field in ORACLE_SCHEMA_REGISTRY.get_entity(
+                        "consumer"
+                    ).fields.items()
+                    if field.filterable
+                },
+            }),
         ):
             self.assertIn(
                 "Reference No ya Customer ID",
