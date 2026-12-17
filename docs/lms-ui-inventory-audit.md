@@ -117,7 +117,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Civil & Criminal by Reference | 6 filters, 42 output columns | Advocate contact/address columns are visible but restricted; case type and reference semantics need validation |
 | Color Wise Cases | 10 filters, 10 output columns | Color thresholds and Red (>6 months) business rule need report-level parity; large advocate option list is not copied here |
 | Advocate Efficiency | 11 filters, 16 output columns | Win/loss/total/percentage/assigned/activity calculations need source and formula validation; contact field restricted |
-| Counsel-wise | 4 filters | No result headers captured; counsel engagement table was empty in test DB; blocked |
+| Counsel-wise | 4 filters | `CounselEngagements` (9/9 columns) is now mapped independently; test DB was previously empty, so report output/joins still require live validation. |
 | Office-wise Tracking | 2 filters, 8 output columns | Office hierarchy and category totals need exact source/formula validation |
 | Stay Orders > 6 Months | Threshold selector | No output headers captured; stay-status/date rules need evidence |
 | Recovery Report | 9 filters | No output headers captured; billing/connection/payment sources require separate approval |
@@ -131,7 +131,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Court Clerk Report | 1 filter, 7 output columns | `TBL_CourtClerk.MobileNo` is mapped and user-visible; phone values are masked before LLM processing. Report parity still requires validation. |
 | Assistant Performance | 3 filters, 3 output columns | Assistant identity and case-count attribution need source validation |
 | Daily Diary | 8 filters, 12 output columns | Proceeding mapping exists; court/counsel/party-office mappings and date/row semantics need validation |
-| Fee Bills | 9 filters, 24 output columns | Engagement letter, bill, approval and payment source mapping not complete |
+| Fee Bills | 9 filters, 24 output columns | Cases fee fields plus `CounselEngagements` (9/9) and `CaseApproval` (8/8) are mapped independently. Bill submission date, engagement-letter date, fee amount, payment type and Fee Bill Approved semantics remain unresolved; do not alias similar columns without evidence. |
 | Direction Cases | 5 filters, 15 output columns | Parent fields mapped; action history table empty and no action relationship approved |
 | Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` (9/9 columns) and `PartyOfficeInstructions` (8/8 columns) are independently mapped. The declared Instructions-to-OfficeAddress join remains disabled pending live row-preservation validation. |
 | Multi Office Cases | Relationship-backed case/office-address data | `MultiOfcCases` (3/3 columns) is independently mapped. Its declared Cases and OfficeAddress joins remain disabled pending live row-preservation validation. |
