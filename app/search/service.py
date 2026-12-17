@@ -210,18 +210,26 @@ def _consumer_unsupported_mode_clarification(user_query: str) -> str | None:
         return None
     if "consumer" not in mentioned_entity_types(user_query):
         return None
-    if not any(pattern.search(user_query) for pattern in _CONSUMER_UNSUPPORTED_MODE_PATTERNS):
+    masked_identifiers = mask_sensitive_identifiers(user_query)
+    has_unmapped_identifier = any(
+        item.kind in {"PHONE", "CNIC", "NTN", "EMAIL", "BANK_ACCOUNT", "IP_ADDRESS"}
+        for item in masked_identifiers.replacements.values()
+    )
+    if not has_unmapped_identifier and not any(
+        pattern.search(user_query) for pattern in _CONSUMER_UNSUPPORTED_MODE_PATTERNS
+    ):
         return None
     if _query_language(user_query) == "roman_urdu":
         return (
             "Consumer Profile Search ki current verified mapping mein CNIC, NTN, "
-            "Old Reference No aur Meter Number available nahi hain. Filhal Reference "
-            "No ya Customer ID se search kar sakta hoon. Kaunsa identifier use karna hai?"
+            "phone/contact, email, Old Reference No aur Meter Number searchable nahi hain. "
+            "Filhal Reference No ya Customer ID se search kar sakta hoon. "
+            "Kaunsa identifier use karna hai?"
         )
     return (
-        "The current verified Consumer Profile mapping does not include CNIC, NTN, "
-        "Old Reference No, or Meter Number. I can search by Reference No or Customer ID. "
-        "Which one should I use?"
+        "The current verified Consumer Profile mapping does not support CNIC, NTN, "
+        "phone/contact, email, Old Reference No, or Meter Number searches. "
+        "I can search by Reference No or Customer ID. Which one should I use?"
     )
 
 
