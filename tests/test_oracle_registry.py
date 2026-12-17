@@ -29,6 +29,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "document_record",
         "legacy_document",
         "counsel_engagement",
+        "case_approval",
         "case_status",
         "nature_of_case",
         "nature_of_dispute",
@@ -99,9 +100,23 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert practice.physical_table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
     assert practice.key_review == "candidate_key_live_validated_unique"
+    approval = ORACLE_SCHEMA_REGISTRY.get_entity("case_approval")
+    assert approval.physical_table == "CaseApproval"
+    assert approval.key_columns == ("CaseApprovalId",)
+    assert approval.key_review == "declared_primary_key"
 
 
 def test_oracle_registry_retains_logical_to_physical_column_mapping():
+    approval_status = ORACLE_SCHEMA_REGISTRY.get_field(
+        "case_approval", "approval_status"
+    )
+    assert approval_status.physical_column == "ApprovalStatus"
+    assert approval_status.displayable and approval_status.filterable
+    review_remarks = ORACLE_SCHEMA_REGISTRY.get_field(
+        "case_approval", "review_remarks"
+    )
+    assert review_remarks.physical_column == "ReviewRemarks"
+    assert review_remarks.displayable and review_remarks.filterable
     case_number = ORACLE_SCHEMA_REGISTRY.get_field("case", "case_number")
 
     assert case_number.name == "case_number"
