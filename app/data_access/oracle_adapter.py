@@ -826,6 +826,7 @@ class OracleReadOnlyDataAccess:
                 )
             )
         )
+        joined_entities = {"case"}
         for relationship in ordered_relationships:
             left = tables[relationship.left_entity]
             right = tables[relationship.right_entity]
@@ -835,20 +836,23 @@ class OracleReadOnlyDataAccess:
                 right_column = func.to_number(right_column)
             elif relationship.right_column_cast is not None:
                 raise ValueError("Unsupported approved relationship column cast.")
-            traversing_from_left = relationship.left_entity in {
-                "case",
-                *(item.left_entity for item in ordered_relationships[:ordered_relationships.index(relationship)]),
-                *(item.right_entity for item in ordered_relationships[:ordered_relationships.index(relationship)]),
-            }
-            if relationship.join_type == "left_outer" and not traversing_from_left:
+
+            left_joined = relationship.left_entity in joined_entities
+            right_joined = relationship.right_entity in joined_entities
+            if left_joined == right_joined:
+                raise ValueError("Approved lookup joins do not form a simple join tree.")
+            if relationship.join_type == "left_outer" and not left_joined:
                 raise ValueError(
-                    "LEFT OUTER relationships can only be traversed from their preserved left entity."
+                    "LEFT OUTER relationships must preserve their left entity."
                 )
-            next_table = right if traversing_from_left else left
+            next_table = right if left_joined else left
             statement = statement.join(
                 next_table,
                 left_column == right_column,
                 isouter=relationship.join_type == "left_outer",
+            )
+            joined_entities.add(
+                relationship.right_entity if left_joined else relationship.left_entity
             )
 
         def expression(item: OracleFilter):
@@ -860,9 +864,13 @@ class OracleReadOnlyDataAccess:
             )
 
         if request.filters:
-            statement = statement.where(and_(*(expression(item) for item in request.filters)))
+            statement = statement.where(
+                and_(*(expression(item) for item in request.filters))
+            )
         if request.any_of:
-            statement = statement.where(or_(*(expression(item) for item in request.any_of)))
+            statement = statement.where(
+                or_(*(expression(item) for item in request.any_of))
+            )
         for item in request.sort_by:
             entity = item.entity or request.entity
             target = ranked if entity == "case_proceeding" else tables[entity]
