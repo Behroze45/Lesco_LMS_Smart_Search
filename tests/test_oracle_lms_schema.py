@@ -434,6 +434,7 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             ["SUBDIV_CODE", "SUBDIV_NAME", "DIV_CODE", "DIV_NAME",
              "CIR_CODE", "CIR_NAME", "REG_CODE", "REG_NAME"],
         ),
+        _table("Users", ["UserId", "UserName"], ["UserId"]),
         _table(
             "CaseStatus",
             ["CaseStatusId", "CaseStatusName", "Status"],
