@@ -511,6 +511,18 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         ),
     ),
 
+    "multi_office_case": OracleEntityMapping(
+        entity="multi_office_case",
+        table="MultiOfcCases",
+        key_columns=("MultiOfcCaseId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            multi_office_case_id=OracleFieldMapping("MultiOfcCaseId", "Multi Office Case ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
+        ),
+    ),
+
 })
 
 
@@ -734,6 +746,39 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "PartyOfficeInstructions.OfficeAddressId to OfficeAddress.OfficeAddressId. "
             "Live row-count, NULL, match-rate and row-preservation checks have not "
             "yet been completed; keep this relationship disabled pending validation."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="multi_office_case_case",
+        left_entity="multi_office_case",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares a validated foreign key from "
+            "MultiOfcCases.CaseId to Cases.CaseId. Live row counts, match rates "
+            "and duplicate fan-out have not yet been validated; keep disabled."
+        ),
+        production_ready=False,
+    ),
+    OracleRelationshipMapping(
+        name="multi_office_case_address",
+        left_entity="multi_office_case",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares a validated foreign key from "
+            "MultiOfcCases.OfficeAddressId to OfficeAddress.OfficeAddressId. "
+            "Live row counts, match rates and duplicate fan-out have not yet "
+            "been validated; keep disabled."
         ),
         production_ready=False,
     ),
