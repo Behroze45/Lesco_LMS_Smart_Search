@@ -447,7 +447,7 @@ def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
         settings.database_type == "oracle"
         and bool(
             re.search(
-                r"\\badvocate\\s+efficiency\\s+report\\b",
+                r"\badvocate\s+efficiency\s+report\b",
                 user_query,
                 re.IGNORECASE,
             )
