@@ -12,6 +12,7 @@ from app.search.entity_intent import mentioned_entity_types
     [
         ("party offices ki list dikhao", {"party_office"}),
         ("daily diary ki list dikhao", {"case_proceeding"}),
+        ("Initiated Cases dikhao", {"case"}),
         ("Decided Cases dikhao", {"case"}),
         ("Unattended Cases dikhao", {"case"}),
         ("Court Clerk Report dikhao", {"court_clerk"}),
@@ -75,6 +76,8 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "Do not invent Station labels, Total/Win/Loss counts" in prompt
     assert "Daily Diary is an explicitly captured LMS screen" in prompt
     assert "Decided Cases is an explicitly captured LMS screen" in prompt
+    assert "Initiated Cases is an explicitly captured LMS report" in prompt
+    assert "Do not infer FILE NO, COURT, ENTRY DATE" in prompt
     assert "Unattended Cases is an explicitly captured LMS report" in prompt
     assert "Court Clerk Report is an explicitly captured report" in prompt
     assert "Do not include USER NAME or MOBILE NO" in prompt
