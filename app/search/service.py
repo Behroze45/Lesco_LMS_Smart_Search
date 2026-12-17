@@ -533,6 +533,8 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     # CaseType labels are unresolved, and FileNo is ambiguous with DirectionCases.
     # Advocate contact/address are explicitly excluded as sensitive UI fields.
     # The UI's CASE STATUS is the latest proceeding status, not the case Category.
+    # Supported controls: exact Reference Number and Next Hearing date bounds.
+    # Case Type labels and Entry Date bounds remain disabled pending verified semantics.
     case_fields = (
         "case_number",
         "title",
@@ -589,6 +591,7 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         for table in plan.result_tables
     ]
     return plan.model_copy(update={"result_tables": updated_tables})
+
 
 def _is_unattended_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Unattended Cases screen without guessing its criteria."""
