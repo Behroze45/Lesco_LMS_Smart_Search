@@ -24,6 +24,10 @@ def test_oracle_registry_is_separate_from_development_registry():
         "party_office",
         "party_office_instruction",
         "multi_office_case",
+        "case_attachment",
+        "document",
+        "document_record",
+        "legacy_document",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -69,6 +73,19 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert office_address.physical_table == "OfficeAddress"
     assert office_address.key_columns == ("OfficeAddressId",)
     assert office_address.key_review == "candidate_key_live_validated_unique"
+    attachment = ORACLE_SCHEMA_REGISTRY.get_entity("case_attachment")
+    assert attachment.physical_table == "CaseAttachments"
+    assert attachment.key_columns == ("AttachmentId",)
+    document = ORACLE_SCHEMA_REGISTRY.get_entity("document")
+    assert document.physical_table == "Documents"
+    assert document.key_columns == ("DocumentId",)
+    assert document.key_review == "candidate_key_live_validated_unique"
+    document_record = ORACLE_SCHEMA_REGISTRY.get_entity("document_record")
+    assert document_record.physical_table == "DOCUMENTS"
+    assert document_record.key_columns == ("DOCUMENTID",)
+    legacy_document = ORACLE_SCHEMA_REGISTRY.get_entity("legacy_document")
+    assert legacy_document.physical_table == "DOCUMENTSOLD"
+    assert legacy_document.key_columns == ()
     practice = ORACLE_SCHEMA_REGISTRY.get_entity("area_of_practice")
     assert practice.physical_table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
@@ -134,6 +151,11 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
         "area_of_practice", "status"
     )
     assert practice_status.physical_column == "Status"
+    legacy_clob = ORACLE_SCHEMA_REGISTRY.get_field(
+        "legacy_document", "written_statement"
+    )
+    assert legacy_clob.physical_column == "WRITTENSTATEMENT"
+    assert legacy_clob.displayable and legacy_clob.filterable
 
 
 def test_oracle_registry_activates_only_live_approved_relationships():
