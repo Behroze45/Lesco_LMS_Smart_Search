@@ -30,6 +30,8 @@ def test_oracle_registry_is_separate_from_development_registry():
         "cibs_user",
         "counsel_engagement",
         "case_approval",
+        "fir_detection",
+        "subdivision_hierarchy",
     }
     assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -236,6 +238,7 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "counsel_engagement_case",
         "counsel_engagement_advocate",
         "case_approval_case",
+        "fir_detection_case",
     }
 
 
@@ -254,6 +257,7 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "counsel_engagement_case",
         "counsel_engagement_advocate",
         "case_approval_case",
+        "fir_detection_case",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
