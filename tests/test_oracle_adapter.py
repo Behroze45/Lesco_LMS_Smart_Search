@@ -1169,3 +1169,47 @@ def test_left_outer_one_to_many_keeps_parents_without_children():
     assert results[0]["table"].rows == [{"Case Number": "W.P. 456"}]
     assert results[1]["table"].rows == []
 
+
+
+
+def test_latest_proceeding_amount_query_compiles_ranked_join_and_amount_bounds():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("CaseStatusId", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DisputedAmount", Numeric),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "disputed_amount"),
+        ),
+        filters=(
+            OracleFilter("disputed_amount", "greater_than", 0, entity="case_proceeding"),
+            OracleFilter("disputed_amount", "less_or_equal", 100000, entity="case_proceeding"),
+        ),
+    )
+
+    assert adapter._is_latest_proceeding_amount_query(request)
+    statement = adapter._build_latest_proceeding_statement(
+        {"case": cases, "case_proceeding": proceedings}, request
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert "ROW_NUMBER() OVER (PARTITION BY" in sql
+    assert '"CaseProceedingId" DESC' in sql
+    assert '"CaseProceeding"."DisputedAmount" >' in sql
+    assert '"CaseProceeding"."DisputedAmount" <=' in sql
+    assert 100000 in compiled.params.values()
