@@ -165,6 +165,28 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
         restore_sensitive_identifiers(cibs_plan, cibs.replacements)
         self.assertEqual(consumer_plan.result_tables[0].filters[0].value, "123456789")
         self.assertEqual(cibs_plan.result_tables[0].filters[0].value, "987654321")
+    def test_masks_consumer_address_before_llm(self):
+        result = mask_sensitive_identifiers(
+            "Find customer with address 12 Main Street Lahore and tariff A1"
+        )
+        self.assertNotIn("12 Main Street Lahore", result.text)
+        self.assertIn("__CONSUMER_ADDRESS_1__", result.text)
+        self.assertIn("and tariff A1", result.text)
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[ResultTablePlan(
+                title="Consumers",
+                base_entity="consumer",
+                columns=[FieldReference(entity="consumer", field="consumer_name")],
+                filters=[FilterCondition(entity="consumer", field="address", operator="equals", value="__CONSUMER_ADDRESS_1__")],
+            )],
+            explanation="Consumer by address",
+        )
+        with patch("app.security.identifier_registry.settings") as config:
+            config.database_type = "oracle"
+            validate_sensitive_identifier_usage(plan, result.replacements)
+        restore_sensitive_identifiers(plan, result.replacements)
+        self.assertEqual(plan.result_tables[0].filters[0].value, "12 Main Street Lahore")
     def test_masks_pakistani_mobile_number_with_typed_token(self):
         result = mask_sensitive_identifiers(
             "Find advocate with number 03245886954"
