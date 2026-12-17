@@ -133,7 +133,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 | Daily Diary | 8 filters, 12 output columns | Proceeding mapping exists; court/counsel/party-office mappings and date/row semantics need validation |
 | Fee Bills | 9 filters, 24 output columns | Engagement letter, bill, approval and payment source mapping not complete |
 | Direction Cases | 5 filters, 15 output columns | Parent fields mapped; action history table empty and no action relationship approved |
-| Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` directory fields are mapped; `PartyOfficeInstructions` and any joins remain a separate evidence/coverage task. |
+| Party Offices | 5 form fields, 4 output columns | `PARTYOFFICES` (9/9 columns) and `PartyOfficeInstructions` (8/8 columns) are independently mapped. The declared Instructions-to-OfficeAddress join remains disabled pending live row-preservation validation. |
 | Consumer Profile Search | Identity search selector with six identifier types | `TBL_CUSTOMERS` all 19 physical columns are mapped; reference/contact identifiers are masked before the LLM. Validate profile lookup semantics and report parity against the original UI. |
 | Add Court | Category/name form and 3-column list | Read-only search is not a write capability; court category lookup and Cases relationship unresolved |
 | Clerk Compliance | 6 filters | No result headers captured; compliance rule/source not mapped |
