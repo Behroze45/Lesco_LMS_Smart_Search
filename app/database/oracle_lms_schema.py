@@ -531,8 +531,8 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
     "legacy_document": OracleEntityMapping(
         entity="legacy_document",
         table="DOCUMENTSOLD",
-        key_columns=(),
-        key_review="no_declared_or_validated_key_read_only",
+        key_columns=("ROWID",),
+        key_review="oracle_rowid_pseudocolumn_read_only",
         fields=_fields(
             document_id=OracleFieldMapping("DOCUMENTID", "Document ID", "numeric"),
             document_name=OracleFieldMapping("DOCUMENTNAME", "Document Name", "text"),
@@ -854,6 +854,11 @@ def validate_oracle_mappings(
         columns_by_name = {column.name.casefold(): column for column in table.columns}
         available_columns = set(columns_by_name)
         for key_column in entity.key_columns:
+            if (
+                entity.key_review == "oracle_rowid_pseudocolumn_read_only"
+                and key_column == "ROWID"
+            ):
+                continue
             if key_column.casefold() not in available_columns:
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
 
