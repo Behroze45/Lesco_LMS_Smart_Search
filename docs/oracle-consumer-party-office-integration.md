@@ -37,7 +37,7 @@ All 19 physical columns are mapped as displayable and filterable:
 | REGNAME | region_name | text |
 
 Sensitive-value boundary:
-- Consumer reference numbers are replaced with request-scoped `__CONSUMER_REFERENCE_n__` placeholders before the LLM call and routed only to `consumer.reference_number` in Python.
+- Consumer reference numbers and customer IDs are replaced with request-scoped `__CONSUMER_REFERENCE_n__` and `__CONSUMER_ID_n__` placeholders before the LLM call and routed only to `consumer.reference_number` / `consumer.customer_id` in Python.
 - Explicitly labelled consumer/customer contact numbers are replaced with `__CONSUMER_PHONE_n__` and routed only to `consumer.contact_no`.
 - The original values are retained only in request-scoped Python memory and restored only after Python validates placeholder placement and exact-field routing. They are used in parameterized Oracle predicates; they are not sent to the LLM.
 - User-facing result values are not masked by this LLM boundary.
@@ -126,7 +126,7 @@ Logical fields: `doc_id`, `parent_doc_id`, `customer_id`, `bill_cycle_id`, `with
 
 Logical fields: `user_id`, `login`, `name`, `erp_number`, `designation`.
 
-CIBS deferment reference numbers are masked before LLM processing as `__CIBS_REFERENCE_n__` and routed only to `cibs_deferment.reference_number` in Python. The sync/control table `TBL_CIBS_DEFER_SYNC` remains excluded because it is integration infrastructure rather than an LMS business record.
+CIBS deferment reference numbers and customer IDs are masked before LLM processing as `__CIBS_REFERENCE_n__` and `__CIBS_CUSTOMER_ID_n__`, routed only to `cibs_deferment.reference_number` / `cibs_deferment.customer_id` in Python. The sync/control table `TBL_CIBS_DEFER_SYNC` remains excluded because it is integration infrastructure rather than an LMS business record.
 
 Candidate relationships (customer IDs, parent deferment IDs and user IDs) are recorded as unapproved. The read-only validator `scripts/validate_oracle_consumer_cibs.py` must be run and its aggregate match-rate results reviewed before any join is enabled.
 
