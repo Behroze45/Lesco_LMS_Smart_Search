@@ -89,6 +89,7 @@ def build_prompt(
             "Disputed Amount range (greater than zero and up to 100000) and retrieves "
             "the amount from the latest CaseProceeding row. Include case fields the "
             "user asks for; the report amount is supplied from the proceeding relation. "
+            "Pending Cases is an explicitly captured LMS report. For requests for Pending Cases, use case as the base_entity and enforce the verified CaseStatus lookup label 'Pending' through the approved case_status_lookup relationship. Do not filter the numeric Cases.Status field or guess a status code. Include mapped CaseNo, FIRNo, FIRDate, PoliceStation, CaseName, Plaintiff, Defendant and InstitutionDate fields, Advocate Name through the approved Case-to-Advocate relationship, and CaseStatusName through the approved Case-to-CaseStatus relationship. The original Pending Cases UI also shows Court, Subdivision, Division, Circle and Region; do not invent those mappings or substitute numeric IDs for names. The # column is a generated row number, not a source field. " +
             "Archived Cases is an explicitly captured LMS screen. For a request "
             "for Archived Cases, use case as the base_entity. Python enforces the "
             "confirmed CaseStatus lookup label 'Archived Cases' through the approved "
