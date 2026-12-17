@@ -6,7 +6,7 @@ from typing import Literal
 
 from app.search.schemas import SearchPlan
 
-IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE", "CIBS_REFERENCE"]
+IdentifierKind = Literal["PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CONSUMER_REFERENCE", "CONSUMER_PHONE", "CIBS_REFERENCE", "CONSUMER_ID", "CIBS_CUSTOMER_ID"]
 
 # Convert Urdu/Arabic-Indic digits to ASCII before detection and DB matching.
 _DIGIT_TRANSLATION = str.maketrans(
@@ -47,6 +47,16 @@ _BANK_ACCOUNT_CONTEXT_PATTERN = re.compile(
 _ENROLLMENT_CONTEXT_PATTERN = re.compile(
     r"\b(?:enrollment|enrolment)\s*(?:number|no\.?|#)\s*[:#-]?\s*"
     r"(?P<value>\d+)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CIBS_CUSTOMER_ID_CONTEXT_PATTERN = re.compile(
+    r"\\bCIBS\\s+customer\\s+(?:ID|number|no\\.?|#)\\s*[:#-]?\\s*(?P<value>\\d{1,20})(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+_CONSUMER_ID_CONTEXT_PATTERN = re.compile(
+    r"\\b(?:consumer|customer)\\s+(?:ID|number|no\\.?|#)\\s*[:#-]?\\s*(?P<value>\\d{1,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -154,9 +164,17 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
     # Contextual labels disambiguate consumer references, contact numbers,
     # bank accounts, NTN and enrollment values. Unlabelled numeric values remain
     # untouched unless they match a globally unambiguous identifier pattern.
+    contextual_text = _CIBS_CUSTOMER_ID_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CIBS_CUSTOMER_ID"),
+        normalized_query,
+    )
+    contextual_text = _CONSUMER_ID_CONTEXT_PATTERN.sub(
+        lambda match: replace_contextual(match, "CONSUMER_ID"),
+        contextual_text,
+    )
     contextual_text = _CIBS_REFERENCE_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "CIBS_REFERENCE"),
-        normalized_query,
+        contextual_text,
     )
     contextual_text = _CONSUMER_REFERENCE_CONTEXT_PATTERN.sub(
         lambda match: replace_contextual(match, "CONSUMER_REFERENCE"),
