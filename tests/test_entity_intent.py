@@ -5,7 +5,12 @@ from unittest.mock import MagicMock, patch
 
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.search.entity_intent import mentioned_entity_types
-from app.search.schemas import FieldReference, FilterCondition, ResultTablePlan, SearchPlan
+from app.search.schemas import (
+    FieldReference,
+    FilterCondition,
+    ResultTablePlan,
+    SearchPlan,
+)
 from app.search.service import run_search as _run_search
 
 
