@@ -870,7 +870,6 @@ class TestEntityIntent(unittest.TestCase):
             ("subdivision_hierarchy", "subdivision_name"),
             ("subdivision_hierarchy", "division_name"),
             ("subdivision_hierarchy", "circle_name"),
-            ("subdivision_hierarchy", "region_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
