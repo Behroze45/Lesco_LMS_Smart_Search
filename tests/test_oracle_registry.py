@@ -279,6 +279,9 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "case_status_lookup",
+        "case_nature_of_case_lookup",
+        "case_nature_of_dispute_lookup",
     }
 
 
