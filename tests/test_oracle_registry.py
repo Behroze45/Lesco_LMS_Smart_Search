@@ -163,6 +163,15 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
     assert engagement_date.physical_column == "EngagedOn"
     assert engagement_date.displayable and engagement_date.filterable
     assert engagement_date.sortable
+    engaged_by = ORACLE_SCHEMA_REGISTRY.get_field("counsel_engagement", "engaged_by")
+    cancelled_by = ORACLE_SCHEMA_REGISTRY.get_field("counsel_engagement", "cancelled_by")
+    cancel_reason = ORACLE_SCHEMA_REGISTRY.get_field("counsel_engagement", "cancel_reason")
+    assert engaged_by.physical_column == "EngagedBy"
+    assert cancelled_by.physical_column == "CancelledBy"
+    assert cancel_reason.physical_column == "CancelReason"
+    assert all(field.displayable and field.filterable for field in (
+        engaged_by, cancelled_by, cancel_reason
+    ))
     legacy_clob = ORACLE_SCHEMA_REGISTRY.get_field(
         "legacy_document", "written_statement"
     )
