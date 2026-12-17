@@ -479,6 +479,64 @@ class TestEntityIntent(unittest.TestCase):
         self.assertNotIn(("case", "party_office_id"), selected)
         fake_db.execute_search.assert_called_once()
 
+    def test_initiated_cases_screen_selects_only_mapped_ui_fields(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Initiated Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                ),
+            ],
+            explanation="Showing Initiated Cases.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search("Initiated Cases dikhao", data_access=fake_db)
+
+        self.assertEqual(outcome.action, "search")
+        selected = {
+            (column.entity, column.field)
+            for column in outcome.plan.result_tables[0].columns
+        }
+        self.assertEqual(
+            selected,
+            {
+                ("case", "case_number"),
+                ("case", "fir_number"),
+                ("case", "fir_date"),
+                ("case", "police_station"),
+                ("case", "title"),
+                ("case", "plaintiff"),
+                ("case", "defendant"),
+                ("advocate", "name"),
+                ("case", "filing_date"),
+            },
+        )
+        self.assertNotIn(("case", "file_number"), selected)
+        self.assertNotIn(("case", "court_id"), selected)
+        self.assertNotIn(("case", "status"), selected)
+        fake_db.execute_search.assert_called_once()
+
     def test_decided_cases_screen_selects_only_verified_columns(self):
         plan = SearchPlan(
             operation="search",
