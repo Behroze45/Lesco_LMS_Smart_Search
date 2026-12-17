@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, exists, func, literal_column, or_, select
+from sqlalchemy import MetaData, Table, and_, exists, func, literal, literal_column, or_, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
 
@@ -846,9 +846,15 @@ class OracleReadOnlyDataAccess:
         for index, ref in enumerate(refs):
             target = ranked if ref.entity == "case_proceeding" else join_targets[ref.entity]
             field = self._registry.get_field(ref.entity, ref.field)
-            selected.append(
-                self._column(target, field.physical_column).label(f"result_{index}")
-            )
+            if ref.entity == "case" and ref.field == "case_type":
+                # The original LMS exposes Civil/Criminal labels, but Oracle's
+                # Cases.CaseType numeric codes have no verified label lookup yet.
+                # Preserve the UI column as NULL rather than leak an internal ID.
+                selected.append(literal(None).label(f"result_{index}"))
+            else:
+                selected.append(
+                    self._column(target, field.physical_column).label(f"result_{index}")
+                )
         statement = (
             select(*selected)
             .select_from(
