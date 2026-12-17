@@ -84,7 +84,7 @@ class OracleReadOnlyDataAccess:
 
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
-        if not entity.physical_table or not entity.key_columns:
+        if not entity.physical_table:
             raise ValueError("Oracle entity has no reviewed physical table/key.")
         if not 1 <= len(request.columns) <= MAX_COLUMNS:
             raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
