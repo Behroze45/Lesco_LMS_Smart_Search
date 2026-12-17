@@ -388,14 +388,10 @@ class OracleReadOnlyDataAccess:
                 request.entity in {
                     "advocate",
                     "direction_case",
-                    "direction_case_action",
                     "advocate_payment",
                     "court_clerk",
                     "court",
-                    "office",
-                    "office_address",
-                    "area_of_practice",
-                    "tariff",
+                    "party_office",
                 }
                 and request.limit >= min(500, settings.query_max_limit)
                 and not request.filters
