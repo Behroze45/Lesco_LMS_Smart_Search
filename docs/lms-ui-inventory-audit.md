@@ -93,7 +93,7 @@ This is a first-pass reconciliation against the current code manifest `app/datab
 | Clerk user name / mobile / office code | `TBL_CourtClerk`: `MobileNo`, `OfficeAddressId`, `UserIdRef` mappings exist | Keep original-LMS fields available; verify exact column parity and mask mobile values before LLM processing, not from user-facing results. |
 | Office name / office status / subdivision code | `Offices` via `office` | Entity fields mapped; relationship to Cases and Party Offices is not approved |
 | Advocate payments | `AdvocatePayments` via `advocate_payment` | Table was empty in the validated test DB; not a usable report source yet |
-| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` mapped (19/19 physical columns); AMS/CIBS still pending | Consumer directory fields are available independently. Billing/deferment report columns, formulas and CIBS source relationships still need exact UI-to-Oracle reconciliation. Mask sensitive identifiers before LLM processing. |
+| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` (19/19), `TBL_CIBS_DEFERMENTS` (27/27), `TBL_CIBS_DEFER_WITHDRAWALS` (11/11), and `TBL_CIBS_USERS` (5/5) mapped | Consumer and CIBS records are independently searchable. Customer/user/parent-document joins remain disabled until read-only validation; remaining AMS billing/meter report sources and formulas still need reconciliation. CIBS reference numbers are masked before LLM processing. |
 | Documents, Actions, export/download, entered-by identity | No scalar mapping implied by the UI headers | UI action or document metadata; unresolved and not automatically searchable |
 
 ### Relationship gates already passed
@@ -156,7 +156,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 2. Produce a row-per-UI-field mapping ledger with exact source table/column, datatype, sensitivity, key/lookup/relationship evidence, and a status for every field.
 3. Close the high-priority Case Management gaps first: status lookup, case type lookup, nature lookups, court source, office hierarchy, Party Office, and Pending/Unattended/Initiated/Decided report parity.
 4. Inspect Add Case and pages with missing result headers through safe UI metadata capture; do not submit or mutate forms.
-5. Complete field-by-field mapping for Advocate contact/identity/bank/document fields and Consumer/CIBS data. Keep these fields in user-facing results/filters and apply masking only before LLM processing.
+5. Finish remaining AMS billing/meter and report-specific field mappings. Keep all original-LMS fields user-visible and apply sensitive-value masking only before LLM processing.
 6. Update the Smart Search allowlist only after the field and relationship evidence gates pass.
 
 ## Complete UI control ledger refresh
