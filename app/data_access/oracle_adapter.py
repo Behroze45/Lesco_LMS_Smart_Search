@@ -750,9 +750,9 @@ class OracleReadOnlyDataAccess:
         return {("greater_than", 0), ("less_or_equal", 100000)}.issubset(amount_filters)
 
     def _build_latest_proceeding_statement(self, tables: dict[str, Table], request: OracleQuery):
-        """Join each case to its highest-ID proceeding and apply approved filters."""
-        if set(tables) != {"case", "case_proceeding"}:
-            raise ValueError("Latest-proceeding search supports only case and proceeding.")
+        """Join each case to its latest proceeding and approved related lookups."""
+        if not {"case", "case_proceeding"}.issubset(tables):
+            raise ValueError("Latest-proceeding search requires case and proceeding tables.")
         cases, proceedings = tables["case"], tables["case_proceeding"]
         ranked = select(
             *proceedings.c,
@@ -761,56 +761,29 @@ class OracleReadOnlyDataAccess:
                 order_by=self._column(proceedings, "CaseProceedingId").desc(),
             ).label("__latest_rank"),
         ).subquery(quoted_name("latest_case_proceeding", True))
-        refs = [self._column_reference(request.entity, item) for item in request.columns]
-        selected = []
-        for index, ref in enumerate(refs):
-            target = cases if ref.entity == "case" else ranked
-            field = self._registry.get_field(ref.entity, ref.field)
-            selected.append(self._column(target, field.physical_column).label(f"result_{index}"))
-        statement = (
-            select(*selected)
-            .select_from(cases.join(
-                ranked, self._column(cases, "CaseId") == self._column(ranked, "CaseId")
-            ))
-            .where(self._column(ranked, "__latest_rank") == 1)
-        )
 
-        def expression(item: OracleFilter):
-            entity = item.entity or request.entity
-            target = cases if entity == "case" else ranked
-            field = self._registry.get_field(entity, item.field)
-            return self._filter_expression(
-                self._column(target, field.physical_column), field.data_type, item
-            )
-
-        if request.filters:
-            statement = statement.where(and_(*(expression(x) for x in request.filters)))
-        if request.any_of:
-            statement = statement.where(or_(*(expression(x) for x in request.any_of)))
-        for item in request.sort_by:
-            entity = item.entity or request.entity
-            target = cases if entity == "case" else ranked
-            field = self._registry.get_field(entity, item.field)
-            column = self._column(target, field.physical_column)
-            statement = statement.order_by(column.desc() if item.direction == "desc" else column.asc())
-        return statement.order_by(self._column(cases, "CaseId").asc()).offset(request.offset).limit(request.limit)
-
-    def _build_joined_statement(
-        self, tables: dict[str, Table], request: OracleQuery
-    ):
-        """Build joins exclusively from approved registry paths and fixed metadata."""
+        # CaseProceeding is joined through its ranked latest-row subquery.
+        # All other entities must form an approved many-to-one join tree from
+        # Cases, preserving the case row when an optional lookup is absent.
+        related_entities = set(tables) - {"case", "case_proceeding"}
         paths = [
-            self._registry.get_join_path(request.entity, target)
-            for target in sorted(tables)
-            if target != request.entity
+            self._registry.get_join_path("case", target)
+            for target in sorted(related_entities)
         ]
         ordered_relationships = []
         seen = set()
-        connected = {request.entity}
+        connected = {"case"}
         for path in paths:
             for relationship in path:
                 if relationship.name in seen:
                     continue
+                if (
+                    relationship.cardinality != "many_to_one"
+                    or relationship.join_type not in {"inner", "left_outer"}
+                ):
+                    raise ValueError(
+                        "Latest-proceeding lookups require approved many-to-one joins."
+                    )
                 if (
                     relationship.left_entity in connected
                     and relationship.right_entity not in connected
@@ -821,83 +794,69 @@ class OracleReadOnlyDataAccess:
                     and relationship.left_entity not in connected
                 ):
                     next_entity = relationship.left_entity
+                elif (
+                    relationship.left_entity in connected
+                    and relationship.right_entity in connected
+                ):
+                    continue
                 else:
-                    # A path edge may connect two already joined nodes; it is
-                    # unnecessary for a simple tree and is rejected fail-closed.
-                    if (
-                        relationship.left_entity in connected
-                        and relationship.right_entity in connected
-                    ):
-                        continue
-                    raise ValueError("Approved join paths do not form a safe join tree.")
+                    raise ValueError(
+                        "Approved latest-proceeding lookup paths do not form a join tree."
+                    )
                 ordered_relationships.append(relationship)
                 connected.add(next_entity)
                 seen.add(relationship.name)
+        if connected != ({"case"} | related_entities):
+            raise ValueError("Could not construct all approved latest-proceeding lookups.")
 
-        if connected != set(tables):
-            raise ValueError("Could not construct a complete approved join tree.")
-
-        # Reject row-multiplying relationships before resolving selected columns.
-        # OFFSET/LIMIT over joined rows can split or duplicate parent records.
-        if any(
-            relationship.cardinality != "many_to_one"
-            for relationship in ordered_relationships
-        ):
-            raise ValueError(
-                "One-to-many and many-to-many joins require a parent-key "
-                "pagination strategy and are not enabled."
+        refs = [self._column_reference(request.entity, item) for item in request.columns]
+        selected = []
+        for index, ref in enumerate(refs):
+            target = ranked if ref.entity == "case_proceeding" else tables[ref.entity]
+            field = self._registry.get_field(ref.entity, ref.field)
+            selected.append(
+                self._column(target, field.physical_column).label(f"result_{index}")
             )
-
-        references = [
-            self._column_reference(request.entity, item) for item in request.columns
-        ]
-        selected = [
-            self._column(
-                tables[item.entity],
-                self._registry.get_field(item.entity, item.field).physical_column,
-            ).label(f"result_{index}")
-            for index, item in enumerate(references)
-        ]
-        statement = select(*selected).select_from(tables[request.entity])
+        statement = (
+            select(*selected)
+            .select_from(
+                cases.join(
+                    ranked,
+                    self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
+                )
+            )
+        )
         for relationship in ordered_relationships:
             left = tables[relationship.left_entity]
             right = tables[relationship.right_entity]
-            if relationship.join_type not in {"inner", "left_outer"}:
-                raise ValueError("Unsupported approved relationship join type.")
             left_column = self._column(left, relationship.left_column)
             right_column = self._column(right, relationship.right_column)
             if relationship.right_column_cast == "number":
-                # The approved lookup key is VARCHAR2 but live validation
-                # confirmed every value is numeric. Convert explicitly rather
-                # than relying on Oracle implicit type coercion.
                 right_column = func.to_number(right_column)
             elif relationship.right_column_cast is not None:
                 raise ValueError("Unsupported approved relationship column cast.")
-            condition = left_column == right_column
-            # Determine the newly introduced side from the relationship path.
-            already_joined = {request.entity}
-            for prior in ordered_relationships:
-                if prior is relationship:
-                    break
-                already_joined.update(
-                    {prior.left_entity, prior.right_entity}
-                )
-            traversing_from_left = relationship.left_entity in already_joined
+            traversing_from_left = relationship.left_entity in {
+                "case",
+                *(item.left_entity for item in ordered_relationships[:ordered_relationships.index(relationship)]),
+                *(item.right_entity for item in ordered_relationships[:ordered_relationships.index(relationship)]),
+            }
             if relationship.join_type == "left_outer" and not traversing_from_left:
                 raise ValueError(
-                    "LEFT OUTER relationships can only be traversed from their "
-                    "preserved left entity."
+                    "LEFT OUTER relationships can only be traversed from their preserved left entity."
                 )
             next_table = right if traversing_from_left else left
             statement = statement.join(
-                next_table, condition, isouter=relationship.join_type == "left_outer"
+                next_table,
+                left_column == right_column,
+                isouter=relationship.join_type == "left_outer",
             )
 
         def expression(item: OracleFilter):
-            target = item.entity or request.entity
-            field = self._registry.get_field(target, item.field)
+            entity = item.entity or request.entity
+            target = ranked if entity == "case_proceeding" else tables[entity]
+            field = self._registry.get_field(entity, item.field)
             return self._filter_expression(
-                self._column(tables[target], field.physical_column), field.data_type, item
+                self._column(target, field.physical_column), field.data_type, item
             )
 
         if request.filters:
@@ -905,18 +864,24 @@ class OracleReadOnlyDataAccess:
         if request.any_of:
             statement = statement.where(or_(*(expression(item) for item in request.any_of)))
         for item in request.sort_by:
-            target = item.entity or request.entity
-            field = self._registry.get_field(target, item.field)
-            column = self._column(tables[target], field.physical_column)
+            entity = item.entity or request.entity
+            target = ranked if entity == "case_proceeding" else tables[entity]
+            field = self._registry.get_field(entity, item.field)
+            column = self._column(target, field.physical_column)
             statement = statement.order_by(
                 column.desc() if item.direction == "desc" else column.asc()
             )
-        for key_column in self._registry.get_entity(request.entity).key_columns:
-            statement = statement.order_by(
-                self._column(tables[request.entity], key_column).asc()
-            )
+        ordered_case_keys = set()
+        for item in request.sort_by:
+            entity = item.entity or request.entity
+            if entity == "case":
+                ordered_case_keys.add(
+                    self._registry.get_field(entity, item.field).physical_column
+                )
+        for key_column in self._registry.get_entity("case").key_columns:
+            if key_column not in ordered_case_keys:
+                statement = statement.order_by(self._column(cases, key_column).asc())
         return statement.offset(request.offset).limit(request.limit)
-
 
 __all__ = [
     "OracleFieldReference",
