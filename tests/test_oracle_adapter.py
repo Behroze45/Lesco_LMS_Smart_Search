@@ -313,7 +313,7 @@ def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
     assert captured[0].title == "Matching cases"
 
 
-def test_oracle_directory_fetches_all_pages_for_non_advocate_entities(monkeypatch):
+def test_oracle_directory_fetches_all_pages_for_party_office_screen(monkeypatch):
     from types import SimpleNamespace
 
     adapter = _adapter()
@@ -322,7 +322,47 @@ def test_oracle_directory_fetches_all_pages_for_non_advocate_entities(monkeypatc
     def fake_execute_search(request):
         requests.append(request)
         row_count = 500 if request.offset == 0 else 17
-        rows = [{"Office Name": f"Office {request.offset + index + 1}"} for index in range(row_count)]
+        rows = [
+            {"Party Office Name": f"Party Office {request.offset + index + 1}"}
+            for index in range(row_count)
+        ]
+        return [{"title": request.title, "table": SimpleNamespace(rows=rows)}]
+
+    monkeypatch.setattr(adapter, "execute_search", fake_execute_search)
+    plan = SimpleNamespace(
+        result_tables=[
+            SimpleNamespace(
+                base_entity="party_office",
+                columns=[
+                    SimpleNamespace(entity="party_office", field="party_office_name")
+                ],
+                filters=[],
+                any_of=[],
+                sort_by=[],
+                limit=500,
+                title="Party Office Directory",
+            )
+        ]
+    )
+
+    results = adapter.execute_search_plan(plan)
+
+    assert [request.offset for request in requests] == [0, 500]
+    assert [request.limit for request in requests] == [500, 500]
+    assert len(results[0]["table"].rows) == 517
+    assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 1"
+    assert results[0]["table"].rows[-1]["Party Office Name"] == "Party Office 517"
+
+
+def test_oracle_office_lookup_is_not_treated_as_a_full_directory(monkeypatch):
+    from types import SimpleNamespace
+
+    adapter = _adapter()
+    requests = []
+
+    def fake_execute_search(request):
+        requests.append(request)
+        rows = [{"Office Name": f"Office {index + 1}"} for index in range(500)]
         return [{"title": request.title, "table": SimpleNamespace(rows=rows)}]
 
     monkeypatch.setattr(adapter, "execute_search", fake_execute_search)
@@ -335,18 +375,15 @@ def test_oracle_directory_fetches_all_pages_for_non_advocate_entities(monkeypatc
                 any_of=[],
                 sort_by=[],
                 limit=500,
-                title="Office Directory",
+                title="Office Filter Values",
             )
         ]
     )
 
     results = adapter.execute_search_plan(plan)
 
-    assert [request.offset for request in requests] == [0, 500]
-    assert [request.limit for request in requests] == [500, 500]
-    assert len(results[0]["table"].rows) == 517
-    assert results[0]["table"].rows[0]["Office Name"] == "Office 1"
-    assert results[0]["table"].rows[-1]["Office Name"] == "Office 517"
+    assert [request.offset for request in requests] == [0]
+    assert len(results[0]["table"].rows) == 500
 
 
 def test_search_plan_rejects_unapproved_cross_entity_fields_before_query():
