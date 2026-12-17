@@ -46,6 +46,7 @@ def build_prompt(
             "advocate_payment as the base entity unless the user explicitly asks "
             "for a separately supported related dataset. Court Clerk may include "
             "designation fields only through the approved LEFT OUTER relationship. "
+            "Consumer Profile Search is lookup-oriented, not a full-directory listing. Do not propose an unfiltered consumer query; ask for a useful search criterion when none is supplied. All mapped consumer fields remain available for display and filtering. " 
             "Do not infer relationships for office, court, practice-area or tariff "
             "records."
         )
