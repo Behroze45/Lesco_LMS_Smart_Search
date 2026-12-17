@@ -120,6 +120,68 @@ class TestSearchServiceMasking(unittest.TestCase):
         self.assertIn("Consumer Profile Search", outcome.clarification_question)
         fake_db.execute_search.assert_not_called()
 
+    def test_oracle_consumer_reference_search_executes_exact_consumer_plan(self):
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Consumer Profile",
+                    base_entity="consumer",
+                    columns=[
+                        FieldReference(entity="consumer", field="customer_id"),
+                        FieldReference(entity="consumer", field="customer_name"),
+                        FieldReference(entity="consumer", field="reference_number"),
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="consumer",
+                            field="reference_number",
+                            operator="equals",
+                            value="01-11561-0126100",
+                        )
+                    ],
+                )
+            ],
+            explanation="Showing the matching consumer profile.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = [{"customer_id": 123, "reference_number": "01-11561-0126100"}]
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {
+                    "database_type": "oracle",
+                    "query_default_limit": 100,
+                    "query_max_limit": 500,
+                })(),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "consumer profile reference no 01-11561-0126100",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "search")
+        self.assertEqual(outcome.plan.result_tables[0].base_entity, "consumer")
+        self.assertEqual(
+            outcome.plan.result_tables[0].filters[0].field,
+            "reference_number",
+        )
+        self.assertEqual(
+            outcome.plan.result_tables[0].filters[0].operator,
+            "equals",
+        )
+        fake_db.execute_search.assert_called_once_with(outcome.plan)
+
     def test_oracle_consumer_search_requires_indexed_exact_identifier(self):
         from app.search.service import _consumer_profile_plan_clarification
 
