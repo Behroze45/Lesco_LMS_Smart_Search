@@ -494,6 +494,23 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         ),
     ),
 
+    "party_office_instruction": OracleEntityMapping(
+        entity="party_office_instruction",
+        table="PartyOfficeInstructions",
+        key_columns=("InstructionId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            instruction_id=OracleFieldMapping("InstructionId", "Instruction ID", "numeric"),
+            office_address_id=OracleFieldMapping("OfficeAddressId", "Office Address ID", "numeric"),
+            instruction_text=OracleFieldMapping("InstructionText", "Instruction", "text"),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date", sortable=True),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date", sortable=True),
+        ),
+    ),
+
 })
 
 
@@ -699,6 +716,24 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "PARTYOFFICES.PARTYOFFICEID primary key. Live reference match rate, "
             "duplicate behavior and row preservation have not yet been validated; "
             "keep this relationship disabled until read-only validation completes."
+        ),
+        production_ready=False,
+    ),
+
+
+    OracleRelationshipMapping(
+        name="party_office_instruction_address",
+        left_entity="party_office_instruction",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle metadata declares an enabled, validated foreign key from "
+            "PartyOfficeInstructions.OfficeAddressId to OfficeAddress.OfficeAddressId. "
+            "Live row-count, NULL, match-rate and row-preservation checks have not "
+            "yet been completed; keep this relationship disabled pending validation."
         ),
         production_ready=False,
     ),
