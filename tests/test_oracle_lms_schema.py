@@ -145,28 +145,16 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
 
-    hidden_hierarchy_ids = {
-        ("subdivision_hierarchy", "subdivision_id"),
-        ("subdivision_hierarchy", "division_id"),
-        ("subdivision_hierarchy", "circle_id"),
-        ("subdivision_hierarchy", "region_id"),
-    }
-    assert {
-        (entity_name, field_name)
-        for entity_name, entity in ORACLE_ENTITIES.items()
-        for field_name, field in entity.fields.items()
-        if not field.displayable
-    } == hidden_hierarchy_ids
     assert all(
-        ORACLE_ENTITIES["subdivision_hierarchy"].fields[name].displayable
-        for name in ("subdivision_name", "division_name", "circle_name", "region_name")
+        field.displayable
+        for entity in ORACLE_ENTITIES.values()
+        for field in entity.fields.values()
     )
     assert all(
         field.filterable
         for entity_name, entity in ORACLE_ENTITIES.items()
         if entity_name != "consumer"
-        for field_name, field in entity.fields.items()
-        if (entity_name, field_name) not in hidden_hierarchy_ids
+        for field in entity.fields.values()
     )
     assert {
         name for name, field in ORACLE_ENTITIES["consumer"].fields.items()
@@ -439,9 +427,8 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         ),
         _table(
             "TBL_SUBDIV_HIERARCHY",
-            ["SUBDIV_ID", "SUBDIV_CODE", "SUBDIV_NAME", "DIV_ID", "DIV_CODE",
-             "DIV_NAME", "CIR_ID", "CIR_CODE", "CIR_NAME", "REG_ID",
-             "REG_CODE", "REG_NAME"],
+            ["SUBDIV_CODE", "SUBDIV_NAME", "DIV_CODE", "DIV_NAME",
+             "CIR_CODE", "CIR_NAME", "REG_CODE", "REG_NAME"],
         ),
         _table(
             "CaseStatus",
