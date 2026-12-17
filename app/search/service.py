@@ -85,6 +85,11 @@ def _fallback_clarification(user_query: str) -> str:
             f"Aap {subject} ke hawale se kis LMS record ki baat kar rahe hain? "
             f"Kya yeh {record_types} se related record hai?"
         )
+    if settings.database_type == "oracle":
+        return (
+            f"Are you asking about {subject} as a consumer, advocate, case, "
+            "case proceeding, or direction case?"
+        )
     return (
         f"Are you asking about {subject} as an advocate or a case record? "
         "or a case proceeding or direction case?"
@@ -196,6 +201,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
         ),
     )
 
+
 _CONSUMER_UNSUPPORTED_MODE_PATTERNS = (
     re.compile(r"\bcnic\b", re.IGNORECASE),
     re.compile(r"\bntn\b", re.IGNORECASE),
@@ -258,6 +264,7 @@ def _consumer_profile_plan_clarification(plan: SearchPlan) -> str | None:
                 "exact match use hota hai. Kya aap exact identifier de sakte hain?"
             )
     return None
+
 
 _FULL_DETAIL_PATTERNS = (
     re.compile(r"\b(complete|full|entire|all)\b.{0,30}\b(details?|information|record|profile)\b", re.IGNORECASE),
