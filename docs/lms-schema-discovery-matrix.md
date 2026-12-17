@@ -14,7 +14,7 @@ This is a discovery register. A candidate source is not an approved search entit
 | Supplied constraint export | 87 objects represented; 15 have no constraint rows in that export | Cataloged; export completeness caveat retained |
 | Declared constraints | 60 PK, 7 UNIQUE, 8 enabled/validated FK constraints in supplied exports | Reviewed |
 | LMS functional scope | 23 supplied reports plus module workflows listed below | Inventoried |
-| Explicit Oracle search mappings | 13 entities | Runtime-validated on 2026-12-15 |
+| Explicit Oracle search mappings | 25 entities | Current reviewed manifest; local runtime validation pending for latest additions |
 | Executable cross-entity joins | Case → AdvocateInformation LEFT OUTER; Case → CaseProceeding INNER; Court Clerk → Designation LEFT OUTER | Enabled only after live read-only validation; other joins remain fail-closed |
 | Report-to-source parity | Heuristic source discovery exists; exact existing-LMS report SQL/filter/output parity is not established for every report | Open evidence gate |
 
@@ -22,8 +22,8 @@ This is a discovery register. A candidate source is not an approved search entit
 
 The 102-object catalog is classified in `docs/oracle-object-catalog.md`. Preserve exact Oracle spelling and case; similarly named objects are separate objects.
 
-- Core legal transactional candidates: `AdvocateInformation`, `AdvocatePayments`, `Cases`, `CaseProceeding`, `DirectionCases`, `DirectionCaseActions`, `CounselEngagements`, `CaseAttachments`, `CaseApproval`, `MultiOfcCases`, `PARTYOFFICES`, `PartyOfficeInstructions`.
-- Reviewed, mapped standalone/supporting entities: `TBL_MD_TARIFFS`, `TBL_CourtClerk`, `TBL_CourtClerkDesignation`, `Courts`, `Offices`, `OfficeAddress`, `AreaOfPractice`.
+- Core legal transactional candidates: `AdvocateInformation`, `AdvocatePayments`, `Cases`, `CaseProceeding`, `DirectionCases`, `DirectionCaseActions`, `CounselEngagements`, `CaseAttachments`, `MultiOfcCases`, `PARTYOFFICES`, `PartyOfficeInstructions`.
+- Reviewed, mapped standalone/supporting entities: `TBL_MD_TARIFFS`, `TBL_CourtClerk`, `TBL_CourtClerkDesignation`, `Courts`, `Offices`, `OfficeAddress`, `AreaOfPractice`, and `CaseApproval`.
 - Customer/billing/CIBS sources: `TBL_CUSTOMERS`, `CUSTOMERS`, `CUSTOMER_DATA`, `TBL_BILLDETAILS`, `TBL_BILLADJUSTMENTS`, `TBL_METERREADING`, `TBL_PAYMENTDETAILS`, `TBL_CIBS_DEFERMENTS`, `TBL_CIBS_DEFER_WITHDRAWALS`, `TBL_CIBS_USERS`, `TBL_CIBS_DEFER_SYNC`, plus operation-unit/tariff reference sources. These remain a separate privacy and query-cost approval gate.
 - Historical, backup, duplicate, deleted, staging, authentication, authorization, session, audit, queue, cache, and migration objects remain excluded from general search as classified in the object catalog.
 
@@ -48,6 +48,7 @@ Status meanings:
 | Decided Cases | `Cases`; `Decisions` candidate | Candidate | Decision/disposal source, final-status mapping, report date rules |
 | Reconcile Cases | `Cases`; `query_file_information` candidate | Unresolved | Confirm reconciliation source, matching key and duplicate/history behavior |
 | Daily Diary | `CaseProceeding` | Mapped | Confirm diary/hearing/order fields and date semantics against LMS screen |
+| Case Approval workflow | `CaseApproval` | Mapped source | All eight physical columns are mapped; approval-status meanings and screen/report parity remain to be confirmed |
 | Fee Bill | `AdvocatePayments`; possible case/advocate references | Mapped source only | Confirm fee/advance/balance calculations and bill output parity |
 | Advocate Efficiency Report | `AdvocateInformation`, `CaseProceeding`, `Cases` | Candidate | Confirm allocation basis, activity counting, date window and grouping |
 | Counsel-wise Report | `AdvocateInformation`, `Cases`, `AdvocatePayments`; `CounselEngagements` held | Candidate | Confirm canonical advocate allocation source and report formulas |
