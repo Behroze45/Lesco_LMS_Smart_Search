@@ -23,6 +23,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "area_of_practice",
         "consumer",
         "party_office",
+        "party_office_instruction",
     }
     assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -224,10 +225,11 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "advocate_payment_case",
         "case_consumer",
         "case_party_office",
+        "party_office_instruction_address",
     }
 
 
-    for relationship_name in ("case_consumer", "case_party_office"):
+    for relationship_name in ("case_consumer", "case_party_office", "party_office_instruction_address"):
         relationship = registry.get_relationship(relationship_name)
         assert not relationship.approved
         assert relationship.evidence
