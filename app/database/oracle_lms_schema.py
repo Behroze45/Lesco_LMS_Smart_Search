@@ -116,7 +116,8 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
-            category=OracleFieldMapping("CaseType", "Case Type", "numeric", sortable=True),
+            category=OracleFieldMapping("CaseStatusId", "Category", "numeric", sortable=True),
+            case_type=OracleFieldMapping("CaseType", "Case Type Code", "numeric", sortable=True),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
@@ -533,6 +534,17 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
         ),
     ),
+    "proceeding_case_status": OracleEntityMapping(
+        entity="proceeding_case_status",
+        table="CaseStatus",
+        key_columns=("CaseStatusId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            case_status_id=OracleFieldMapping("CaseStatusId", "Proceeding Case Status ID", "numeric"),
+            case_status_name=OracleFieldMapping("CaseStatusName", "Case Status", "text", sortable=True),
+            status=OracleFieldMapping("Status", "Status", "numeric", sortable=True),
+        ),
+    ),
     "nature_of_case": OracleEntityMapping(
         entity="nature_of_case",
         table="NatureOfCase",
@@ -781,6 +793,23 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "All 51,066 non-null Cases.CaseStatusId references matched. "
             "LEFT OUTER JOIN preserves case rows and exposes the verified "
             "CaseStatusName label."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="proceeding_case_status_lookup",
+        left_entity="case_proceeding",
+        left_column="CaseStatusId",
+        right_entity="proceeding_case_status",
+        right_column="CaseStatusId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Live read-only lookup validation: CaseStatus contains 18 rows; "
+            "CaseStatusId is non-null and unique with zero duplicate groups. "
+            "All 155,976 non-null CaseProceeding.CaseStatusId references matched. "
+            "LEFT OUTER JOIN preserves proceeding rows and exposes the validated "
+            "CaseStatusName label for the latest proceeding."
         ),
         production_ready=True,
     ),
