@@ -443,8 +443,7 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     # UI-only controls (row number, documents, actions) are not database fields.
-    # Display raw foreign/user IDs with explicit ID labels where their lookup
-    # relationship is not approved; never present them as resolved names.
+    # Never display foreign-key values as if they were user-facing labels.
     # UI Category is Cases.CaseStatusId; Case Type is a separate numeric code.
     # Case Status is sourced from the latest CaseProceeding.CaseStatusId lookup.
     case_fields = (
@@ -474,6 +473,8 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     )
     related_fields = (
         ("advocate", "name"),
+        ("court", "court_name"),
+        ("party_office", "party_office_name"),
         ("case_status", "case_status_name"),
         ("proceeding_case_status", "case_status_name"),
         ("nature_of_case", "nature_of_case_name"),
