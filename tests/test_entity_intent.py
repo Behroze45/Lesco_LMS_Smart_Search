@@ -606,6 +606,62 @@ class TestEntityIntent(unittest.TestCase):
                 {"court_clerk"},
             )
 
+    def test_court_clerk_report_selects_only_approved_ui_fields(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Court Clerk Report",
+                    base_entity="court_clerk",
+                    columns=[
+                        FieldReference(entity="court_clerk", field="clerk_name"),
+                    ],
+                ),
+            ],
+            explanation="Showing Court Clerk Report.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "Court Clerk Report dikhao",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "search")
+        selected = {
+            (column.entity, column.field)
+            for column in outcome.plan.result_tables[0].columns
+        }
+        self.assertEqual(
+            selected,
+            {
+                ("court_clerk", "clerk_name"),
+                ("court_clerk_designation", "designation_name"),
+            },
+        )
+        self.assertNotIn(("court_clerk", "mobile_no"), selected)
+        self.assertNotIn(("court_clerk", "user_id_ref"), selected)
+        self.assertNotIn(("office", "office_name"), selected)
+        fake_db.execute_search.assert_called_once()
+
     def test_archived_cases_screen_applies_confirmed_status_and_ui_columns(self):
         plan = SearchPlan(
             operation="search",
