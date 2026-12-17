@@ -150,6 +150,9 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"direction_case_action", "office"}),
         frozenset({"advocate_payment", "advocate"}),
         frozenset({"advocate_payment", "case"}),
+        frozenset({"party_office_instruction", "office_address"}),
+        frozenset({"multi_office_case", "case"}),
+        frozenset({"multi_office_case", "office_address"}),
     })
     for relationship in registry.relationship_definitions.values():
         assert relationship.approved
@@ -224,4 +227,7 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
     }
