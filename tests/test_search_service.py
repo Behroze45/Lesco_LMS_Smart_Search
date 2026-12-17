@@ -953,6 +953,12 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             )
             self.assertTrue(
                 _is_cases_by_reference_request(
+                    "Civil & Criminal by Reference",
+                    self._plan(),
+                )
+            )
+            self.assertTrue(
+                _is_cases_by_reference_request(
                     "cases by reference",
                     self._plan(),
                 )
