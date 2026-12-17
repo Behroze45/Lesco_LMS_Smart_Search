@@ -411,6 +411,11 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         "plaintiff",
         "defendant",
         "case_number",
+        # Cases.CaseType is the verified physical source candidate for the
+        # Archived Cases "Case Type" column. Keep its stored code; do not
+        # invent a display-name lookup. The separate "Category" column
+        # remains unresolved.
+        "category",
         "fir_number",
         "fir_date",
         "police_station",
