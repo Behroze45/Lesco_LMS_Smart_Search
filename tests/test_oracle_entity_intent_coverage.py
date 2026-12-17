@@ -1,0 +1,69 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+
+from app.llm.prompt import build_prompt
+from app.search.entity_intent import mentioned_entity_types
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("party offices ki list dikhao", {"party_office"}),
+        (
+            "party office instructions dikhao",
+            {"party_office_instruction"},
+        ),
+        ("multi office cases dikhao", {"multi_office_case"}),
+        ("case attachments dikhao", {"case_attachment"}),
+        ("document metadata dikhao", {"document"}),
+        ("document records dikhao", {"document_record"}),
+        ("legacy documents dikhao", {"legacy_document"}),
+        ("counsel engagements dikhao", {"counsel_engagement"}),
+        ("case approvals dikhao", {"case_approval"}),
+        ("case decision records dikhao", {"decision"}),
+        ("case statuses dikhao", {"case_status"}),
+        ("nature of case dikhao", {"nature_of_case"}),
+        ("nature of disputes dikhao", {"nature_of_dispute"}),
+    ],
+)
+def test_detects_recently_integrated_oracle_entities(query, expected):
+    with patch(
+        "app.search.entity_intent.settings",
+        SimpleNamespace(database_type="oracle"),
+    ):
+        assert mentioned_entity_types(query) == expected
+
+
+def test_oracle_prompt_describes_new_entities_without_inventing_joins():
+    with patch(
+        "app.llm.prompt.settings",
+        SimpleNamespace(
+            database_type="oracle",
+            query_default_limit=100,
+            query_max_limit=500,
+            query_max_tables=5,
+        ),
+    ):
+        prompt = build_prompt("party office instructions dikhao")
+
+    for entity in (
+        "party_office",
+        "party_office_instruction",
+        "multi_office_case",
+        "case_attachment",
+        "document",
+        "document_record",
+        "legacy_document",
+        "counsel_engagement",
+        "case_approval",
+        "decision",
+        "case_status",
+        "nature_of_case",
+        "nature_of_dispute",
+    ):
+        assert entity in prompt
+
+    assert "Do not infer CaseId joins" in prompt
+    assert "Do not treat the existence of a document table as proof" in prompt
