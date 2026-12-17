@@ -24,6 +24,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "consumer",
         "party_office",
         "party_office_instruction",
+        "multi_office_case",
     }
     assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -219,6 +220,8 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "case_consumer",
         "case_party_office",
         "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
     }
 
 
