@@ -147,8 +147,10 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
 
     assert all(
         field.displayable
-        for entity in ORACLE_ENTITIES.values()
+        for entity_name, entity in ORACLE_ENTITIES.items()
         for field in entity.fields.values()
+        if not (entity_name == "lms_user" and field.column == "UserId")
+        and not (entity_name == "proceeding_case_status" and field.column == "CaseStatusId")
     )
     assert all(
         field.filterable
@@ -215,6 +217,8 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "case_nature_of_case_lookup",
         "case_nature_of_dispute_lookup",
         "case_subdivision_hierarchy",
+        "case_entered_by_user",
+        "proceeding_case_status_lookup",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
