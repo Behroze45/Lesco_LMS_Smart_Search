@@ -51,3 +51,4 @@ def test_oracle_prompt_describes_only_live_approved_relationships(monkeypatch):
     assert "__CONSUMER_PHONE_n__ maps only to consumer.contact_no" in generated_prompt
     assert "party_office_instruction" in generated_prompt
     assert "party_office_instruction-to-office_address relationship is also unvalidated" in generated_prompt
+    assert "MultiOfcCases-to-Cases and MultiOfcCases-to-OfficeAddress are unvalidated candidate relationships" in generated_prompt
