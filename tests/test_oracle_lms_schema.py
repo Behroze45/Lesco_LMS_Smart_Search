@@ -220,6 +220,46 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         )[0].name == relation_name
 
 
+def test_party_office_mappings_cover_exact_oracle_inventory_columns():
+    expected = {
+        "party_office": {
+            "PARTYOFFICEID", "PARTYOFFICENAME", "SOURCEOFFICEID", "STATUS",
+            "CREATED_AT", "UPDATED_AT", "CIR_CODE", "DIV_CODE", "SUBDIV_CODE",
+        },
+        "party_office_instruction": {
+            "InstructionId", "OfficeAddressId", "InstructionText", "Status",
+            "AddedBy", "AddedDatetime", "UpdatedBy", "UpdatedDatetime",
+        },
+        "multi_office_case": {
+            "MultiOfcCaseId", "CaseId", "OfficeAddressId", "CreatedAt",
+        },
+    }
+    for entity_name, columns in expected.items():
+        mapping = ORACLE_ENTITIES[entity_name]
+        assert {field.column for field in mapping.fields.values()} == columns
+        assert all(
+            field.displayable and field.filterable
+            for field in mapping.fields.values()
+        )
+
+    assert ORACLE_ENTITIES["party_office"].fields["status"].data_type == "text"
+    assert ORACLE_ENTITIES["party_office"].fields["created_at"].data_type == "date"
+    assert ORACLE_ENTITIES["party_office_instruction"].fields[
+        "instruction_text"
+    ].data_type == "text"
+    assert ORACLE_ENTITIES["party_office_instruction"].fields[
+        "added_datetime"
+    ].data_type == "date"
+    assert ORACLE_ENTITIES["multi_office_case"].fields["created_at"].data_type == "date"
+
+    # SOURCEOFFICEID has a unique constraint, but no FK in the supplied
+    # dictionary metadata; it must not become an inferred join.
+    assert not any(
+        item.left_entity == "party_office" or item.right_entity == "party_office"
+        for item in ORACLE_RELATIONSHIPS
+    )
+
+
 def test_validate_oracle_mappings_accepts_matching_metadata():
     tables = (
         _table(
