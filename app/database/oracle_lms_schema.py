@@ -121,9 +121,9 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             # UI labels retained as NULL placeholders until an approved
             # Cases-to-lookup relationship is validated. Their source IDs
             # remain hidden and are never substituted for the labels.
-            office_name=OracleFieldMapping("OfficeId", "Office", "text", filterable=False, sortable=False),
-            court_name=OracleFieldMapping("CourtId", "Court", "text", filterable=False, sortable=False),
-            party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "text", filterable=False, sortable=False),
+            office_name=OracleFieldMapping("OfficeId", "Office", "numeric", filterable=False, sortable=False),
+            court_name=OracleFieldMapping("CourtId", "Court", "numeric", filterable=False, sortable=False),
+            party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "numeric", filterable=False, sortable=False),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
