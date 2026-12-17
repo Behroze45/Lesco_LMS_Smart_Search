@@ -56,7 +56,14 @@ class TestSearchServiceMasking(unittest.TestCase):
     def test_oracle_consumer_search_rejects_unmapped_identifier_modes_before_llm(self):
         fake_db = MagicMock()
         with (
-            patch("app.search.service.settings.database_type", "oracle"),
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
             patch("app.search.service.ask_ollama") as ask,
         ):
             outcome = run_search(
@@ -82,7 +89,10 @@ class TestSearchServiceMasking(unittest.TestCase):
                 )
             ],
         )
-        with patch("app.search.service.settings.database_type", "oracle"):
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
             self.assertIn(
                 "Reference No ya Customer ID",
                 _consumer_profile_plan_clarification(plan),
