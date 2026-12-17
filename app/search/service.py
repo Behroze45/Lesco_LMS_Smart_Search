@@ -197,10 +197,10 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     )
 
 _CONSUMER_UNSUPPORTED_MODE_PATTERNS = (
-    re.compile(r"\bcnic\\b", re.IGNORECASE),
-    re.compile(r"\bntn\\b", re.IGNORECASE),
-    re.compile(r"\b(?:old|previous)\s+reference\s*(?:number|no\.?)?\\b", re.IGNORECASE),
-    re.compile(r"\bmeter\s*(?:number|no\.?|#)\\b", re.IGNORECASE),
+    re.compile(r"\bcnic\b", re.IGNORECASE),
+    re.compile(r"\bntn\b", re.IGNORECASE),
+    re.compile(r"\b(?:old|previous)\s+reference\s*(?:number|no\.?)?\b", re.IGNORECASE),
+    re.compile(r"\bmeter\s*(?:number|no\.?|#)\b", re.IGNORECASE),
 )
 
 
