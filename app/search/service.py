@@ -78,7 +78,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
-            record_types = "advocate, consumer, case, proceeding, direction case ya party office"
+            record_types = "advocate, consumer, case, proceeding, direction case, party office ya CIBS deferment"
         else:
             record_types = "advocate, consumer, ya case"
         return (
@@ -144,7 +144,7 @@ def _missing_value_clarification(user_query: str) -> str:
         return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز یا پارٹی آفسز؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
-        entities = "advocates, consumers, cases, proceedings, direction cases ya party offices"
+        entities = "advocates, consumers, cases, proceedings, direction cases, party offices ya CIBS deferments"
     else:
         entities = "advocates, consumers, ya cases"
     if any(
@@ -456,7 +456,7 @@ def run_search(
         }
         has_typed_identifier = bool(
             identifier_kinds.intersection(
-                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS"}
+                {"PHONE", "CNIC", "NTN", "EMAIL", "ADVOCATE_ENROLLMENT", "BANK_ACCOUNT", "IP_ADDRESS", "CIBS_REFERENCE"}
             )
         )
 
