@@ -1222,6 +1222,7 @@ def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_numb
         "Cases",
         metadata,
         Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
         Column("SubdivisionCode", Numeric),
     )
     hierarchy_table = Table(
