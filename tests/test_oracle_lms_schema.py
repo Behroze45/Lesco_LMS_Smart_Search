@@ -176,6 +176,9 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "case_status_lookup",
+        "case_nature_of_case_lookup",
+        "case_nature_of_dispute_lookup",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -384,6 +387,21 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table(
             "AreaOfPractice",
             ["AreaOfPracticeId", "AreaOfPracticeName", "Status"],
+        ),
+        _table(
+            "CaseStatus",
+            ["CaseStatusId", "CaseStatusName", "Status"],
+            ["CaseStatusId"],
+        ),
+        _table(
+            "NatureOfCase",
+            ["NatureOfCaseId", "NatureOfCaseName", "CaseTypeId", "Status"],
+            ["NatureOfCaseId"],
+        ),
+        _table(
+            "NatureOfDispute",
+            ["NatureOfDisputeId", "NatureOfDisputeName", "CaseTypeId", "Status"],
+            ["NatureOfDisputeId"],
         ),
     )
 
