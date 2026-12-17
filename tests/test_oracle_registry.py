@@ -28,6 +28,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "document",
         "document_record",
         "legacy_document",
+        "counsel_engagement",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -87,6 +88,10 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert legacy_document.physical_table == "DOCUMENTSOLD"
     assert legacy_document.key_columns == ("ROWID",)
     assert legacy_document.key_review == "oracle_rowid_pseudocolumn_read_only"
+    engagement = ORACLE_SCHEMA_REGISTRY.get_entity("counsel_engagement")
+    assert engagement.physical_table == "CounselEngagements"
+    assert engagement.key_columns == ("EngagementId",)
+    assert engagement.key_review == "declared_primary_key"
     practice = ORACLE_SCHEMA_REGISTRY.get_entity("area_of_practice")
     assert practice.physical_table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
@@ -152,6 +157,12 @@ def test_oracle_registry_retains_logical_to_physical_column_mapping():
         "area_of_practice", "status"
     )
     assert practice_status.physical_column == "Status"
+    engagement_date = ORACLE_SCHEMA_REGISTRY.get_field(
+        "counsel_engagement", "engaged_on"
+    )
+    assert engagement_date.physical_column == "EngagedOn"
+    assert engagement_date.displayable and engagement_date.filterable
+    assert engagement_date.sortable
     legacy_clob = ORACLE_SCHEMA_REGISTRY.get_field(
         "legacy_document", "written_statement"
     )
