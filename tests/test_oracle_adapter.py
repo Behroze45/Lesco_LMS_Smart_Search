@@ -1265,10 +1265,17 @@ def test_subdivision_hierarchy_mapping_and_join_cast_are_reviewed_in_registry():
     entity = ORACLE_SCHEMA_REGISTRY.get_entity("subdivision_hierarchy")
     assert entity.physical_table == "TBL_SUBDIV_HIERARCHY"
     assert entity.key_columns == ("SUBDIV_CODE",)
-    assert entity.fields["subdivision_id"].displayable is False
-    assert entity.fields["division_id"].displayable is False
-    assert entity.fields["circle_id"].displayable is False
-    assert entity.fields["region_id"].displayable is False
+    assert set(entity.fields) == {
+        "subdivision_code",
+        "subdivision_name",
+        "division_code",
+        "division_name",
+        "circle_code",
+        "circle_name",
+        "region_code",
+        "region_name",
+    }
+    assert all(field.displayable for field in entity.fields.values())
 
     relationship = ORACLE_SCHEMA_REGISTRY.get_relationship(
         "case_subdivision_hierarchy"
