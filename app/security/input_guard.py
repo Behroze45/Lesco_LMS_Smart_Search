@@ -67,8 +67,8 @@ _CIBS_REFERENCE_CONTEXT_PATTERN = re.compile(
 )
 
 _CONSUMER_ADDRESS_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:consumer|customer)\\s+(?:with\\s+)?address\\s*(?:is\\s+)?[:#-]?\\s*"
-    r"(?P<value>.+?)(?=\\s+(?:and|with|where|for|whose|having)\\b|[;?]|$)",
+    r"\b(?:consumer|customer)\s+(?:with\s+)?address\s*(?:is\s+)?[:#-]?\s*"
+    r"(?P<value>.+?)(?=\s+(?:and|with|where|for|whose|having)\b|[;?]|$)",
     re.IGNORECASE,
 )
 
