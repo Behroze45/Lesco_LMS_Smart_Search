@@ -297,24 +297,63 @@ def _is_oracle_up_to_1_lac_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
-    """Apply the verified latest-proceeding amount predicate to case result tables."""
+    """Apply the captured report's verified detail columns and amount boundary."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    # The original detail grid contains case number/title/reference/institution
+    # date, advocate, next hearing and Circle/Division/Sub Division. Its serial
+    # number is UI-generated; LMS Number, Status and Court are not safely
+    # mapped for this report and are deliberately not inferred.
+    screen_fields = (
+        ("case", "case_number"),
+        ("case", "title"),
+        ("case", "filing_date"),
+        ("case", "reference_number"),
+        ("advocate", "name"),
+        ("case_proceeding", "hearing_date"),
+        ("case_proceeding", "disputed_amount"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+    )
+    entities = {
+        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
+        for name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in entities[entity_name].fields
+            and entities[entity_name].fields[field_name].displayable
+        )
+    ]
+
     updated_tables = []
     for table in plan.result_tables:
         if table.base_entity != "case":
             updated_tables.append(table)
             continue
-        columns = list(table.columns)
-        amount_column = FieldReference(entity="case_proceeding", field="disputed_amount")
-        if amount_column not in columns:
-            columns.append(amount_column)
         filters = list(table.filters)
         for required in (
-            FilterCondition(entity="case_proceeding", field="disputed_amount", operator="greater_than", value=0),
-            FilterCondition(entity="case_proceeding", field="disputed_amount", operator="less_or_equal", value=100000),
+            FilterCondition(
+                entity="case_proceeding",
+                field="disputed_amount",
+                operator="greater_than",
+                value=0,
+            ),
+            FilterCondition(
+                entity="case_proceeding",
+                field="disputed_amount",
+                operator="less_or_equal",
+                value=100000,
+            ),
         ):
             if required not in filters:
                 filters.append(required)
-        updated_tables.append(table.model_copy(update={"columns": columns, "filters": filters}))
+        updated_tables.append(
+            table.model_copy(update={"columns": columns, "filters": filters})
+        )
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
