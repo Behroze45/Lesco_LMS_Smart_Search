@@ -134,6 +134,18 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
+        "consumer": {
+            "customer_id", "consumer_name", "address", "reference_number",
+            "sanctioned_load", "tariff", "contact_no", "feeder_code",
+            "feeder_name", "grid_code", "grid_name", "subdivision_code",
+            "subdivision_name", "division_code", "division_name", "circle_code",
+            "circle_name", "region_code", "region_name",
+        },
+        "party_office": {
+            "party_office_id", "name", "source_office_id", "status",
+            "created_at", "updated_at", "circle_code", "division_code",
+            "subdivision_code",
+        },
     }
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
@@ -150,11 +162,8 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
 
 
 def test_unreviewed_oracle_tables_are_explicitly_excluded():
-    assert "TBL_CUSTOMERS" in EXCLUDED_TABLES
-    customer_gate = EXCLUDED_TABLES["TBL_CUSTOMERS"].casefold()
-    assert "temporary mapping gate" in customer_gate
-    assert "pii is not a reason to omit fields" in customer_gate
-    assert "mask values before llm processing" in customer_gate
+    assert "TBL_CUSTOMERS" not in EXCLUDED_TABLES
+    assert "PARTYOFFICES" not in EXCLUDED_TABLES
     assert "USERS" in EXCLUDED_TABLES
     assert "Cases_History" in EXCLUDED_TABLES
     assert "CASES_DEL_HISTORY" in EXCLUDED_TABLES
@@ -172,6 +181,8 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "case_consumer",
+        "case_party_office",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -195,6 +206,10 @@ def test_approved_oracle_relationships_have_safe_join_paths():
     assert clerk_relation.production_ready
     assert clerk_relation.join_type == "left_outer"
     assert clerk_relation.cardinality == "many_to_one"
+    for relation_name in ("case_consumer", "case_party_office"):
+        relation = next(item for item in ORACLE_RELATIONSHIPS if item.name == relation_name)
+        assert not relation.production_ready
+        assert relation.join_type == "left_outer"
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
     )
@@ -292,6 +307,8 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "AreaOfPractice",
             ["AreaOfPracticeId", "AreaOfPracticeName", "Status"],
         ),
+        _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
+        _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
     )
 
     assert validate_oracle_mappings(tables) == ()
