@@ -1005,6 +1005,12 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         }
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual), 34)
+        self.assertTrue(
+            ORACLE_SCHEMA_REGISTRY.get_entity("case").fields["reference_number"].filterable
+        )
+        self.assertTrue(
+            ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding").fields["hearing_date"].filterable
+        )
         for entity_name, field_name in actual:
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertTrue(field.displayable)
