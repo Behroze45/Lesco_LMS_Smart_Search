@@ -45,3 +45,7 @@ def test_oracle_prompt_describes_only_live_approved_relationships(monkeypatch):
     assert "court_clerk_designation" in generated_prompt
     assert "No cross-entity relationships are currently approved" not in generated_prompt
     assert "invent other relationships" in generated_prompt
+    assert "consumer and party_office as independent searchable record types" in generated_prompt
+    assert "Case-to-consumer and case-to-party_office are unvalidated candidate relationships" in generated_prompt
+    assert "__CONSUMER_REFERENCE_n__ maps only to consumer.reference_number" in generated_prompt
+    assert "__CONSUMER_PHONE_n__ maps only to consumer.contact_no" in generated_prompt
