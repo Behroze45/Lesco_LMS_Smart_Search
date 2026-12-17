@@ -468,13 +468,13 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         "computer_number",
         "computer_date",
         "printing_date",
-        "entered_by_user_id",
         "remarks",
         "court_id",
         "party_office_id",
     )
     related_fields = (
         ("advocate", "name"),
+        ("lms_user", "user_name"),
         ("case_status", "case_status_name"),
         ("nature_of_case", "nature_of_case_name"),
         ("nature_of_dispute", "nature_of_dispute_name"),
