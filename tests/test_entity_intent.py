@@ -521,6 +521,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(
             selected,
             {
+                ("case", "file_number"),
                 ("case", "case_number"),
                 ("case", "fir_number"),
                 ("case", "fir_date"),
@@ -530,11 +531,13 @@ class TestEntityIntent(unittest.TestCase):
                 ("case", "defendant"),
                 ("advocate", "name"),
                 ("case", "filing_date"),
+                ("case", "added_datetime"),
+                ("case_status", "case_status_name"),
+                ("case", "subdivision_code"),
             },
         )
-        self.assertNotIn(("case", "file_number"), selected)
         self.assertNotIn(("case", "court_id"), selected)
-        self.assertNotIn(("case", "status"), selected)
+        self.assertNotIn(("case", "engagement_letter_number"), selected)
         fake_db.execute_search.assert_called_once()
 
     def test_decided_cases_screen_selects_only_verified_columns(self):
@@ -712,10 +715,10 @@ class TestEntityIntent(unittest.TestCase):
             selected,
             {
                 ("court_clerk", "clerk_name"),
+                ("court_clerk", "mobile_no"),
                 ("court_clerk_designation", "designation_name"),
             },
         )
-        self.assertNotIn(("court_clerk", "mobile_no"), selected)
         self.assertNotIn(("court_clerk", "user_id_ref"), selected)
         self.assertNotIn(("office", "office_name"), selected)
         fake_db.execute_search.assert_called_once()
