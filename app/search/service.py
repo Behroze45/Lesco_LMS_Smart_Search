@@ -526,6 +526,9 @@ def _is_cases_by_reference_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     """Select verified fields for Cases by Reference without guessing report filters."""
+    # CaseType codes have no verified Civil/Criminal label mapping. Court, Office,
+    # Party Office and FileNo are omitted because their joins/source semantics are
+    # unresolved. Entry/next-hearing date filter boundaries are not inferred here.
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
