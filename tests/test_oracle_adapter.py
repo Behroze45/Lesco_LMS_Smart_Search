@@ -34,6 +34,33 @@ def _case_table():
         Column("CaseId", Numeric, primary_key=True),
     )
 
+
+def test_consumer_profile_query_uses_indexed_reference_number_and_exact_table_columns():
+    adapter = _adapter()
+    metadata = MetaData()
+    customer_table = Table(
+        "TBL_CUSTOMERS",
+        metadata,
+        Column("CUSTOMERID", Numeric, primary_key=True),
+        Column("CUSTOMERNAME", String(30)),
+        Column("REFERENCENO", String(76)),
+    )
+    statement = adapter._build_statement(
+        customer_table,
+        OracleQuery(
+            entity="consumer",
+            columns=("customer_id", "customer_name", "reference_number"),
+            filters=(OracleFilter("reference_number", "equals", "01-11561-0126100"),),
+        ),
+    )
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+    assert '"TBL_CUSTOMERS"."CUSTOMERID"' in sql
+    assert '"TBL_CUSTOMERS"."CUSTOMERNAME"' in sql
+    assert '"TBL_CUSTOMERS"."REFERENCENO"' in sql
+    assert "01-11561-0126100" in compiled.params.values()
+
+
 def test_oracle_lob_values_are_read_before_display():
     class FakeLob:
         def read(self):
