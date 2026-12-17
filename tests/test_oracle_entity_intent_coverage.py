@@ -68,6 +68,8 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
         assert entity in prompt
 
     assert "there is no approved direct relationship from PARTYOFFICES" in prompt
+    assert "Advocate Efficiency Report is an explicitly captured advocate report" in prompt
+    assert "Do not invent Station labels, Total/Win/Loss counts" in prompt
     assert "Daily Diary is an explicitly captured LMS screen" in prompt
     assert "Use case_proceeding as the base entity" in prompt
     assert "Do not invent Court, Party Office, Circle, Division or Sub-Division joins" in prompt
