@@ -669,6 +669,53 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
         ),
         production_ready=True,
     ),
+    OracleRelationshipMapping(
+        name="party_office_instruction_address",
+        left_entity="party_office_instruction",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle dictionary metadata: enabled, validated FK "
+            "FK_LMS_POI_OFFICE from PartyOfficeInstructions.OfficeAddressId "
+            "to OfficeAddress.OfficeAddressId. The instruction table currently "
+            "has zero rows; LEFT OUTER JOIN preserves instruction records when populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="multi_office_case_case",
+        left_entity="multi_office_case",
+        left_column="CaseId",
+        right_entity="case",
+        right_column="CaseId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle dictionary metadata: enabled, validated FK FK_MOC_Case "
+            "from MultiOfcCases.CaseId to Cases.CaseId. The multi-office table "
+            "currently has zero rows; LEFT OUTER JOIN preserves its records when populated."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="multi_office_case_address",
+        left_entity="multi_office_case",
+        left_column="OfficeAddressId",
+        right_entity="office_address",
+        right_column="OfficeAddressId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Oracle dictionary metadata: enabled, validated FK FK_MOC_Office "
+            "from MultiOfcCases.OfficeAddressId to OfficeAddress.OfficeAddressId. "
+            "The multi-office table currently has zero rows; LEFT OUTER JOIN "
+            "preserves its records when populated."
+        ),
+        production_ready=True,
+    ),
 )
 
 
