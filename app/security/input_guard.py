@@ -58,7 +58,7 @@ _CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
 
 _CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
     r"\b(?:consumer|customer)\s+(?:with\s+)?(?:contact|phone|mobile)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
-    r"(?P<value>(?:03\d{2}[- ]?\d{7}|\+?92[- ]?3\d{2}[- ]?\d{7}))(?![A-Za-z0-9])",
+    r"(?P<value>\+?\d[\d\s()\-]{6,18}\d)(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
