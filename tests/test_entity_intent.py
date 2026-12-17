@@ -411,6 +411,76 @@ class TestEntityIntent(unittest.TestCase):
         self.assertNotIn(("advocate", "total_cases"), selected)
         fake_db.execute_search.assert_called_once()
 
+    def test_decided_cases_screen_selects_only_verified_columns(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Decided Cases",
+                    base_entity="case",
+                    columns=[
+                        FieldReference(entity="case", field="case_number"),
+                    ],
+                ),
+            ],
+            explanation="Showing Decided Cases.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        fake_db.execute_search.return_value = []
+
+        with (
+            patch(
+                "app.search.service.settings",
+                SimpleNamespace(database_type="oracle", query_default_limit=100),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                SimpleNamespace(database_type="oracle"),
+            ),
+            patch("app.search.service.validate_search_plan"),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "Decided Cases dikhao",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "search")
+        table = outcome.plan.result_tables[0]
+        selected = {(column.entity, column.field) for column in table.columns}
+        expected = {
+            ("case", "plaintiff"),
+            ("case", "defendant"),
+            ("case", "case_number"),
+            ("case", "title"),
+            ("case", "judge_name"),
+            ("case", "filing_date"),
+            ("case", "reference_number"),
+            ("case", "computer_number"),
+            ("case", "computer_date"),
+            ("case", "diary_number"),
+            ("case", "diary_date"),
+            ("case", "printing_date"),
+            ("case", "remarks"),
+            ("case", "advance_fee"),
+            ("case", "total_fee"),
+            ("case", "full_fee"),
+            ("case", "remaining_fee"),
+            ("advocate", "name"),
+            ("case_proceeding", "hearing_date"),
+        }
+        self.assertEqual(selected, expected)
+        self.assertFalse(table.filters)
+        self.assertNotIn(("case", "status"), selected)
+        self.assertNotIn(("case", "court_id"), selected)
+        self.assertNotIn(("case", "file_number"), selected)
+        fake_db.execute_search.assert_called_once()
+
     def test_court_clerk_directory_includes_approved_designation_name(self):
         plan = SearchPlan(
             operation="search",
