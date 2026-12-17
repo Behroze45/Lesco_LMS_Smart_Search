@@ -1273,7 +1273,7 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
 
     assert '"latest_case_proceeding"."__latest_rank" = ' in sql
     assert '"Cases"."AddedBy" = "Users"."UserId"' in sql
-    assert '"latest_proceeding_case_status"."CaseStatusId" = "latest_case_proceeding"."CaseStatusId"' in sql
+    assert '"latest_case_proceeding"."CaseStatusId" = "latest_proceeding_case_status"."CaseStatusId"' in sql
 
 
 def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_number():
