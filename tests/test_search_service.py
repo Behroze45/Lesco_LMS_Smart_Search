@@ -873,3 +873,53 @@ class TestSearchServiceMasking(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestCasesUpToOneLacIntent(unittest.TestCase):
+    def test_report_intent_and_amount_filters_are_applied(self):
+        from app.search.service import (
+            _apply_oracle_up_to_1_lac_screen,
+            _is_oracle_up_to_1_lac_request,
+        )
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Case search.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(
+                _is_oracle_up_to_1_lac_request("show cases up to 1 lac", plan)
+            )
+            self.assertTrue(
+                _is_oracle_up_to_1_lac_request("1 lakh tak cases dikhao", plan)
+            )
+            self.assertFalse(
+                _is_oracle_up_to_1_lac_request("show all pending cases", plan)
+            )
+
+        updated = _apply_oracle_up_to_1_lac_screen(plan)
+        table = updated.result_tables[0]
+        self.assertIn(
+            FieldReference(entity="case_proceeding", field="disputed_amount"),
+            table.columns,
+        )
+        self.assertEqual(
+            {
+                (item.entity, item.field, item.operator, item.value)
+                for item in table.filters
+            },
+            {
+                ("case_proceeding", "disputed_amount", "greater_than", 0),
+                ("case_proceeding", "disputed_amount", "less_or_equal", 100000),
+            },
+        )
