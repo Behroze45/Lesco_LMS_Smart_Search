@@ -309,7 +309,7 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "title"),
         ("case", "filing_date"),
         ("case", "reference_number"),
-        ("case_status", "case_status_name"),
+        ("proceeding_case_status", "case_status_name"),
         ("advocate", "name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
@@ -445,15 +445,15 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     # UI-only controls (row number, documents, actions) are not database fields.
     # Display raw foreign/user IDs with explicit ID labels where their lookup
     # relationship is not approved; never present them as resolved names.
-    # The logical "category" field below maps to Cases.CaseType (UI Case Type).
-    # The separate UI Category is the verified Cases.CaseStatusId lookup label.
-    # CaseProceeding.CaseStatusId is a second, independent lookup candidate.
+    # UI Category is Cases.CaseStatusId; Case Type is a separate numeric code.
+    # Case Status is sourced from the latest CaseProceeding.CaseStatusId lookup.
     case_fields = (
         "case_id",
         "plaintiff",
         "defendant",
         "case_number",
         "category",
+        "case_type",
         "fir_number",
         "fir_date",
         "police_station",
