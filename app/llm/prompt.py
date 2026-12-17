@@ -38,7 +38,7 @@ def build_prompt(
             "technical audit fields out of ordinary directory results unless "
             "explicitly requested. Treat direction_case, direction_case_action, "
             "advocate_payment, court_clerk, court_clerk_designation, court, office, "
-            "office_address, area_of_practice and tariff as independent searchable "
+            office_address, area_of_practice, tariff, consumer and party_office as independent searchable 
             "record types. For Direction Case Actions, use direction_case_action "
             "as the base entity unless the user explicitly requests parent Direction "
             "Cases too; do not join actions to DirectionCases or Offices because "
@@ -62,7 +62,7 @@ def build_prompt(
             "request the case fields and proceeding fields in the same case-based "
             "result table; Python splits the result into linked parent and child "
             "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
-            "or assume multi-hop/fan-out paths are supported. Keep case as the "
+            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. Keep consumer and party_office as independent searchable record types. Keep case as the 
             "base entity when the user asks for cases with advocate or proceeding "
             "details."
         )
@@ -73,13 +73,13 @@ def build_prompt(
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
             "instead of guessing whether the user means an advocate, case, case "
-            "proceeding, direction case, or tariff reference."
+            "proceeding, direction case, tariff reference, consumer, or party office."
         )
         identifier_guidance = (
-            "Phone, CNIC, NTN and email identifiers are masked before the LLM "
+            "Phone, CNIC, NTN, email, bank account, IP, consumer reference and explicitly labelled consumer contact identifiers are masked before the LLM "
             "call and remain opaque placeholders. Python routes each placeholder "
             "only to its exact mapped field after planning; never infer another "
-            "destination. Database result values are never included in LLM prompts."
+            "destination. __CONSUMER_REFERENCE_n__ maps only to consumer.reference_number; __CONSUMER_PHONE_n__ maps only to consumer.contact_no. Database result values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
