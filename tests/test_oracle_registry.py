@@ -38,7 +38,6 @@ def test_oracle_registry_is_separate_from_development_registry():
     }
 
 
-
 def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
     consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
     assert consumer.physical_table == "TBL_CUSTOMERS"
