@@ -280,9 +280,9 @@ def _is_full_detail_request(user_query: str) -> bool:
 
 
 _UP_TO_1_LAC_PATTERNS = (
-    re.compile(r"\\b(?:up\\s*to|upto|under|below|not\\s+more\\s+than)\\s*(?:rs\\.?\\s*)?(?:1\\s*(?:lac|lakh)|100[,.]?000)\\b", re.IGNORECASE),
-    re.compile(r"\\b(?:1\\s*(?:lac|lakh)|100[,.]?000)\\s*(?:tak|ke\\s+andar|or\\s+kam)\\b", re.IGNORECASE),
-    re.compile(r"\\b(?:upto|up\\s*to)[- ]?1[- ]?lac\\b", re.IGNORECASE),
+    re.compile(r"\b(?:up\\s*to|upto|under|below|not\\s+more\\s+than)\\s*(?:rs\\.?\\s*)?(?:1\\s*(?:lac|lakh)|100[,.]?000)\b", re.IGNORECASE),
+    re.compile(r"\b(?:1\\s*(?:lac|lakh)|100[,.]?000)\\s*(?:tak|ke\\s+andar|or\\s+kam)\b", re.IGNORECASE),
+    re.compile(r"\b(?:upto|up\\s*to)[- ]?1[- ]?lac\b", re.IGNORECASE),
 )
 
 
@@ -292,7 +292,7 @@ def _is_oracle_up_to_1_lac_request(user_query: str, plan: SearchPlan) -> bool:
         settings.database_type == "oracle"
         and any(pattern.search(user_query) for pattern in _UP_TO_1_LAC_PATTERNS)
         and any(table.base_entity == "case" for table in plan.result_tables)
-        and bool(re.search(r"\\b(cases?|case\\s+records?)\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\b(cases?|case\\s+records?)\b", user_query, re.IGNORECASE))
     )
 
 
