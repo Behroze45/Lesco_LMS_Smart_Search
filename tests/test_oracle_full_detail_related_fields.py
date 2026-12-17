@@ -26,3 +26,31 @@ def test_oracle_case_full_detail_keeps_requested_advocate_fields():
     assert ("advocate", "name") in selected
     assert ("case", "case_number") in selected
     assert sum(entity == "case" for entity, _ in selected) > 1
+
+
+
+def test_oracle_consumer_full_detail_includes_all_reviewed_customer_profile_fields():
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    plan = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Consumer Profile",
+                base_entity="consumer",
+                columns=[
+                    FieldReference(entity="consumer", field="reference_number"),
+                ],
+            )
+        ],
+        explanation="Showing consumer profile.",
+    )
+    expanded = _apply_oracle_full_detail_columns(plan)
+    selected = {
+        column.field for column in expanded.result_tables[0].columns
+    }
+    expected = {
+        name
+        for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("consumer").fields.items()
+        if field.displayable
+    }
+    assert selected == expected
