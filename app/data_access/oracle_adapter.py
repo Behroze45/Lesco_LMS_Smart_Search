@@ -265,16 +265,10 @@ class OracleReadOnlyDataAccess:
 
     @staticmethod
     def _column(table: Table, physical_name: str):
+        """Resolve physical columns, including Oracle's ROWID pseudocolumn."""
         if physical_name == "ROWID":
-            # Oracle ROWID is a built-in pseudocolumn, not part of reflected metadata.
+            # ROWID is a fixed Oracle pseudocolumn, not user-supplied SQL.
             return literal_column("ROWID")
-        """Resolve a physical Oracle column despite dialect-normalized keys.
-
-        SQLAlchemy's Oracle dialect normalizes unquoted all-uppercase names
-        (for example CNIC) to lowercase collection keys. The reflected
-        Column.name remains the database identifier, so resolve by exact
-        physical name before falling back to the collection key.
-        """
         column = table.c.get(physical_name)
         if column is not None:
             return column
