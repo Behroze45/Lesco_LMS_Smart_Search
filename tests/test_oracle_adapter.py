@@ -1522,3 +1522,53 @@ def test_cases_by_reference_uses_lookup_labels_and_never_selects_raw_ids():
     assert '"Cases"."OfficeId"' in sql
     assert '"Cases"."CourtId"' in sql
     assert '"Cases"."PartyOfficeId"' in sql
+
+
+def test_cases_by_reference_labels_match_original_lms_headers():
+    request = OracleQuery(
+        entity="case",
+        title="Cases by Reference",
+        columns=(
+            OracleFieldReference("office", "office_name"),
+            OracleFieldReference("subdivision_hierarchy", "circle_name"),
+            OracleFieldReference("subdivision_hierarchy", "division_name"),
+            OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
+            OracleFieldReference("party_office", "party_office_name"),
+            OracleFieldReference("case", "case_type"),
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("nature_of_case", "nature_of_case_name"),
+            OracleFieldReference("nature_of_dispute", "nature_of_dispute_name"),
+            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("advocate", "advocate_type"),
+            OracleFieldReference("advocate", "contact_no"),
+            OracleFieldReference("advocate", "address"),
+            OracleFieldReference("court", "court_name"),
+            OracleFieldReference("case", "judge_name"),
+            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_proceeding", "recovered_amount"),
+            OracleFieldReference("lms_user", "user_name"),
+        ),
+    )
+    assert [
+        _result_column_label(request, item, ORACLE_SCHEMA_REGISTRY)
+        for item in request.columns
+    ] == [
+        "Office",
+        "Circle",
+        "Division",
+        "Sub-Division",
+        "Party Office",
+        "Case Type",
+        "Case No",
+        "Nature of Case",
+        "Nature of Dispute",
+        "Advocate",
+        "Advocate Type",
+        "Advocate Contact",
+        "Advocate Address",
+        "Court",
+        "Judge",
+        "Case Status",
+        "Recoverable Amount",
+        "Entered By",
+    ]
