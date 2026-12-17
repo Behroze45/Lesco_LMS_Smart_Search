@@ -453,6 +453,8 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         "case_number",
         "category",
         "case_type",
+        "court_name",
+        "party_office_name",
         "fir_number",
         "fir_date",
         "police_station",
@@ -468,13 +470,10 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         "computer_date",
         "printing_date",
         "remarks",
-        "court_id",
-        "party_office_id",
     )
     related_fields = (
         ("advocate", "name"),
-        ("court", "court_name"),
-        ("party_office", "party_office_name"),
+        ("lms_user", "user_name"),
         ("case_status", "case_status_name"),
         ("proceeding_case_status", "case_status_name"),
         ("nature_of_case", "nature_of_case_name"),
@@ -535,6 +534,9 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     # than exposing numeric codes. PartyOfficeId is currently NULL in Cases.
     case_fields = (
         "case_type",
+        "office_name",
+        "court_name",
+        "party_office_name",
         "case_number",
         "title",
         "plaintiff",
@@ -559,9 +561,6 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         "remarks",
     )
     related_fields = (
-        ("office", "office_name"),
-        ("party_office", "party_office_name"),
-        ("court", "court_name"),
         ("subdivision_hierarchy", "circle_name"),
         ("subdivision_hierarchy", "division_name"),
         ("subdivision_hierarchy", "subdivision_name"),
