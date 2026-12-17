@@ -78,6 +78,9 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "Daily Diary is an explicitly captured LMS screen" in prompt
     assert "Pending Cases is an explicitly captured LMS report" in prompt
     assert "verified CaseStatus lookup label 'Pending'" in prompt
+    assert "Retrieve Subdivision, Division, Circle and Region names" in prompt
+    assert "approved case-to-subdivision_hierarchy LEFT OUTER relationship" in prompt
+    assert "Court name remains unresolved" in prompt
     assert "Decided Cases is an explicitly captured LMS screen" in prompt
     assert "Initiated Cases is an explicitly captured LMS report" in prompt
     assert "Do not invent Court-name, Counsel Engaged, Division, Circle or Region mappings" in prompt
