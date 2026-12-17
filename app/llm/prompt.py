@@ -38,7 +38,7 @@ def build_prompt(
             "technical audit fields out of ordinary directory results unless "
             "explicitly requested. Treat direction_case, direction_case_action, "
             "advocate_payment, court_clerk, court_clerk_designation, court, office, "
-            office_address, area_of_practice, tariff, consumer, party_office, party_office_instruction, multi_office_case, cibs_deferment, cibs_deferment_withdrawal, cibs_user, counsel_engagement and case_approval as independent searchable 
+            office_address, area_of_practice, tariff, consumer, party_office, party_office_instruction, multi_office_case, cibs_deferment, cibs_deferment_withdrawal, cibs_user, counsel_engagement, case_approval, fir_detection and subdivision_hierarchy as independent searchable 
             "record types. For Direction Case Actions, use direction_case_action "
             "as the base entity unless the user explicitly requests parent Direction "
             "Cases too; do not join actions to DirectionCases or Offices because "
@@ -63,7 +63,7 @@ def build_prompt(
             "request the case fields and proceeding fields in the same case-based "
             "result table; Python splits the result into linked parent and child "
             "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
-            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. The party_office_instruction-to-office_address relationship is also unvalidated and MUST NOT be joined. MultiOfcCases-to-Cases and MultiOfcCases-to-OfficeAddress are unvalidated candidate relationships and MUST NOT be joined. CIBS deferment/customer/user and withdrawal/parent-document relationships are unvalidated and MUST NOT be joined. CounselEngagements-to-Cases/Advocates and CaseApproval-to-Cases are also unvalidated candidate relationships and MUST NOT be joined. Keep consumer, party_office, party_office_instruction, multi_office_case, cibs_deferment, cibs_deferment_withdrawal, cibs_user, counsel_engagement and case_approval as independent searchable record types. Keep case as the 
+            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. The party_office_instruction-to-office_address relationship is also unvalidated and MUST NOT be joined. MultiOfcCases-to-Cases and MultiOfcCases-to-OfficeAddress are unvalidated candidate relationships and MUST NOT be joined. CIBS deferment/customer/user and withdrawal/parent-document relationships are unvalidated and MUST NOT be joined. CounselEngagements-to-Cases/Advocates and CaseApproval-to-Cases are also unvalidated candidate relationships and MUST NOT be joined. FIR detection-to-Cases is unvalidated and MUST NOT be joined; subdivision hierarchy is an independent lookup dataset. Keep consumer, party_office, party_office_instruction, multi_office_case, cibs_deferment, cibs_deferment_withdrawal, cibs_user, counsel_engagement, case_approval, fir_detection and subdivision_hierarchy as independent searchable record types. Keep case as the 
             "base entity when the user asks for cases with advocate or proceeding "
             "details."
         )
@@ -80,7 +80,7 @@ def build_prompt(
             "Phone, CNIC, NTN, email, bank account, IP, consumer reference and explicitly labelled consumer contact identifiers are masked before the LLM "
             "call and remain opaque placeholders. Python routes each placeholder "
             "only to its exact mapped field after planning; never infer another "
-            "destination. __CONSUMER_REFERENCE_n__ maps only to consumer.reference_number; __CONSUMER_PHONE_n__ maps only to consumer.contact_no; __CIBS_REFERENCE_n__ maps only to cibs_deferment.reference_number. __CONSUMER_ID_n__ maps only to consumer.customer_id; __CIBS_CUSTOMER_ID_n__ maps only to cibs_deferment.customer_id. __CONSUMER_ADDRESS_n__ maps only to consumer.address. Database result values are never included in LLM prompts."
+            "destination. __CONSUMER_REFERENCE_n__ maps only to consumer.reference_number; __CONSUMER_PHONE_n__ maps only to consumer.contact_no; __CIBS_REFERENCE_n__ maps only to cibs_deferment.reference_number. __CONSUMER_ID_n__ maps only to consumer.customer_id; __CIBS_CUSTOMER_ID_n__ maps only to cibs_deferment.customer_id. __CONSUMER_ADDRESS_n__ maps only to consumer.address; __FIR_CUSTOMER_ID_n__ maps only to fir_detection.customer_id. Database result values are never included in LLM prompts."
         )
         value_guidance = (
             "Oracle status/category fields are numeric codes. Filter them only "
