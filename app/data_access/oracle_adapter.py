@@ -864,10 +864,16 @@ class OracleReadOnlyDataAccess:
             right = tables[relationship.right_entity]
             if relationship.join_type not in {"inner", "left_outer"}:
                 raise ValueError("Unsupported approved relationship join type.")
-            condition = (
-                self._column(left, relationship.left_column)
-                == self._column(right, relationship.right_column)
-            )
+            left_column = self._column(left, relationship.left_column)
+            right_column = self._column(right, relationship.right_column)
+            if relationship.right_column_cast == "number":
+                # The approved lookup key is VARCHAR2 but live validation
+                # confirmed every value is numeric. Convert explicitly rather
+                # than relying on Oracle implicit type coercion.
+                right_column = func.to_number(right_column)
+            elif relationship.right_column_cast is not None:
+                raise ValueError("Unsupported approved relationship column cast.")
+            condition = left_column == right_column
             # Determine the newly introduced side from the relationship path.
             already_joined = {request.entity}
             for prior in ordered_relationships:
