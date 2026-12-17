@@ -10,6 +10,8 @@ Physical source: `TBL_CUSTOMERS`
 
 Declared primary key: `CUSTOMERID`
 
+The test environment contains approximately 7.4 million customer rows. Consumer search is therefore lookup-oriented; the planner must not generate an unfiltered full-directory query. Prefer exact customer ID or reference-number lookups and validate any broader filter for its execution plan.
+
 All 19 physical columns are mapped as displayable and filterable:
 
 | Oracle column | Logical field | Type |
