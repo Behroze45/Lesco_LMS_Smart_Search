@@ -1210,6 +1210,7 @@ def test_latest_proceeding_amount_query_compiles_ranked_join_and_amount_bounds()
 
     assert "row_number() over (partition by" in sql.casefold()
     assert '"CaseProceedingId" DESC' in sql
+    assert '"latest_case_proceeding"."__latest_rank" = ' in sql
     assert '"latest_case_proceeding"."DisputedAmount" >' in sql
     assert '"latest_case_proceeding"."DisputedAmount" <=' in sql
     assert 100000 in compiled.params.values()
