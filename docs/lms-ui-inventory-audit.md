@@ -79,7 +79,7 @@ This is a first-pass reconciliation against the current code manifest `app/datab
 |---|---|---|
 | Case number, title, plaintiff, defendant, institution date, file number, diary number/date, reference number, computer number/date, printing date, FIR number/date, police station, judge name, remarks, fees, stay fields | `Cases` via logical `case` entity | Direct field mappings exist for many fields; each displayed field still needs a per-column parity check |
 | Advocate name/type, appointment type/date, expiry date, title, father name, duration, authority, notification and advocate file number | `AdvocateInformation` via logical `advocate` entity | Mapped fields exist; case-to-advocate LEFT OUTER relationship is live-approved |
-| Advocate contact, email, CNIC, NTN, bank/account, chamber/address, document | Not exposed by the current approved advocate manifest | Intentionally excluded / requires separate sensitivity approval; do not expose merely because UI displays it |
+| Advocate contact, email, CNIC, NTN, bank/account, chamber/address, document | `AdvocateInformation`: `ContactNo`, `Email`, `CNIC`, `NTNNo`, `BankAccountNo`, `BankName`, `Address`, `DocumentName`, `DocumentPath` are mapped | These UI fields must remain available in results and filters. Verify exact UI-to-column parity; mask sensitive values only before LLM processing. |
 | Case status labels | `Cases.Status` and `Cases.CaseStatusId` both exist in the manifest | **Unresolved semantic mapping.** Numeric `Status` must not be assumed to be the UI status lookup; report predicates also require independent evidence |
 | Case Type labels (Civil, Criminal, etc.) | `Cases.CaseType` | Numeric-to-label lookup not established; blocked from label interpretation until exact lookup is proven |
 | Nature of Case / Nature of Dispute | `Cases.NatureOfCaseId`, `Cases.NatureOfDisputeId` | Lookup-backed candidates; lookup keys, labels, active rows and integrity still need validation |
@@ -90,10 +90,10 @@ This is a first-pass reconciliation against the current code manifest `app/datab
 | Direction case file/WP/title/order/received/deadline/nature/action-by/status/remarks | `DirectionCases` via `direction_case` | Field mappings exist; UI-to-field parity still needs confirmation |
 | Direction action/compliance history | `DirectionCaseActions` via `direction_case_action` | Table currently empty in test DB; no approved relationship. Do not imply action-history coverage |
 | Clerk name / designation | `TBL_CourtClerk` and `TBL_CourtClerkDesignation` | Clerk-to-designation LEFT OUTER relationship is live-approved |
-| Clerk user name / mobile / office code | No corresponding approved fields in current clerk manifest | Excluded or unresolved; Court Clerk Report exposes a mobile column in UI, but it must not be surfaced by Smart Search |
+| Clerk user name / mobile / office code | `TBL_CourtClerk`: `MobileNo`, `OfficeAddressId`, `UserIdRef` mappings exist | Keep original-LMS fields available; verify exact column parity and mask mobile values before LLM processing, not from user-facing results. |
 | Office name / office status / subdivision code | `Offices` via `office` | Entity fields mapped; relationship to Cases and Party Offices is not approved |
 | Advocate payments | `AdvocatePayments` via `advocate_payment` | Table was empty in the validated test DB; not a usable report source yet |
-| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` and AMS/CIBS sources | Excluded from general search; separate privacy, source-of-truth, join and index-aware approval required |
+| Consumer identity and billing/deferment data | `TBL_CUSTOMERS` and AMS/CIBS sources | Required wherever present in original LMS screens/reports. Reconcile every UI field to exact Oracle sources and validate joins/index-aware predicates. Mask sensitive values only before LLM processing. |
 | Documents, Actions, export/download, entered-by identity | No scalar mapping implied by the UI headers | UI action or document metadata; unresolved and not automatically searchable |
 
 ### Relationship gates already passed
@@ -155,7 +155,7 @@ No new join is approved by this UI audit. In particular, Court, Office, Party Of
 2. Produce a row-per-UI-field mapping ledger with exact source table/column, datatype, sensitivity, key/lookup/relationship evidence, and a status for every field.
 3. Close the high-priority Case Management gaps first: status lookup, case type lookup, nature lookups, court source, office hierarchy, Party Office, and Pending/Unattended/Initiated/Decided report parity.
 4. Inspect Add Case and pages with missing result headers through safe UI metadata capture; do not submit or mutate forms.
-5. Keep Advocate contact/identity/bank/document fields and Consumer/CIBS data excluded unless the appropriate data owner explicitly approves them.
+5. Complete field-by-field mapping for Advocate contact/identity/bank/document fields and Consumer/CIBS data. Keep these fields in user-facing results/filters and apply masking only before LLM processing.
 6. Update the Smart Search allowlist only after the field and relationship evidence gates pass.
 
 ## Complete UI control ledger refresh
