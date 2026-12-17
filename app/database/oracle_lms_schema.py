@@ -117,7 +117,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
             category=OracleFieldMapping("CaseStatusId", "Category", "numeric", sortable=True),
-            case_type=OracleFieldMapping("CaseType", "Case Type", "numeric", sortable=True),
+            case_type=OracleFieldMapping("CaseType", "Case Type", "numeric", filterable=False, sortable=False),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
@@ -128,7 +128,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
             engagement_letter_number=OracleFieldMapping("EngagementLetterNo", "Engagement Letter Number", "text"),
             diary_date=OracleFieldMapping("DiaryDate", "Diary Date", "date"),
-            court_id=OracleFieldMapping("CourtId", "Court", "numeric"),
+            court_id=OracleFieldMapping("CourtId", "Court ID", "numeric", displayable=False),
             date_of_stay=OracleFieldMapping("DateOfStay", "Date of Stay", "date"),
             nature_of_stay=OracleFieldMapping("NatureOfStay", "Nature of Stay", "text"),
             nature_of_case_id=OracleFieldMapping("NatureOfCaseId", "Nature of Case ID", "numeric"),
@@ -143,8 +143,8 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             computer_number=OracleFieldMapping("ComputerNo", "Computer Number", "text"),
             computer_date=OracleFieldMapping("ComputerDate", "Computer Date", "date"),
             printing_date=OracleFieldMapping("PrintingDate", "Printing Date", "date"),
-            office_id=OracleFieldMapping("OfficeId", "Office", "numeric"),
-            party_office_id=OracleFieldMapping("PartyOfficeId", "Party Office", "numeric"),
+            office_id=OracleFieldMapping("OfficeId", "Office ID", "numeric", displayable=False),
+            party_office_id=OracleFieldMapping("PartyOfficeId", "Party Office ID", "numeric", displayable=False),
             appeal_filed=OracleFieldMapping("AppealFiled", "Appeal Filed", "numeric"),
             appeal_filed_date=OracleFieldMapping("AppealFiledDate", "Appeal Filed Date", "date"),
             fir_number=OracleFieldMapping("FIRNo", "FIR Number", "text"),
@@ -189,7 +189,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             settlement_amount=OracleFieldMapping("SettlementAmount", "Settlement Amount", "numeric"),
             settlement_date=OracleFieldMapping("SettlementDate", "Settlement Date", "date"),
             stay_vacated_date=OracleFieldMapping("StayVacatedDate", "Stay Vacated Date", "date"),
-            added_by=OracleFieldMapping("AddedBy", "Entered By", "numeric"),
+            added_by=OracleFieldMapping("AddedBy", "Entered By ID", "numeric", displayable=False),
             entered_by_user_id=OracleFieldMapping("AddedBy", "Entered By (User ID)", "numeric", displayable=False),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
             advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric"),
@@ -786,6 +786,53 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "references matched; the remaining clerk rows have NULL designation. "
             "A LEFT OUTER JOIN returned exactly 294 rows, preserving every clerk. "
             "Approved for court-clerk-to-designation LEFT OUTER JOIN only."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_court_lookup",
+        left_entity="case",
+        left_column="CourtId",
+        right_entity="court",
+        right_column="CourtId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Courts.CourtId is a validated unique lookup key. Cases may contain "
+            "CourtId values outside the small lookup population; LEFT OUTER JOIN "
+            "preserves every case and returns CourtName only for matched keys. "
+            "Unmatched values remain NULL; numeric IDs are never displayed."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_office_lookup",
+        left_entity="case",
+        left_column="OfficeId",
+        right_entity="office",
+        right_column="OfficeId",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "Offices.OfficeId is a validated unique lookup key. LEFT OUTER JOIN "
+            "preserves every case; OfficeName is returned only for matched keys. "
+            "Unmatched values remain NULL; numeric IDs are never displayed."
+        ),
+        production_ready=True,
+    ),
+    OracleRelationshipMapping(
+        name="case_party_office_lookup",
+        left_entity="case",
+        left_column="PartyOfficeId",
+        right_entity="party_office",
+        right_column="PARTYOFFICEID",
+        cardinality="many_to_one",
+        join_type="left_outer",
+        evidence=(
+            "PARTYOFFICES.PARTYOFFICEID is a declared primary key. Cases.PartyOfficeId "
+            "is currently NULL for the validated population, so LEFT OUTER JOIN "
+            "preserves cases and PartyOfficeName remains NULL; numeric IDs are "
+            "never displayed."
         ),
         production_ready=True,
     ),
