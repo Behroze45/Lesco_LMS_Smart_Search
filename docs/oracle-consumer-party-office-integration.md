@@ -83,6 +83,22 @@ All 8 physical columns are mapped as displayable and filterable:
 
 The original LMS Party Offices page exposes an Instructions field. The physical table has a declared FK to `OfficeAddress`, not to `PARTYOFFICES`; the implementation does not assume these are the same relationship.
 
+## Multi Office Cases
+
+Physical source: `MultiOfcCases`
+
+Declared primary key: `MultiOfcCaseId`
+
+All 3 physical columns are mapped as displayable and filterable:
+
+| Oracle column | Logical field | Type |
+|---|---|---|
+| MultiOfcCaseId | multi_office_case_id | numeric |
+| CaseId | case_id | numeric |
+| OfficeAddressId | office_address_id | numeric |
+
+Oracle metadata declares validated foreign keys to `Cases` and `OfficeAddress`. Both relationships remain disabled until live row-count, match-rate, duplicate-fan-out and parent-row-preservation checks pass.
+
 ## Relationships intentionally not enabled yet
 
 Two candidate many-to-one LEFT OUTER relationships are recorded but remain unapproved:
@@ -90,6 +106,7 @@ Two candidate many-to-one LEFT OUTER relationships are recorded but remain unapp
 - `Cases.CustomerId -> TBL_CUSTOMERS.CUSTOMERID`
 - `Cases.PartyOfficeId -> PARTYOFFICES.PARTYOFFICEID`
 - `PartyOfficeInstructions.OfficeAddressId -> OfficeAddress.OfficeAddressId` (declared validated FK, but kept disabled until live row-preservation checks)
+- `MultiOfcCases.CaseId -> Cases.CaseId` and `MultiOfcCases.OfficeAddressId -> OfficeAddress.OfficeAddressId` (declared validated FKs, both kept disabled until live row-preservation checks)
 
 A declared target key alone does not prove reference integrity. Before enabling either join, perform read-only validation of non-null counts, duplicate target keys, matched/unmatched references, duplicate fan-out, and exact parent-row preservation. Until then, Consumer and Party Offices remain independently searchable datasets; do not include their fields in case results through a guessed join.
 
