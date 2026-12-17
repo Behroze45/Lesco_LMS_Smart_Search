@@ -560,6 +560,23 @@ def run_search(
     if plan is None:
         raise ValueError("The search planner did not provide a search plan.")
 
+    if (
+        settings.database_type == "oracle"
+        and explicit_entities == {"consumer"}
+        and any(table.base_entity != "consumer" for table in plan.result_tables)
+    ):
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=(
+                "Yeh Consumer Profile Search hai. Reference No ya Customer ID "
+                "ke zariye consumer record search karna hoga."
+            ),
+            llm_elapsed_seconds=llm_elapsed,
+        )
+
     # A clarification answer is an explicit user constraint. Do not let the
     # model silently switch to another entity or add unrelated result tables.
     if clarified_entity is not None:
