@@ -32,6 +32,7 @@ def test_every_reviewed_oracle_entity_is_representable_in_a_search_plan():
 
 def test_recently_integrated_oracle_entities_are_valid_plan_entities():
     expected = {
+        "consumer",
         "party_office",
         "party_office_instruction",
         "multi_office_case",
