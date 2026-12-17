@@ -56,7 +56,7 @@ _ORACLE_ENTITY_TERMS = {
         "multi office case", "multi office cases", "multiple office cases",
     ),
     "cibs_deferment": (
-        "cibs deferment", "cibs deferments", "deferment", "deferments",
+        "cibs deferment", "cibs deferments", "cibs reference", "deferment", "deferments",
     ),
     "cibs_deferment_withdrawal": (
         "cibs withdrawal", "cibs withdrawals", "deferment withdrawal",
