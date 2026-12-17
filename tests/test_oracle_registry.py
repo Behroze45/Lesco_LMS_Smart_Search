@@ -143,13 +143,6 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"case", "advocate"}),
         frozenset({"case", "case_proceeding"}),
         frozenset({"court_clerk", "court_clerk_designation"}),
-        frozenset({"direction_case", "court"}),
-        frozenset({"direction_case", "office"}),
-        frozenset({"direction_case", "case"}),
-        frozenset({"direction_case_action", "direction_case"}),
-        frozenset({"direction_case_action", "office"}),
-        frozenset({"advocate_payment", "advocate"}),
-        frozenset({"advocate_payment", "case"}),
     })
     for relationship in registry.relationship_definitions.values():
         assert relationship.evidence
@@ -229,7 +222,18 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
     }
 
 
-    for relationship_name in ("case_consumer", "case_party_office", "party_office_instruction_address"):
+    for relationship_name in (
+        "case_consumer",
+        "case_party_office",
+        "party_office_instruction_address",
+        "direction_case_court",
+        "direction_case_office",
+        "direction_case_source_case",
+        "direction_case_action_parent",
+        "direction_case_action_office",
+        "advocate_payment_advocate",
+        "advocate_payment_case",
+    ):
         relationship = registry.get_relationship(relationship_name)
         assert not relationship.approved
         assert relationship.evidence
