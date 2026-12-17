@@ -763,7 +763,9 @@ def validate_oracle_mappings(
 
         if entity.key_review == "declared_primary_key":
             actual_pk = tuple(table.primary_key)
-            if actual_pk != entity.key_columns:
+            if tuple(item.casefold() for item in actual_pk) != tuple(
+                item.casefold() for item in entity.key_columns
+            ):
                 errors.append(
                     f"Primary-key mismatch for {entity.table}: "
                     f"expected {entity.key_columns}, found {actual_pk}"
@@ -794,9 +796,11 @@ def validate_oracle_mappings(
         right_table = discovered.get(right.table)
         if left_table is None or right_table is None:
             continue
-        if relation.left_column not in {c.name for c in left_table.columns}:
+        left_columns = {column.name.casefold() for column in left_table.columns}
+        right_columns = {column.name.casefold() for column in right_table.columns}
+        if relation.left_column.casefold() not in left_columns:
             errors.append(f"Missing join column: {left.table}.{relation.left_column}")
-        if relation.right_column not in {c.name for c in right_table.columns}:
+        if relation.right_column.casefold() not in right_columns:
             errors.append(f"Missing join column: {right.table}.{relation.right_column}")
 
     return tuple(errors)
