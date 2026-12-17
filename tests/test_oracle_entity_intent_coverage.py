@@ -11,6 +11,7 @@ from app.search.entity_intent import mentioned_entity_types
     ("query", "expected"),
     [
         ("party offices ki list dikhao", {"party_office"}),
+        ("consumer profile reference no 01-11561-0126100", {"consumer"}),
         (
             "party office instructions dikhao",
             {"party_office_instruction"},
@@ -75,3 +76,6 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "direction_case_action and court_clerk_designation are supporting" in prompt
     assert "unless a captured UI screen explicitly exposes them" in prompt
     assert "Keep technical audit fields out of ordinary directory results" not in prompt
+    assert "Consumer Profile Search is an explicitly captured LMS screen" in prompt
+    assert "only customer_id and reference_number are filterable" in prompt
+    assert "Do not infer any consumer-to-case relationship" in prompt
