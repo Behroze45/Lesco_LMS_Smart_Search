@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, exists, or_, select
+from sqlalchemy import MetaData, Table, and_, exists, literal_column, or_, select
 from sqlalchemy.engine import Engine
 
 from app.core.config import settings
@@ -265,6 +265,9 @@ class OracleReadOnlyDataAccess:
 
     @staticmethod
     def _column(table: Table, physical_name: str):
+        if physical_name == "ROWID":
+            # Oracle ROWID is a built-in pseudocolumn, not part of reflected metadata.
+            return literal_column("ROWID")
         """Resolve a physical Oracle column despite dialect-normalized keys.
 
         SQLAlchemy's Oracle dialect normalizes unquoted all-uppercase names
