@@ -467,6 +467,7 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
+        ("case", "file_number"),
         ("case", "case_number"),
         ("case", "fir_number"),
         ("case", "fir_date"),
@@ -476,6 +477,9 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "defendant"),
         ("advocate", "name"),
         ("case", "filing_date"),
+        ("case", "added_datetime"),
+        ("case_status", "case_status_name"),
+        ("case", "subdivision_code"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
@@ -609,6 +613,7 @@ def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
 
     screen_fields = (
         ("court_clerk", "clerk_name"),
+        ("court_clerk", "mobile_no"),
         ("court_clerk_designation", "designation_name"),
     )
     entities = {
