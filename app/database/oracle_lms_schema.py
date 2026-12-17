@@ -474,6 +474,88 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             created_at=OracleFieldMapping("CreatedAt", "Created At", "date", sortable=True),
         ),
     ),
+    "case_attachment": OracleEntityMapping(
+        entity="case_attachment",
+        table="CaseAttachments",
+        key_columns=("AttachmentId",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            attachment_id=OracleFieldMapping("AttachmentId", "Attachment ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            file_name=OracleFieldMapping("FileName", "File Name", "text"),
+            file_path=OracleFieldMapping("FilePath", "File Path", "text"),
+            comments=OracleFieldMapping("Comments", "Comments", "text"),
+            status=OracleFieldMapping("Status", "Status", "numeric"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+        ),
+    ),
+    "document": OracleEntityMapping(
+        entity="document",
+        table="Documents",
+        key_columns=("DocumentId",),
+        key_review="candidate_key_live_validated_unique",
+        fields=_fields(
+            document_id=OracleFieldMapping("DocumentId", "Document ID", "numeric"),
+            case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
+            document_type_id=OracleFieldMapping("DocumentTypeId", "Document Type ID", "text"),
+            document_name=OracleFieldMapping("DocumentName", "Document Name", "text"),
+            document_path=OracleFieldMapping("DocumentPath", "Document Path", "text"),
+            status=OracleFieldMapping("Status", "Status", "numeric"),
+            added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
+            updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
+            added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
+            updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
+        ),
+    ),
+    "document_record": OracleEntityMapping(
+        entity="document_record",
+        table="DOCUMENTS",
+        key_columns=("DOCUMENTID",),
+        key_review="declared_primary_key",
+        fields=_fields(
+            document_id=OracleFieldMapping("DOCUMENTID", "Document ID", "numeric"),
+            case_id=OracleFieldMapping("CASEID", "Case ID", "numeric"),
+            document_type_id=OracleFieldMapping("DOCUMENTTYPEID", "Document Type ID", "text"),
+            document_name=OracleFieldMapping("DOCUMENTNAME", "Document Name", "text"),
+            document_path=OracleFieldMapping("DOCUMENTPATH", "Document Path", "text"),
+            status=OracleFieldMapping("STATUS", "Status", "text"),
+            added_by=OracleFieldMapping("ADDEDBY", "Added By", "numeric"),
+            updated_by=OracleFieldMapping("UPDATEDBY", "Updated By", "numeric"),
+            added_datetime=OracleFieldMapping("ADDEDDATETIME", "Added Date/Time", "date"),
+            updated_datetime=OracleFieldMapping("UPDATEDDATETIME", "Updated Date/Time", "date"),
+            created_at=OracleFieldMapping("CREATED_AT", "Created At", "date"),
+            updated_at=OracleFieldMapping("UPDATED_AT", "Updated At", "date"),
+        ),
+    ),
+    "legacy_document": OracleEntityMapping(
+        entity="legacy_document",
+        table="DOCUMENTSOLD",
+        key_columns=("ROWID",),
+        key_review="oracle_rowid_pseudocolumn_read_only",
+        fields=_fields(
+            document_id=OracleFieldMapping("DOCUMENTID", "Document ID", "numeric"),
+            document_name=OracleFieldMapping("DOCUMENTNAME", "Document Name", "text"),
+            document_details=OracleFieldMapping("DOCUMENTDETAILS", "Document Details", "text"),
+            plaintiff=OracleFieldMapping("PLAINTIFF", "Plaintiff", "text"),
+            written_statement=OracleFieldMapping("WRITTENSTATEMENT", "Written Statement", "text"),
+            comments=OracleFieldMapping("COMMENTS", "Comments", "text"),
+            reply=OracleFieldMapping("REPLY", "Reply", "text"),
+            applicator_of_affidevit=OracleFieldMapping("APPLICATOROFAFFIDEVIT", "Applicator of Affidavit", "text"),
+            power_of_atorny=OracleFieldMapping("POWEROFATORNY", "Power of Attorney", "text"),
+            engagement_letter=OracleFieldMapping("ENGAGEEMNTLETTER", "Engagement Letter", "text"),
+            copy_of_decision=OracleFieldMapping("COPYOFDECISION", "Copy of Decision", "text"),
+            noting_sheet=OracleFieldMapping("NOTINGSHEET", "Noting Sheet", "text"),
+            appeal=OracleFieldMapping("APPEAL", "Appeal", "text"),
+            written_letter=OracleFieldMapping("WRITTENLETTER", "Written Letter", "text"),
+            aor=OracleFieldMapping("AOR", "AOR", "text"),
+            case_id=OracleFieldMapping("CASEID", "Case ID", "numeric"),
+            added_by=OracleFieldMapping("ADDEDBY", "Added By", "numeric"),
+            updated_by=OracleFieldMapping("UPDATEDBY", "Updated By", "numeric"),
+            added_datetime=OracleFieldMapping("ADDEDDATETIME", "Added Date/Time", "date"),
+            updated_datetime=OracleFieldMapping("UPDATEDDATETIME", "Updated Date/Time", "date"),
+        ),
+    ),
     "area_of_practice": OracleEntityMapping(
         entity="area_of_practice",
         table="AreaOfPractice",
@@ -772,6 +854,11 @@ def validate_oracle_mappings(
         columns_by_name = {column.name.casefold(): column for column in table.columns}
         available_columns = set(columns_by_name)
         for key_column in entity.key_columns:
+            if (
+                entity.key_review == "oracle_rowid_pseudocolumn_read_only"
+                and key_column == "ROWID"
+            ):
+                continue
             if key_column.casefold() not in available_columns:
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
 
