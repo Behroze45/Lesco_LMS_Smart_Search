@@ -279,6 +279,45 @@ def _is_full_detail_request(user_query: str) -> bool:
     return any(pattern.search(user_query) for pattern in _FULL_DETAIL_PATTERNS)
 
 
+_UP_TO_1_LAC_PATTERNS = (
+    re.compile(r"\\b(?:up\\s*to|upto|under|below|not\\s+more\\s+than)\\s*(?:rs\\.?\\s*)?(?:1\\s*(?:lac|lakh)|100[,.]?000)\\b", re.IGNORECASE),
+    re.compile(r"\\b(?:1\\s*(?:lac|lakh)|100[,.]?000)\\s*(?:tak|ke\\s+andar|or\\s+kam)\\b", re.IGNORECASE),
+    re.compile(r"\\b(?:upto|up\\s*to)[- ]?1[- ]?lac\\b", re.IGNORECASE),
+)
+
+
+def _is_oracle_up_to_1_lac_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Cases up to 1 Lac report."""
+    return (
+        settings.database_type == "oracle"
+        and any(pattern.search(user_query) for pattern in _UP_TO_1_LAC_PATTERNS)
+        and any(table.base_entity == "case" for table in plan.result_tables)
+        and bool(re.search(r"\\b(cases?|case\\s+records?)\\b", user_query, re.IGNORECASE))
+    )
+
+
+def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
+    """Apply the verified latest-proceeding amount predicate to case result tables."""
+    updated_tables = []
+    for table in plan.result_tables:
+        if table.base_entity != "case":
+            updated_tables.append(table)
+            continue
+        columns = list(table.columns)
+        amount_column = FieldReference(entity="case_proceeding", field="disputed_amount")
+        if amount_column not in columns:
+            columns.append(amount_column)
+        filters = list(table.filters)
+        for required in (
+            FilterCondition(entity="case_proceeding", field="disputed_amount", operator="greater_than", value=0),
+            FilterCondition(entity="case_proceeding", field="disputed_amount", operator="less_or_equal", value=100000),
+        ):
+            if required not in filters:
+                filters.append(required)
+        updated_tables.append(table.model_copy(update={"columns": columns, "filters": filters}))
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Archived Cases screen, not generic case searches."""
     return (
@@ -701,7 +740,9 @@ def run_search(
             clarification_question=consumer_constraint_question,
             llm_elapsed_seconds=llm_elapsed,
         )
-    if _is_archived_cases_request(cleaned_query, plan):
+    if _is_oracle_up_to_1_lac_request(cleaned_query, plan):
+        plan = _apply_oracle_up_to_1_lac_screen(plan)
+    elif _is_archived_cases_request(cleaned_query, plan):
         plan = _apply_oracle_archived_cases_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_directory_columns(plan)
