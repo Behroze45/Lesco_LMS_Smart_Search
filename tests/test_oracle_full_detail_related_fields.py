@@ -78,10 +78,46 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
 
     assert ("case", "category") in selected
     assert ("case", "case_number") in selected
-    assert ("case", "file_number") not in selected
-    assert ("case", "added_by") not in selected
+    assert ("case", "file_number") in selected
+    assert ("case", "entered_by_user_id") in selected
+    assert ("case", "court_id") in selected
+    assert ("case", "party_office_id") in selected
     assert ("subdivision_hierarchy", "region_name") not in selected
     assert not expanded.result_tables[0].filters
+
+    # These are the UI's actual searchable/filterable field mappings. The
+    # unresolved name lookups remain IDs and are not traversed as joins.
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
+    for field in (
+        "title",
+        "plaintiff",
+        "defendant",
+        "computer_number",
+        "computer_date",
+        "filing_date",
+        "reference_number",
+        "file_number",
+        "judge_name",
+        "diary_number",
+        "diary_date",
+        "printing_date",
+        "category",
+        "nature_of_case_id",
+        "nature_of_dispute_id",
+        "case_status_id",
+        "court_id",
+        "party_office_id",
+        "entered_by_user_id",
+    ):
+        assert case.fields[field].filterable
+
+    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+    assert advocate.fields["advocate_type"].filterable
+    assert advocate.fields["name"].filterable
+    proceeding = ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding")
+    assert proceeding.fields["hearing_date"].filterable
 
 def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only():
     from app.search.service import _apply_oracle_up_to_1_lac_screen
