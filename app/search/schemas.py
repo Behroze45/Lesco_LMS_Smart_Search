@@ -42,6 +42,7 @@ EntityType = Literal[
     "case_status",
     "nature_of_case",
     "nature_of_dispute",
+    "subdivision_hierarchy",
 ]
 
 FilterOperator = Literal[
