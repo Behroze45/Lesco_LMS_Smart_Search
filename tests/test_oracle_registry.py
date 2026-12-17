@@ -85,7 +85,8 @@ def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
     assert document_record.key_columns == ("DOCUMENTID",)
     legacy_document = ORACLE_SCHEMA_REGISTRY.get_entity("legacy_document")
     assert legacy_document.physical_table == "DOCUMENTSOLD"
-    assert legacy_document.key_columns == ()
+    assert legacy_document.key_columns == ("ROWID",)
+    assert legacy_document.key_review == "oracle_rowid_pseudocolumn_read_only"
     practice = ORACLE_SCHEMA_REGISTRY.get_entity("area_of_practice")
     assert practice.physical_table == "AreaOfPractice"
     assert practice.key_columns == ("AreaOfPracticeId",)
