@@ -10,7 +10,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, exists, func, literal_column, or_, select
+from sqlalchemy import (
+    MetaData,
+    Table,
+    and_,
+    exists,
+    func,
+    literal_column,
+    or_,
+    select,
+)
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
 
