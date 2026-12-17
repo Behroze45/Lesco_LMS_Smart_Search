@@ -1450,7 +1450,7 @@ def test_case_status_lookup_keeps_generic_label_outside_archived_cases():
     )
 
 
-def test_cases_by_reference_uses_lookup_labels_and_never_selects_raw_ids():
+def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
     adapter = _adapter()
     metadata = MetaData()
     cases = Table(
@@ -1470,70 +1470,41 @@ def test_cases_by_reference_uses_lookup_labels_and_never_selects_raw_ids():
         Column("CaseId", Numeric),
         Column("DateOfHearing", Date),
     )
-    offices = Table(
-        "Offices",
-        metadata,
-        Column("OfficeId", Numeric, primary_key=True),
-        Column("OfficeName", String(255)),
-    )
-    courts = Table(
-        "Courts",
-        metadata,
-        Column("CourtId", Numeric, primary_key=True),
-        Column("CourtName", String(255)),
-    )
-    party_offices = Table(
-        "PARTYOFFICES",
-        metadata,
-        Column("PARTYOFFICEID", Numeric, primary_key=True),
-        Column("PARTYOFFICENAME", String(255)),
-    )
     request = OracleQuery(
         entity="case",
         title="Cases by Reference",
         columns=(
             OracleFieldReference("case", "case_type"),
-            OracleFieldReference("office", "office_name"),
-            OracleFieldReference("court", "court_name"),
-            OracleFieldReference("party_office", "party_office_name"),
+            OracleFieldReference("case", "office_name"),
+            OracleFieldReference("case", "court_name"),
+            OracleFieldReference("case", "party_office_name"),
             OracleFieldReference("case_proceeding", "hearing_date"),
         ),
     )
 
     adapter._validate(request)
     statement = adapter._build_latest_proceeding_statement(
-        {
-            "case": cases,
-            "case_proceeding": proceedings,
-            "office": offices,
-            "court": courts,
-            "party_office": party_offices,
-        },
+        {"case": cases, "case_proceeding": proceedings},
         request,
     )
-    compiled = statement.compile(dialect=oracle.dialect())
-    sql = str(compiled)
+    sql = str(statement.compile(dialect=oracle.dialect()))
 
-    assert "NULL AS result_0" in sql
-    assert '"Offices"."OfficeName"' in sql
-    assert '"Courts"."CourtName"' in sql
-    assert '"PARTYOFFICES"."PARTYOFFICENAME"' in sql
+    assert sql.count("NULL AS result_") == 4
     assert '"Cases"."CaseType"' not in sql
-    assert '"Cases"."OfficeId"' in sql
-    assert '"Cases"."CourtId"' in sql
-    assert '"Cases"."PartyOfficeId"' in sql
-
+    assert '"Cases"."OfficeId"' not in sql
+    assert '"Cases"."CourtId"' not in sql
+    assert '"Cases"."PartyOfficeId"' not in sql
 
 def test_cases_by_reference_labels_match_original_lms_headers():
     request = OracleQuery(
         entity="case",
         title="Cases by Reference",
         columns=(
-            OracleFieldReference("office", "office_name"),
+            OracleFieldReference("case", "office_name"),
             OracleFieldReference("subdivision_hierarchy", "circle_name"),
             OracleFieldReference("subdivision_hierarchy", "division_name"),
             OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
-            OracleFieldReference("party_office", "party_office_name"),
+            OracleFieldReference("case", "party_office_name"),
             OracleFieldReference("case", "case_type"),
             OracleFieldReference("case", "case_number"),
             OracleFieldReference("nature_of_case", "nature_of_case_name"),
@@ -1542,7 +1513,7 @@ def test_cases_by_reference_labels_match_original_lms_headers():
             OracleFieldReference("advocate", "advocate_type"),
             OracleFieldReference("advocate", "contact_no"),
             OracleFieldReference("advocate", "address"),
-            OracleFieldReference("court", "court_name"),
+            OracleFieldReference("case", "court_name"),
             OracleFieldReference("case", "judge_name"),
             OracleFieldReference("proceeding_case_status", "case_status_name"),
             OracleFieldReference("case_proceeding", "recovered_amount"),
