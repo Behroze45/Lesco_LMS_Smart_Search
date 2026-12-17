@@ -12,6 +12,7 @@ from app.search.entity_intent import mentioned_entity_types
     [
         ("party offices ki list dikhao", {"party_office"}),
         ("daily diary ki list dikhao", {"case_proceeding"}),
+        ("Decided Cases dikhao", {"case"}),
         ("consumer profile reference no 01-11561-0126100", {"consumer"}),
         (
             "party office instructions dikhao",
@@ -71,6 +72,8 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "Advocate Efficiency Report is an explicitly captured advocate report" in prompt
     assert "Do not invent Station labels, Total/Win/Loss counts" in prompt
     assert "Daily Diary is an explicitly captured LMS screen" in prompt
+    assert "Decided Cases is an explicitly captured LMS screen" in prompt
+    assert "Do not infer a decided-status filter or numeric status code" in prompt
     assert "Use case_proceeding as the base entity" in prompt
     assert "Do not invent Court, Party Office, Circle, Division or Sub-Division joins" in prompt
     assert "never combine or attribute instruction rows to a Party Office" in prompt
