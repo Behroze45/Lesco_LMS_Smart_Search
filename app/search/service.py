@@ -264,7 +264,6 @@ def _is_oracle_directory_request(user_query: str, plan: SearchPlan) -> bool:
         "office_address": r"\b(office\s+addresses?|party\s+office\s+addresses?)\b",
         "area_of_practice": r"\b(areas?\s+of\s+practice|practice\s+areas?)\b",
         "tariff": r"\b(tariffs?|tariff\s+codes?)\b",
-        "consumer": r"\b(consumers?|customers?)\b",
         "party_office": r"\b(party\s+offices?)\b",
     }
     subject = subject_patterns.get(entity)
