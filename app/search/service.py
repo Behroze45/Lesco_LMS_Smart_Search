@@ -404,7 +404,7 @@ def _is_decided_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Decided Cases screen without guessing its status code."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\bdecided\\s+cases?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\bdecided\s+cases?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "case" for table in plan.result_tables)
     )
 
