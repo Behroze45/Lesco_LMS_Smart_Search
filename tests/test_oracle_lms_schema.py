@@ -314,6 +314,34 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
     assert validate_oracle_mappings(tables) == ()
 
 
+def test_oracle_mapping_validation_accepts_lowercase_customer_and_party_office_metadata():
+    normalized_tables = []
+    for table_name, primary_key in (
+        ("TBL_CUSTOMERS", ("CUSTOMERID",)),
+        ("PARTYOFFICES", ("PARTYOFFICEID",)),
+    ):
+        table = _table(table_name, list(primary_key), list(primary_key))
+        normalized_tables.append(
+            OracleTable(
+                name=table.name,
+                columns=tuple(
+                    OracleColumn(
+                        column.name.lower(),
+                        column.data_type,
+                        column.nullable,
+                    )
+                    for column in table.columns
+                ),
+                primary_key=tuple(column.lower() for column in table.primary_key),
+                foreign_keys=table.foreign_keys,
+            )
+        )
+
+    errors = validate_oracle_mappings(tuple(normalized_tables))
+    assert not any("TBL_CUSTOMERS" in error for error in errors)
+    assert not any("PARTYOFFICES" in error for error in errors)
+
+
 def test_oracle_mapping_validation_accepts_driver_normalized_cnic_name():
     table = _table("AdvocateInformation", ["AdvocateId"])
     columns = tuple(
