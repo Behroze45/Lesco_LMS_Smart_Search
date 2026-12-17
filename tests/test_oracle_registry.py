@@ -25,6 +25,9 @@ def test_oracle_registry_is_separate_from_development_registry():
         "party_office",
         "party_office_instruction",
         "multi_office_case",
+        "cibs_deferment",
+        "cibs_deferment_withdrawal",
+        "cibs_user",
     }
     assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -222,6 +225,12 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
     }
 
 
@@ -231,6 +240,12 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "party_office_instruction_address",
         "multi_office_case_case",
         "multi_office_case_address",
+        "cibs_deferment_consumer",
+        "cibs_withdrawal_consumer",
+        "cibs_withdrawal_parent_deferment",
+        "cibs_deferment_ro_user",
+        "cibs_deferment_operation_unit_user",
+        "cibs_withdrawal_user",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
