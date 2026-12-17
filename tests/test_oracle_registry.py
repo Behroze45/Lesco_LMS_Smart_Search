@@ -21,8 +21,10 @@ def test_oracle_registry_is_separate_from_development_registry():
         "office",
         "office_address",
         "area_of_practice",
+        "consumer",
+        "party_office",
     }
-    assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
+    assert "consumer" in ORACLE_SCHEMA_REGISTRY.entities
 
 
 def test_oracle_registry_preserves_exact_physical_table_and_key_metadata():
@@ -149,16 +151,15 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"advocate_payment", "case"}),
     })
     for relationship in registry.relationship_definitions.values():
-        assert relationship.approved
         assert relationship.evidence
         assert registry.are_related(
             relationship.left_entity, relationship.right_entity
-        )
+        ) is relationship.approved
 
 
 def test_oracle_registry_rejects_unknown_entities_and_fields():
     try:
-        ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+        ORACLE_SCHEMA_REGISTRY.get_entity("users")
     except ValueError as error:
         assert "Unsupported LMS entity" in str(error)
     else:
@@ -221,4 +222,15 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "case_consumer",
+        "case_party_office",
     }
+
+
+    for relationship_name in ("case_consumer", "case_party_office"):
+        relationship = registry.get_relationship(relationship_name)
+        assert not relationship.approved
+        assert relationship.evidence
+        assert not registry.are_related(
+            relationship.left_entity, relationship.right_entity
+        )
