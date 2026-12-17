@@ -74,7 +74,7 @@ def _fallback_clarification(user_query: str) -> str:
     if language == "urdu":
         return (
             f"آپ {subject} کے بارے میں کس قسم کا LMS ریکارڈ چاہتے ہیں؟ "
-            "کیا یہ وکیل، کیس، عدالتی کارروائی یا ڈائریکشن کیس ہے؟"
+            "کیا یہ وکیل، صارف، کیس، عدالتی کارروائی، ڈائریکشن کیس یا پارٹی آفس ہے؟"
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
@@ -87,7 +87,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     return (
         f"Are you asking about {subject} as an advocate or a case record? "
-        "or a case proceeding or direction case?"
+        "consumer, a case proceeding, a direction case, or a party office record?"
     )
 
 
@@ -141,7 +141,7 @@ def is_missing_value_request(user_query: str) -> bool:
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
     if re.search(r"[\u0600-\u06ff]", user_query):
-        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز یا پارٹی آفسز؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
         entities = "advocates, consumers, cases, proceedings, direction cases ya party offices"
