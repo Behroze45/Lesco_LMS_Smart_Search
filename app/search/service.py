@@ -439,14 +439,15 @@ def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
-    """Select verified Archived Cases columns without inventing status semantics."""
+    """Select Archived Cases columns and the verified case-level Category label."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     # UI-only controls (row number, documents, actions) are not database fields.
     # Display raw foreign/user IDs with explicit ID labels where their lookup
     # relationship is not approved; never present them as resolved names.
-    # Cases.CaseType is retained as the raw code. "Category" has no verified
-    # independent source in the current Oracle manifest.
+    # The logical "category" field below maps to Cases.CaseType (UI Case Type).
+    # The separate UI Category is the verified Cases.CaseStatusId lookup label.
+    # CaseProceeding.CaseStatusId is a second, independent lookup candidate.
     case_fields = (
         "case_id",
         "plaintiff",
