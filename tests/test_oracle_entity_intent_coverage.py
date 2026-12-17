@@ -66,6 +66,9 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     ):
         assert entity in prompt
 
+    assert "there is no approved direct relationship from PARTYOFFICES" in prompt
+    assert "never combine or attribute instruction rows to a Party Office" in prompt
+    assert "Party Office Instructions may be combined with Party Offices" not in prompt
     assert "Do not infer CaseId joins" in prompt
     assert "Do not treat the existence of a document table as proof" in prompt
     assert "These mappings do NOT prove separate LMS UI modules" in prompt
