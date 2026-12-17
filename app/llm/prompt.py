@@ -71,6 +71,7 @@ def build_prompt(
             "advocate_payment as the base entity unless the user explicitly asks "
             "for a separately supported related dataset. Court Clerk may include "
             "designation fields only through the approved LEFT OUTER relationship. "
+            "Court Clerk Report is an explicitly captured report. Use court_clerk as the base entity and include Court Clerk Name plus Designation Name through the approved LEFT OUTER designation relationship. Do not include USER NAME or MOBILE NO because those are sensitive/excluded, and do not invent Office Code or Office Name joins; the office relationship is not approved. "
             "Do not infer relationships for office, court, practice-area or tariff "
             "records. "
             "Advocate Efficiency Report is an explicitly captured advocate report. Use advocate as the base entity. Its directly mapped output fields include Advocate Type, Advocate Name, Father Name, Contact No, Appointment Type, Appointment Date, Expiry Date and Status. Do not invent Station labels, Total/Win/Loss counts, Win percentage, Assigned-in-year counts or Activity metrics; their source semantics and report calculations are not verified. Do not infer appointment-year or active/inactive status predicates from the report controls without confirmed semantics. "
