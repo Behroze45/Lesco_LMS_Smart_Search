@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlalchemy import MetaData, Table, and_, exists, func, literal_column, or_, select
 from sqlalchemy.engine import Engine
+from sqlalchemy.sql.elements import quoted_name
 
 from app.core.config import settings
 from app.database.oracle_lms_schema import ORACLE_ENTITIES
@@ -759,7 +760,7 @@ class OracleReadOnlyDataAccess:
                 partition_by=self._column(proceedings, "CaseId"),
                 order_by=self._column(proceedings, "CaseProceedingId").desc(),
             ).label("__latest_rank"),
-        ).subquery("latest_case_proceeding")
+        ).subquery(quoted_name("latest_case_proceeding", True))
         refs = [self._column_reference(request.entity, item) for item in request.columns]
         selected = []
         for index, ref in enumerate(refs):
