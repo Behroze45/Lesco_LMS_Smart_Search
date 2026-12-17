@@ -964,7 +964,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
                 )
             )
 
-    def test_screen_selects_only_reviewed_displayable_fields(self):
+    def test_screen_selects_exactly_mapped_ui_fields_and_excludes_unresolved_fields(self):
         from app.search.service import _apply_oracle_cases_by_reference_screen
 
         expanded = _apply_oracle_cases_by_reference_screen(self._plan())
@@ -973,34 +973,41 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             for item in expanded.result_tables[0].columns
         }
         expected = {
-            ("case", "case_number"),
-            ("case", "title"),
-            ("case", "plaintiff"),
-            ("case", "defendant"),
-            ("case", "reference_number"),
-            ("case", "fir_number"),
-            ("case", "fir_date"),
-            ("case", "police_station"),
-            ("case", "offence_sections"),
-            ("case", "bail_status"),
-            ("case", "trial_status"),
-            ("case", "employee_involved"),
-            ("case", "fir_amount"),
-            ("case", "remarks"),
-            ("advocate", "name"),
+            ("case", name)
+            for name in (
+                "case_number", "title", "plaintiff", "defendant", "judge_name",
+                "filing_date", "reference_number", "computer_number",
+                "computer_date", "diary_number", "diary_date", "printing_date",
+                "fir_number", "fir_date", "police_station", "offence_sections",
+                "bail_status", "trial_status", "employee_involved", "fir_amount",
+                "remarks",
+            )
+        } | {
+            ("subdivision_hierarchy", name)
+            for name in ("circle_name", "division_name", "subdivision_name")
+        } | {
             ("nature_of_case", "nature_of_case_name"),
             ("nature_of_dispute", "nature_of_dispute_name"),
-            ("case_status", "case_status_name"),
+            ("advocate", "name"),
+            ("advocate", "advocate_type"),
+            ("proceeding_case_status", "case_status_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
             ("case_proceeding", "recovered_amount"),
             ("lms_user", "user_name"),
         }
-        self.assertTrue(expected.issubset(actual))
-        self.assertFalse(any(entity in {"court", "office", "party_office"} for entity, _ in actual))
-        self.assertNotIn(("case", "file_number"), actual)
-        self.assertNotIn(("case", "case_type"), actual)
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(actual), 34)
         for entity_name, field_name in actual:
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertTrue(field.displayable)
+        self.assertFalse(
+            any(
+                field in {
+                    "case_type", "file_number", "court_id", "office_id",
+                    "party_office_id", "contact_no", "address",
+                }
+                for _, field in actual
+            )
+        )
