@@ -77,6 +77,44 @@ class TestSearchServiceMasking(unittest.TestCase):
         ask.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
+
+    def test_oracle_consumer_intent_cannot_be_routed_to_advocate_records(self):
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate records",
+                    base_entity="advocate",
+                    columns=[FieldReference(entity="advocate", field="name")],
+                )
+            ],
+            explanation="Incorrectly routed plan.",
+        )
+        response = json.dumps({
+            "action": "search",
+            "search_plan": plan.model_dump(),
+            "clarification_question": None,
+        })
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch(
+                "app.search.entity_intent.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama", return_value=response),
+        ):
+            outcome = run_search(
+                "consumer profile reference no 01-11561-0126100",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIn("Consumer Profile Search", outcome.clarification_question)
+        fake_db.execute_search.assert_not_called()
+
     def test_oracle_consumer_search_requires_indexed_exact_identifier(self):
         from app.search.service import _consumer_profile_plan_clarification
 
