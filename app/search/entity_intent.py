@@ -17,7 +17,7 @@ _ENTITY_TERMS = {
     "case": (
         "case", "cases", "muqadma", "muqadmay", "muqadme",
     ),
-    "consumer": ("consumer", "consumers", "customer", "customers"),
+    "consumer": ("consumer", "consumers", "customer", "customers", "customer id", "consumer id"),
     "case_proceeding": (
         "proceeding", "proceedings", "hearing", "hearings", "karwai", "karwaiyan",
     ),
@@ -56,7 +56,7 @@ _ORACLE_ENTITY_TERMS = {
         "multi office case", "multi office cases", "multiple office cases",
     ),
     "cibs_deferment": (
-        "cibs deferment", "cibs deferments", "cibs reference", "deferment", "deferments",
+        "cibs deferment", "cibs deferments", "cibs reference", "cibs customer id", "deferment", "deferments",
     ),
     "cibs_deferment_withdrawal": (
         "cibs withdrawal", "cibs withdrawals", "deferment withdrawal",
