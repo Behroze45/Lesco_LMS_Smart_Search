@@ -775,17 +775,27 @@ class OracleReadOnlyDataAccess:
         ).subquery(quoted_name("latest_case_proceeding", True))
 
         # CaseProceeding is joined through its ranked latest-row subquery.
-        # All other entities must form an approved many-to-one join tree from
-        # Cases, preserving the case row when an optional lookup is absent.
+        # Lookups attached to Cases and lookups attached to the latest
+        # CaseProceeding row are resolved through their respective approved paths.
         related_entities = set(tables) - {"case", "case_proceeding"}
-        paths = [
-            self._registry.get_join_path("case", target)
-            for target in sorted(related_entities)
-        ]
+        case_related = set()
+        proceeding_related = set()
+        paths = []
+        for target in sorted(related_entities):
+            try:
+                paths.append(("case", target, self._registry.get_join_path("case", target)))
+                case_related.add(target)
+            except ValueError:
+                paths.append((
+                    "case_proceeding",
+                    target,
+                    self._registry.get_join_path("case_proceeding", target),
+                ))
+                proceeding_related.add(target)
         ordered_relationships = []
         seen = set()
-        connected = {"case"}
-        for path in paths:
+        connected = {"case", "case_proceeding"}
+        for _, _, path in paths:
             for relationship in path:
                 if relationship.name in seen:
                     continue
@@ -818,7 +828,7 @@ class OracleReadOnlyDataAccess:
                 ordered_relationships.append(relationship)
                 connected.add(next_entity)
                 seen.add(relationship.name)
-        if connected != ({"case"} | related_entities):
+        if connected != ({"case", "case_proceeding"} | related_entities):
             raise ValueError("Could not construct all approved latest-proceeding lookups.")
 
         refs = [self._column_reference(request.entity, item) for item in request.columns]
@@ -839,10 +849,16 @@ class OracleReadOnlyDataAccess:
             )
             .where(self._column(ranked, "__latest_rank") == 1)
         )
-        joined_entities = {"case"}
+        joined_entities = {"case", "case_proceeding"}
         for relationship in ordered_relationships:
-            left = tables[relationship.left_entity]
-            right = tables[relationship.right_entity]
+            left = (
+                ranked if relationship.left_entity == "case_proceeding"
+                else tables[relationship.left_entity]
+            )
+            right = (
+                ranked if relationship.right_entity == "case_proceeding"
+                else tables[relationship.right_entity]
+            )
             left_column = self._column(left, relationship.left_column)
             right_column = self._column(right, relationship.right_column)
             if relationship.right_column_cast == "number":
@@ -859,6 +875,8 @@ class OracleReadOnlyDataAccess:
                     "LEFT OUTER relationships must preserve their left entity."
                 )
             next_table = right if left_joined else left
+            if next_table is ranked:
+                raise ValueError("Latest proceeding row is already joined.")
             statement = statement.join(
                 next_table,
                 left_column == right_column,
