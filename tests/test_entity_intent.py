@@ -200,6 +200,16 @@ class TestEntityIntent(unittest.TestCase):
 
         self.assertEqual(fake_db.execute_search.call_count, len(cases))
 
+    def test_daily_diary_is_routed_to_case_proceedings(self):
+        with patch(
+            "app.search.entity_intent.settings",
+            SimpleNamespace(database_type="oracle"),
+        ):
+            self.assertEqual(
+                mentioned_entity_types("daily diary ki list dikhao"),
+                {"case_proceeding"},
+            )
+
     def test_party_office_directory_uses_all_mapped_display_fields(self):
         with patch(
             "app.search.entity_intent.settings",
