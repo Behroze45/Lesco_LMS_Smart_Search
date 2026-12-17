@@ -29,6 +29,9 @@ def test_oracle_registry_is_separate_from_development_registry():
         "document_record",
         "legacy_document",
         "counsel_engagement",
+        "case_status",
+        "nature_of_case",
+        "nature_of_dispute",
     }
     assert "consumer" not in ORACLE_SCHEMA_REGISTRY.entities
 
@@ -196,6 +199,9 @@ def test_oracle_registry_activates_only_live_approved_relationships():
         frozenset({"party_office_instruction", "office_address"}),
         frozenset({"multi_office_case", "case"}),
         frozenset({"multi_office_case", "office_address"}),
+        frozenset({"case", "case_status"}),
+        frozenset({"case", "nature_of_case"}),
+        frozenset({"case", "nature_of_dispute"}),
     })
     for relationship in registry.relationship_definitions.values():
         assert relationship.approved
@@ -274,3 +280,24 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "multi_office_case_case",
         "multi_office_case_address",
     }
+
+
+def test_case_detail_lookup_registry_metadata_and_labels():
+    expected = {
+        "case_status": ("CaseStatus", "CaseStatusId", "CaseStatusName"),
+        "nature_of_case": ("NatureOfCase", "NatureOfCaseId", "NatureOfCaseName"),
+        "nature_of_dispute": ("NatureOfDispute", "NatureOfDisputeId", "NatureOfDisputeName"),
+    }
+    for entity_name, (table, key, label_column) in expected.items():
+        entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
+        assert entity.physical_table == table
+        assert entity.key_columns == (key,)
+        assert entity.key_review == "candidate_key_live_validated_unique"
+        label_field = {
+            "case_status": "case_status_name",
+            "nature_of_case": "nature_of_case_name",
+            "nature_of_dispute": "nature_of_dispute_name",
+        }[entity_name]
+        field = ORACLE_SCHEMA_REGISTRY.get_field(entity_name, label_field)
+        assert field.physical_column == label_column
+        assert field.displayable and field.filterable
