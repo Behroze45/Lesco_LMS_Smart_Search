@@ -134,14 +134,14 @@ def mask_sensitive_identifiers(query: str) -> MaskedQuery:
         raise ValueError("Unsupported sensitive identifier pattern.")
 
     _CONSUMER_REFERENCE_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:consumer|customer)\\s+(?:reference|ref)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
-    r"(?P<value>\\d{10,20})(?![A-Za-z0-9])",
+    r"\b(?:consumer|customer)\s+(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>\d{10,20})(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
 _CONSUMER_PHONE_CONTEXT_PATTERN = re.compile(
-    r"\\b(?:consumer|customer)\\s+(?:contact|phone|mobile)\\s*(?:number|no\\.?|#)?\\s*[:#-]?\\s*"
-    r"(?P<value>(?:03\\d{2}[- ]?\\d{7}|\\+?92[- ]?3\\d{2}[- ]?\\d{7}))(?![A-Za-z0-9])",
+    r"\b(?:consumer|customer)\s+(?:contact|phone|mobile)\s*(?:number|no\.?|#)?\s*[:#-]?\s*"
+    r"(?P<value>(?:03\d{2}[- ]?\d{7}|\+?92[- ]?3\d{2}[- ]?\d{7}))(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
