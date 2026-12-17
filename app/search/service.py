@@ -78,7 +78,7 @@ def _fallback_clarification(user_query: str) -> str:
         )
     if language == "roman_urdu":
         if settings.database_type == "oracle":
-            record_types = "advocate, case, proceeding ya direction case"
+            record_types = "advocate, consumer, case, proceeding ya direction case"
         else:
             record_types = "advocate, consumer, ya case"
         return (
@@ -141,10 +141,10 @@ def is_missing_value_request(user_query: str) -> bool:
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
     if re.search(r"[\u0600-\u06ff]", user_query):
-        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں یا ڈائریکشن کیسز؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
-        entities = "advocates, cases, proceedings, ya direction cases"
+        entities = "advocates, consumers, cases, proceedings, ya direction cases"
     else:
         entities = "advocates, consumers, ya cases"
     if any(
@@ -197,6 +197,62 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
     )
 
 
+
+
+_CONSUMER_UNSUPPORTED_MODE_PATTERNS = (
+    re.compile(r"\\bcnic\\b", re.IGNORECASE),
+    re.compile(r"\\bntn\\b", re.IGNORECASE),
+    re.compile(r"\\b(?:old|previous)\\s+reference\\s*(?:number|no\\.?)?\\b", re.IGNORECASE),
+    re.compile(r"\\bmeter\\s*(?:number|no\\.?|#)\\b", re.IGNORECASE),
+)
+
+
+def _consumer_unsupported_mode_clarification(user_query: str) -> str | None:
+    """Do not route unsupported CIBS identifiers to unrelated advocate fields."""
+    if settings.database_type != "oracle":
+        return None
+    if "consumer" not in mentioned_entity_types(user_query):
+        return None
+    if not any(pattern.search(user_query) for pattern in _CONSUMER_UNSUPPORTED_MODE_PATTERNS):
+        return None
+    if _query_language(user_query) == "roman_urdu":
+        return (
+            "Consumer Profile Search ki current verified mapping mein CNIC, NTN, "
+            "Old Reference No aur Meter Number available nahi hain. Filhal Reference "
+            "No ya Customer ID se search kar sakta hoon. Kaunsa identifier use karna hai?"
+        )
+    return (
+        "The current verified Consumer Profile mapping does not include CNIC, NTN, "
+        "Old Reference No, or Meter Number. I can search by Reference No or Customer ID. "
+        "Which one should I use?"
+    )
+
+
+def _consumer_profile_plan_clarification(plan: SearchPlan) -> str | None:
+    """Require indexed exact-match identifiers for the multi-million-row customer table."""
+    if settings.database_type != "oracle":
+        return None
+    for table in plan.result_tables:
+        if table.base_entity != "consumer":
+            continue
+        conditions = [*table.filters, *table.any_of]
+        indexed_conditions = [
+            condition
+            for condition in conditions
+            if condition.entity == "consumer"
+            and condition.field in {"customer_id", "reference_number"}
+        ]
+        if not indexed_conditions:
+            return (
+                "Consumer Profile Search ke liye Reference No ya Customer ID "
+                "zaroori hai. Kaunsa identifier use karna hai?"
+            )
+        if any(condition.operator not in {"equals", "in"} for condition in indexed_conditions):
+            return (
+                "Consumer Profile Search mein Reference No aur Customer ID ka "
+                "exact match use hota hai. Kya aap exact identifier de sakte hain?"
+            )
+    return None
 
 _FULL_DETAIL_PATTERNS = (
     re.compile(r"\b(complete|full|entire|all)\b.{0,30}\b(details?|information|record|profile)\b", re.IGNORECASE),
@@ -346,6 +402,16 @@ def run_search(
     # Reject malformed or oversized input before any search processing.
     validate_user_query(cleaned_query)
     started_at = perf_counter()
+
+    unsupported_consumer_mode = _consumer_unsupported_mode_clarification(cleaned_query)
+    if unsupported_consumer_mode:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=unsupported_consumer_mode,
+        )
 
     # Missing-value retrieval is a deterministic LMS operation. It does not
     # need Qwen to infer fields or construct a plan: Python builds an OR over
@@ -513,6 +579,17 @@ def run_search(
 
     # Python owns identifier routing and all final plan validation.
     plan = enforce_identifier_routes(plan, masked_query.replacements)
+
+    consumer_constraint_question = _consumer_profile_plan_clarification(plan)
+    if consumer_constraint_question:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=consumer_constraint_question,
+            llm_elapsed_seconds=llm_elapsed,
+        )
     if _is_advocate_directory_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_directory_columns(plan)
     elif _is_oracle_directory_request(cleaned_query, plan):
