@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import MetaData, Table, and_, exists, func, literal, literal_column, or_, select
+from sqlalchemy import MetaData, Table, and_, exists, func, literal_column, or_, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
 
@@ -358,15 +358,17 @@ class OracleReadOnlyDataAccess:
         )
 
     def _build_statement(self, table: Table, request: OracleQuery):
-        selected = [
-            self._column(
-                table,
-                self._registry.get_field(
-                    request.entity, self._column_reference(request.entity, item).field
-                ).physical_column,
-            ).label(f"result_{index}")
-            for index, item in enumerate(request.columns)
-        ]
+        selected = []
+        for index, item in enumerate(request.columns):
+            field = self._registry.get_field(
+                request.entity, self._column_reference(request.entity, item).field
+            )
+            if field.name in {"case_type", "office_name", "court_name", "party_office_name"}:
+                selected.append(literal_column("NULL").label(f"result_{index}"))
+            else:
+                selected.append(
+                    self._column(table, field.physical_column).label(f"result_{index}")
+                )
         statement = select(*selected).select_from(table)
         conditions = [
             self._filter_expression(
@@ -898,7 +900,7 @@ class OracleReadOnlyDataAccess:
                 # The original LMS exposes Civil/Criminal labels, but Oracle's
                 # Cases.CaseType numeric codes have no verified label lookup yet.
                 # Preserve the UI column as NULL rather than leak an internal ID.
-                selected.append(literal(None).label(f"result_{index}"))
+                selected.append(literal_column("NULL").label(f"result_{index}"))
             else:
                 selected.append(
                     self._column(target, field.physical_column).label(f"result_{index}")
