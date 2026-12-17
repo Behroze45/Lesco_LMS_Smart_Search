@@ -515,7 +515,7 @@ def _is_cases_by_reference_request(user_query: str, plan: SearchPlan) -> bool:
         settings.database_type == "oracle"
         and bool(
             re.search(
-                r"\b(?:civil\s*(?:&|and)\s*criminal\s+)?cases?\s+by\s+reference\b",
+                r"\b(?:(?:civil\s*(?:&|and)\s*criminal\s+(?:cases?\s+)?)|cases?\s+)by\s+reference\b",
                 user_query,
                 re.IGNORECASE,
             )
