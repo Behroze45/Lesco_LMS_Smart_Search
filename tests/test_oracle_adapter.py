@@ -153,7 +153,22 @@ def test_oracle_query_rejects_unreviewed_entities_and_empty_or_duplicate_columns
     adapter = _adapter()
 
     with pytest.raises(ValueError, match="Unsupported LMS entity"):
-        adapter._validate(OracleQuery(entity="consumer", columns=("consumer_name",)))
+        adapter._validate(OracleQuery(entity="users", columns=("id",)))
+
+    adapter._validate(
+        OracleQuery(
+            entity="consumer",
+            columns=("consumer_name", "reference_number", "contact_no"),
+        )
+    )
+    adapter._validate(
+        OracleQuery(
+            entity="party_office",
+            columns=("name", "status", "created_at"),
+            filters=(OracleFilter("name", "contains", "Legal"),),
+            sort_by=(OracleSort("created_at", "desc"),),
+        )
+    )
 
     with pytest.raises(ValueError, match="Select between"):
         adapter._validate(OracleQuery(entity="case", columns=()))
