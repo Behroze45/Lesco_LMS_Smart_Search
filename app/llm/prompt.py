@@ -63,7 +63,7 @@ def build_prompt(
             "request the case fields and proceeding fields in the same case-based "
             "result table; Python splits the result into linked parent and child "
             "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
-            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. Keep consumer and party_office as independent searchable record types. Keep case as the 
+            or assume multi-hop/fan-out paths are supported. Case-to-consumer and case-to-party_office are unvalidated candidate relationships and MUST NOT be joined until live read-only match-rate and row-preservation checks approve them. The party_office_instruction-to-office_address relationship is also unvalidated and MUST NOT be joined. Keep consumer, party_office and party_office_instruction as independent searchable record types. Keep case as the 
             "base entity when the user asks for cases with advocate or proceeding "
             "details."
         )
