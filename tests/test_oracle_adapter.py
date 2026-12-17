@@ -1217,6 +1217,65 @@ def test_latest_proceeding_amount_query_compiles_ranked_join_and_amount_bounds()
     assert 100000 in compiled.params.values()
 
 
+def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lookups():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("CaseStatusId", Numeric),
+        Column("AddedBy", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("CaseStatusId", Numeric),
+        Column("DateOfHearing", Date),
+    )
+    users = Table(
+        "Users",
+        metadata,
+        Column("UserId", Numeric, primary_key=True),
+        Column("UserName", String(100)),
+    )
+    statuses = Table(
+        "CaseStatus",
+        metadata,
+        Column("CaseStatusId", Numeric, primary_key=True),
+        Column("CaseStatusName", String(100)),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case", "category"),
+            OracleFieldReference("lms_user", "user_name"),
+            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+    )
+
+    assert adapter._is_latest_proceeding_amount_query(request)
+    statement = adapter._build_latest_proceeding_statement(
+        {
+            "case": cases,
+            "case_proceeding": proceedings,
+            "lms_user": users,
+            "proceeding_case_status": statuses,
+        },
+        request,
+    )
+    sql = str(statement.compile(dialect=oracle.dialect()))
+
+    assert '"latest_case_proceeding"."__latest_rank" = ' in sql
+    assert '"Users"."UserId" = "Cases"."AddedBy"' in sql
+    assert '"CaseStatus"."CaseStatusId" = "latest_case_proceeding"."CaseStatusId"' in sql
+
+
 def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_number():
     adapter = _adapter()
     metadata = MetaData()
