@@ -99,7 +99,7 @@ These are local audit artifacts and should not be committed to the repository be
 - A relationship is not enabled from matching column names alone. Validate key uniqueness, cardinality, NULLs, unmatched references, duplicates, and row-preservation semantics.
 - One-to-many details must use a documented latest/current/aggregate rule or remain separate result sets; never multiply parent rows silently.
 - UI controls such as Documents, Actions, edit buttons, and download links are not treated as scalar database fields.
-- Sensitive identifiers, personal contact details, credentials, document paths, and restricted customer/billing data remain excluded unless separately approved.
+- Every field present in the original LMS UI/forms/reports, including sensitive identifiers, contact/bank details, document metadata/paths, and customer/billing fields, must remain available in Smart Search results and filters when its exact source mapping is verified. Mask sensitive values before they reach the LLM; keep exact-value restoration and parameterized Oracle filtering inside trusted Python. Never send raw identifiers or secrets to the LLM. Credentials, passwords, tokens, and authentication secrets are never searchable or exposed.
 - Existing LMS reports are not considered matched until their filters, date semantics, totals, displayed columns, and pagination behavior have been compared against the authorized test system.
 - Oracle discovery remains metadata-first and read-only. No writes, stored-procedure execution, or broad business-row dumps are part of the inventory.
 
