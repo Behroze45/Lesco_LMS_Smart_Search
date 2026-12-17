@@ -534,15 +534,12 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
     # label mapping yet, so the adapter keeps the Case Type column NULL rather
     # than exposing numeric codes. PartyOfficeId is currently NULL in Cases.
     case_fields = (
-        "office_id",
-        "party_office_id",
         "case_type",
         "case_number",
         "title",
         "plaintiff",
         "defendant",
         "judge_name",
-        "court_id",
         "filing_date",
         "reference_number",
         "file_number",
