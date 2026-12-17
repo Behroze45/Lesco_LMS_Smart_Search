@@ -168,6 +168,9 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "direction_case_action_office",
         "advocate_payment_advocate",
         "advocate_payment_case",
+        "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
     }
     advocate_relation = next(
         item for item in ORACLE_RELATIONSHIPS if item.name == "case_advocate"
@@ -283,6 +286,29 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
             "OfficeAddress",
             ["OfficeAddressId", "OfficeName", "OfficeCode", "OfficeAddress",
              "OfficePhone"],
+        ),
+        _table(
+            "PARTYOFFICES",
+            [
+                "PARTYOFFICEID", "PARTYOFFICENAME", "SOURCEOFFICEID", "STATUS",
+                "CREATED_AT", "UPDATED_AT", "CIR_CODE", "DIV_CODE", "SUBDIV_CODE",
+            ],
+            ["PARTYOFFICEID"],
+            {"STATUS": "CHAR", "CREATED_AT": "TIMESTAMP(6)", "UPDATED_AT": "TIMESTAMP(6)"},
+        ),
+        _table(
+            "PartyOfficeInstructions",
+            [
+                "InstructionId", "OfficeAddressId", "InstructionText", "Status",
+                "AddedBy", "AddedDatetime", "UpdatedBy", "UpdatedDatetime",
+            ],
+            ["InstructionId"],
+            {"InstructionText": "NVARCHAR2", "AddedDatetime": "TIMESTAMP(6)", "UpdatedDatetime": "TIMESTAMP(6)"},
+        ),
+        _table(
+            "MultiOfcCases",
+            ["MultiOfcCaseId", "CaseId", "OfficeAddressId", "CreatedAt"],
+            ["MultiOfcCaseId"],
         ),
         _table(
             "AreaOfPractice",
