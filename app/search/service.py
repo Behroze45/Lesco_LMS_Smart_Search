@@ -301,9 +301,9 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     # The original detail grid contains case number/title/reference/institution
-    # date, advocate, next hearing and Circle/Division/Sub Division. Its serial
-    # number is UI-generated; LMS Number, Status and Court are not safely
-    # mapped for this report and are deliberately not inferred.
+    # date, status label, advocate, next hearing and Circle/Division/Sub Division.
+    # Its serial number is UI-generated; LMS Number and Court are not safely
+    # mapped. Status uses the validated CaseStatus lookup label, not a raw ID.
     screen_fields = (
         ("case", "case_number"),
         ("case", "title"),
