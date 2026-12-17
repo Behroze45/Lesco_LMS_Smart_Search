@@ -84,13 +84,15 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("case", "file_number") in selected
     assert ("case", "entered_by_user_id") not in selected
     assert ("lms_user", "user_name") in selected
-    assert ("case", "court_id") in selected
-    assert ("case", "party_office_id") in selected
+    assert ("case", "court_name") in selected
+    assert ("case", "party_office_name") in selected
+    assert ("case", "court_id") not in selected
+    assert ("case", "party_office_id") not in selected
     assert ("subdivision_hierarchy", "region_name") not in selected
     assert not expanded.result_tables[0].filters
 
     # These are the UI's actual searchable/filterable field mappings. The
-    # unresolved name lookups remain IDs and are not traversed as joins.
+    # unresolved lookup names are blank placeholders; their IDs stay hidden.
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
@@ -118,11 +120,12 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
         "nature_of_case_id",
         "nature_of_dispute_id",
         "case_status_id",
-        "court_id",
-        "party_office_id",
         "entered_by_user_id",
     ):
-        assert case.fields[field].filterable
+        if field == "case_type":
+            assert not case.fields[field].filterable
+        else:
+            assert case.fields[field].filterable
 
     advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
     assert advocate.fields["advocate_type"].filterable
