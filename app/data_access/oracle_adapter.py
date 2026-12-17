@@ -114,13 +114,16 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
-    if (
-        request.entity == "case"
-        and "archived cases" in request.title.casefold()
-        and item.entity == "case_status"
-        and item.field == "case_status_name"
-    ):
-        return "Category"
+    if request.entity == "case" and "archived cases" in request.title.casefold():
+        archived_labels = {
+            ("court", "court_name"): "Court Name",
+            ("party_office", "party_office_name"): "Party Office",
+        }
+        label = archived_labels.get((item.entity, item.field))
+        if label is not None:
+            return label
+        if item.entity == "case_status" and item.field == "case_status_name":
+            return "Category"
     field = registry.get_field(item.entity, item.field)
     if item.entity == request.entity:
         return field.label
