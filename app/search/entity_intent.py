@@ -48,6 +48,45 @@ _ORACLE_ENTITY_TERMS = {
         "area of practice", "areas of practice", "practice area",
         "practice areas",
     ),
+    "party_office": (
+        "party office", "party offices",
+    ),
+    "party_office_instruction": (
+        "party office instruction", "party office instructions",
+    ),
+    "multi_office_case": (
+        "multi office case", "multi office cases",
+    ),
+    "case_attachment": (
+        "case attachment", "case attachments", "attached case files",
+    ),
+    "document": (
+        "document metadata", "document entry", "document entries",
+    ),
+    "document_record": (
+        "document records", "document register records",
+    ),
+    "legacy_document": (
+        "legacy documents", "old document records",
+    ),
+    "counsel_engagement": (
+        "counsel engagement", "counsel engagements",
+    ),
+    "case_approval": (
+        "case approval", "case approvals", "case approval records",
+    ),
+    "decision": (
+        "decision records", "case decision records",
+    ),
+    "case_status": (
+        "case status lookup", "case status list", "case statuses",
+    ),
+    "nature_of_case": (
+        "nature of case", "nature of cases",
+    ),
+    "nature_of_dispute": (
+        "nature of dispute", "nature of disputes",
+    ),
 }
 
 
