@@ -222,6 +222,8 @@ def test_approved_oracle_relationships_have_safe_join_paths():
         "case_consumer",
         "case_party_office",
         "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
@@ -314,7 +316,6 @@ def test_validate_oracle_mappings_accepts_matching_metadata():
         _table("TBL_CUSTOMERS", ["CUSTOMERID"], ["CUSTOMERID"]),
         _table("PARTYOFFICES", ["PARTYOFFICEID"], ["PARTYOFFICEID"]),
         _table("PartyOfficeInstructions", ["InstructionId"], ["InstructionId"]),
-        _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
         _table("MultiOfcCases", ["MultiOfcCaseId"], ["MultiOfcCaseId"]),
     )
 
