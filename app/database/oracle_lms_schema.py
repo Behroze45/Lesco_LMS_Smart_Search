@@ -1066,7 +1066,6 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
 # semantics/joins. They remain discoverable through metadata inspection only.
 EXCLUDED_TABLES: Mapping[str, str] = MappingProxyType({
     "USERS": "Authentication and user personal data.",
-    "Users": "Authentication and user personal data.",
     "SESSIONS": "Session payloads and network identifiers.",
     "PERSONAL_ACCESS_TOKENS": "Authentication tokens.",
     "PASSWORD_RESET_TOKENS": "Password-reset credentials.",
