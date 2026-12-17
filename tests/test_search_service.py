@@ -2,6 +2,7 @@ import json
 import unittest
 from unittest.mock import MagicMock, patch
 
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.search.schemas import (
     FieldReference,
     FilterCondition,
@@ -110,15 +111,13 @@ class TestSearchServiceMasking(unittest.TestCase):
                 type("OracleSettings", (), {"database_type": "oracle"})(),
             ),
             patch("app.search.service.ask_ollama", return_value=response),
-            patch("app.search.validator.SCHEMA_REGISTRY", __import__(
-                "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
-            ).ORACLE_SCHEMA_REGISTRY),
+            patch("app.search.validator.SCHEMA_REGISTRY", ORACLE_SCHEMA_REGISTRY),
             patch("app.search.service.FILTERABLE_FIELDS", {
-                **__import__("app.search.validator", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS,
                 "consumer": {
-                    name for name, field in __import__(
-                        "app.schema_registry.oracle_registry", fromlist=["ORACLE_SCHEMA_REGISTRY"]
-                    ).ORACLE_SCHEMA_REGISTRY.get_entity("consumer").fields.items()
+                    name
+                    for name, field in ORACLE_SCHEMA_REGISTRY.get_entity(
+                        "consumer"
+                    ).fields.items()
                     if field.filterable
                 },
             }),
