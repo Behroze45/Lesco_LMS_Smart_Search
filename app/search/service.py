@@ -141,7 +141,7 @@ def is_missing_value_request(user_query: str) -> bool:
 def _missing_value_clarification(user_query: str) -> str:
     """Ask which LMS entity should be checked, matching the user's script."""
     if re.search(r"[\u0600-\u06ff]", user_query):
-        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز یا پارٹی آفسز؟"
+        return "آپ کس قسم کے LMS ریکارڈز دیکھنا چاہتے ہیں — وکلاء، صارفین، کیسز، کارروائیاں، ڈائریکشن کیسز، پارٹی آفسز یا CIBS ڈیفرمنٹس؟"
     lowered = user_query.casefold()
     if settings.database_type == "oracle":
         entities = "advocates, consumers, cases, proceedings, direction cases, party offices, CIBS deferments ya withdrawals"
