@@ -229,6 +229,8 @@ def test_oracle_registry_retains_and_activates_reviewed_relationships():
         "case_consumer",
         "case_party_office",
         "party_office_instruction_address",
+        "multi_office_case_case",
+        "multi_office_case_address",
         "direction_case_court",
         "direction_case_office",
         "direction_case_source_case",
