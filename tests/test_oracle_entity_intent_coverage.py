@@ -69,3 +69,7 @@ def test_oracle_prompt_describes_new_entities_without_inventing_joins():
     assert "Do not treat the existence of a document table as proof" in prompt
     assert "These mappings do NOT prove separate LMS UI modules" in prompt
     assert "Do not invent screens or promote supporting tables" in prompt
+    assert "Preserve every field exposed by the captured LMS UI" in prompt
+    assert "direction_case_action and court_clerk_designation are supporting" in prompt
+    assert "unless a captured UI screen explicitly exposes them" in prompt
+    assert "Keep technical audit fields out of ordinary directory results" not in prompt
