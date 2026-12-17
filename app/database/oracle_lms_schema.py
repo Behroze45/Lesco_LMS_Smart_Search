@@ -118,6 +118,12 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
             category=OracleFieldMapping("CaseStatusId", "Category", "numeric", sortable=True),
             case_type=OracleFieldMapping("CaseType", "Case Type", "numeric", filterable=False, sortable=False),
+            # UI labels retained as NULL placeholders until an approved
+            # Cases-to-lookup relationship is validated. Their source IDs
+            # remain hidden and are never substituted for the labels.
+            office_name=OracleFieldMapping("OfficeId", "Office", "text", filterable=False, sortable=False),
+            court_name=OracleFieldMapping("CourtId", "Court", "text", filterable=False, sortable=False),
+            party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "text", filterable=False, sortable=False),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
@@ -786,53 +792,6 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "references matched; the remaining clerk rows have NULL designation. "
             "A LEFT OUTER JOIN returned exactly 294 rows, preserving every clerk. "
             "Approved for court-clerk-to-designation LEFT OUTER JOIN only."
-        ),
-        production_ready=True,
-    ),
-    OracleRelationshipMapping(
-        name="case_court_lookup",
-        left_entity="case",
-        left_column="CourtId",
-        right_entity="court",
-        right_column="CourtId",
-        cardinality="many_to_one",
-        join_type="left_outer",
-        evidence=(
-            "Courts.CourtId is a validated unique lookup key. Cases may contain "
-            "CourtId values outside the small lookup population; LEFT OUTER JOIN "
-            "preserves every case and returns CourtName only for matched keys. "
-            "Unmatched values remain NULL; numeric IDs are never displayed."
-        ),
-        production_ready=True,
-    ),
-    OracleRelationshipMapping(
-        name="case_office_lookup",
-        left_entity="case",
-        left_column="OfficeId",
-        right_entity="office",
-        right_column="OfficeId",
-        cardinality="many_to_one",
-        join_type="left_outer",
-        evidence=(
-            "Offices.OfficeId is a validated unique lookup key. LEFT OUTER JOIN "
-            "preserves every case; OfficeName is returned only for matched keys. "
-            "Unmatched values remain NULL; numeric IDs are never displayed."
-        ),
-        production_ready=True,
-    ),
-    OracleRelationshipMapping(
-        name="case_party_office_lookup",
-        left_entity="case",
-        left_column="PartyOfficeId",
-        right_entity="party_office",
-        right_column="PARTYOFFICEID",
-        cardinality="many_to_one",
-        join_type="left_outer",
-        evidence=(
-            "PARTYOFFICES.PARTYOFFICEID is a declared primary key. Cases.PartyOfficeId "
-            "is currently NULL for the validated population, so LEFT OUTER JOIN "
-            "preserves cases and PartyOfficeName remains NULL; numeric IDs are "
-            "never displayed."
         ),
         production_ready=True,
     ),
