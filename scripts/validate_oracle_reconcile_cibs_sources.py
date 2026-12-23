@@ -75,8 +75,8 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
     target = _table(schema, target_table)
     source_ref = _quote(source_column.name)
     target_ref = _quote(target_column.name)
-    left = "s.k"
-    right = "t.k"
+    left = "src.k"
+    right = "tgt.k"
     left_kind = _kind(source_column.data_type)
     right_kind = _kind(target_column.data_type)
     if left_kind == right_kind == "numeric":
