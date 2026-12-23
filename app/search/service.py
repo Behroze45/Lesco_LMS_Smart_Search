@@ -600,7 +600,7 @@ def _is_reconcile_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Reconcile Cases report on case records."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\breconcile\\s+cases?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\breconcile\s+cases?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "case" for table in plan.result_tables)
     )
 
