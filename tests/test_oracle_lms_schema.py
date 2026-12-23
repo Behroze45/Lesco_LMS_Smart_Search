@@ -196,7 +196,7 @@ def test_consumer_profile_mapping_covers_exact_customer_table_columns():
     }
     assert entity.table == "TBL_CUSTOMERS"
     assert entity.key_columns == ("CUSTOMERID",)
-    assert entity.key_review == "declared_primary_key"
+    assert entity.key_review == "candidate_key_not_declared_primary_key"
     assert {field.column for field in entity.fields.values()} == expected_columns
     assert all(field.displayable for field in entity.fields.values())
     assert {
@@ -714,3 +714,73 @@ def test_consumer_customer_id_is_not_misrepresented_as_declared_primary_key():
 def test_court_and_document_status_use_live_text_datatypes():
     assert ORACLE_ENTITIES["court"].fields["status"].data_type == "text"
     assert ORACLE_ENTITIES["document"].fields["status"].data_type == "text"
+
+
+def test_inspect_oracle_schema_prefers_exact_quoted_name_over_uppercase_object(
+    monkeypatch,
+):
+    from types import SimpleNamespace
+
+    from app.database.oracle_metadata import inspect_oracle_schema
+
+    class Inspector:
+        def get_table_names(self, schema=None):
+            return ["courts", "Courts"]
+
+        def get_columns(self, table_name, schema=None):
+            return [
+                {"name": "CourtId", "type": "NUMBER", "nullable": False},
+                {
+                    "name": "Status",
+                    "type": "NUMBER" if table_name == "Courts" else "CHAR",
+                    "nullable": True,
+                },
+            ]
+
+        def get_pk_constraint(self, table_name, schema=None):
+            return {"constrained_columns": ["CourtId"]}
+
+        def get_foreign_keys(self, table_name, schema=None):
+            return []
+
+    monkeypatch.setattr(
+        "app.database.oracle_metadata.inspect", lambda _engine: Inspector()
+    )
+    engine = SimpleNamespace(dialect=SimpleNamespace(name="oracle"))
+
+    tables = inspect_oracle_schema(engine, schema="LMS", table_names=("Courts",))
+    assert len(tables) == 1
+    assert tables[0].name == "Courts"
+    assert next(column for column in tables[0].columns if column.name == "Status").data_type == "NUMBER"
+
+
+def test_inspect_oracle_schema_resolves_uppercase_unquoted_name_to_lowercase(
+    monkeypatch,
+):
+    from types import SimpleNamespace
+
+    from app.database.oracle_metadata import inspect_oracle_schema
+
+    class Inspector:
+        def get_table_names(self, schema=None):
+            return ["documents", "Documents"]
+
+        def get_columns(self, table_name, schema=None):
+            return [{"name": "DOCUMENTID", "type": "NUMBER", "nullable": False}]
+
+        def get_pk_constraint(self, table_name, schema=None):
+            return {"constrained_columns": ["DOCUMENTID"]}
+
+        def get_foreign_keys(self, table_name, schema=None):
+            return []
+
+    monkeypatch.setattr(
+        "app.database.oracle_metadata.inspect", lambda _engine: Inspector()
+    )
+    engine = SimpleNamespace(dialect=SimpleNamespace(name="oracle"))
+
+    tables = inspect_oracle_schema(
+        engine, schema="LMS", table_names=("DOCUMENTS",)
+    )
+    assert len(tables) == 1
+    assert tables[0].name == "documents"
