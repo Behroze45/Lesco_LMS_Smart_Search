@@ -19,7 +19,6 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
-    text,
 )
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
