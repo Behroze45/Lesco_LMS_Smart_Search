@@ -357,7 +357,7 @@ def main() -> int:
                 if not actual:
                     continue
                 profile = _table_profile(
-                    connection, schema, actual, columns[actual],
+                    connection, schema, actual, columns[actual.casefold()],
                     physical_columns,
                 )
                 for field, metrics in profile.items():
