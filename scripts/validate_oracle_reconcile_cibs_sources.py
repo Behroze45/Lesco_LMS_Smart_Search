@@ -260,7 +260,7 @@ def _consumer_scope_metrics(connection, schema, tables, physical_columns):
 
 
 def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns, case_table):
-    """Aggregate the original 'Deferments not in LMS' report candidate."""
+    """Compare all-history, positive-document, and positive-consumer scopes."""
     deferments, withdrawals, customers = (
         tables["TBL_CIBS_DEFERMENTS"],
         tables["TBL_CIBS_DEFER_WITHDRAWALS"],
@@ -286,37 +286,78 @@ def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns,
                 WHERE TRIM(l.{case_ref}) = TRIM(c.{c["referenceno"]})
             )
         ),
-        deferment_totals AS (
-            SELECT d.{d["cust_id"]} AS customer_key,
-                   COUNT(*) AS deferment_documents,
-                   SUM(d.{d["deferred_amount"]}) AS deferred_total
-            FROM {_table(schema, deferments)} d
-            GROUP BY d.{d["cust_id"]}
-        ),
-        withdrawal_totals AS (
-            SELECT d.{d["cust_id"]} AS customer_key,
-                   COUNT(*) AS withdrawal_documents,
+        withdrawals_by_document AS (
+            SELECT w.{w["parent_doc_id"]} AS document_key,
                    SUM(w.{w["withdrawal_amount"]}) AS withdrawn_total
             FROM {_table(schema, withdrawals)} w
-            JOIN {_table(schema, deferments)} d
-              ON d.{d["doc_id"]} = w.{w["parent_doc_id"]}
-            GROUP BY d.{d["cust_id"]}
+            GROUP BY w.{w["parent_doc_id"]}
         ),
-        report_rows AS (
-            SELECT n.customer_key, dt.deferment_documents, dt.deferred_total,
-                   NVL(wt.withdrawal_documents, 0) AS withdrawal_documents,
-                   NVL(wt.withdrawn_total, 0) AS withdrawn_total
-            FROM no_lms_customers n
-            JOIN deferment_totals dt ON dt.customer_key = n.customer_key
-            LEFT JOIN withdrawal_totals wt ON wt.customer_key = n.customer_key
+        document_balances AS (
+            SELECT d.{d["doc_id"]} AS document_key,
+                   d.{d["cust_id"]} AS customer_key,
+                   NVL(d.{d["deferred_amount"]}, 0) AS deferred_total,
+                   NVL(w.withdrawn_total, 0) AS withdrawn_total,
+                   NVL(d.{d["deferred_amount"]}, 0)
+                       - NVL(w.withdrawn_total, 0) AS still_deferred
+            FROM {_table(schema, deferments)} d
+            LEFT JOIN withdrawals_by_document w
+              ON w.document_key = d.{d["doc_id"]}
+        ),
+        report_documents AS (
+            SELECT b.*
+            FROM document_balances b
+            JOIN no_lms_customers n ON n.customer_key = b.customer_key
+        ),
+        customer_balances AS (
+            SELECT customer_key,
+                   SUM(deferred_total) AS deferred_total,
+                   SUM(withdrawn_total) AS withdrawn_total,
+                   SUM(still_deferred) AS still_deferred
+            FROM report_documents
+            GROUP BY customer_key
+        ),
+        all_history AS (
+            SELECT COUNT(*) AS consumer_count,
+                   SUM(deferred_total) AS deferred_total,
+                   SUM(withdrawn_total) AS withdrawn_total,
+                   SUM(still_deferred) AS still_deferred
+            FROM customer_balances
+        ),
+        positive_documents AS (
+            SELECT *
+            FROM report_documents
+            WHERE still_deferred > 0
+        ),
+        positive_consumers AS (
+            SELECT *
+            FROM customer_balances
+            WHERE still_deferred > 0
         )
-        SELECT COUNT(*) AS consumer_count,
-               SUM(deferment_documents) AS deferment_document_count,
-               SUM(withdrawal_documents) AS withdrawal_document_count,
-               SUM(deferred_total) AS deferred_total,
-               SUM(withdrawn_total) AS withdrawn_total,
-               SUM(deferred_total) - SUM(withdrawn_total) AS calculated_still_deferred
-        FROM report_rows
+        SELECT all_history.consumer_count,
+               all_history.deferred_total,
+               all_history.withdrawn_total,
+               all_history.still_deferred,
+               (SELECT COUNT(*) FROM report_documents)
+                   AS all_deferment_documents,
+               (SELECT COUNT(*) FROM positive_documents)
+                   AS positive_deferment_documents,
+               (SELECT COUNT(DISTINCT customer_key) FROM positive_documents)
+                   AS positive_document_consumers,
+               (SELECT SUM(deferred_total) FROM positive_documents)
+                   AS positive_document_deferred,
+               (SELECT SUM(withdrawn_total) FROM positive_documents)
+                   AS positive_document_withdrawn,
+               (SELECT SUM(still_deferred) FROM positive_documents)
+                   AS positive_document_still_deferred,
+               (SELECT COUNT(*) FROM positive_consumers)
+                   AS positive_balance_consumers,
+               (SELECT SUM(deferred_total) FROM positive_consumers)
+                   AS positive_consumer_deferred,
+               (SELECT SUM(withdrawn_total) FROM positive_consumers)
+                   AS positive_consumer_withdrawn,
+               (SELECT SUM(still_deferred) FROM positive_consumers)
+                   AS positive_consumer_still_deferred
+        FROM all_history
     """
     row = connection.execute(text(sql)).mappings().one()
     return dict(row)
