@@ -1214,7 +1214,30 @@ def _lms_case_key_scope_audit(connection, schema, tables, physical_columns, case
     l_case_no = _quote(physical_columns[case_table]["caseno"])
     l_case_id = _quote(physical_columns[case_table]["caseid"])
     sql = f"""
-        WITH withdrawals AS (
+        WITH lms_refs AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT TRIM({l_ref}) ref_key
+            FROM {_table(schema, case_table)}
+            WHERE {l_ref} IS NOT NULL
+        ),
+        lms_case_nos AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT
+                   TRIM(TO_CHAR({l_case_no})) case_no_key
+            FROM {_table(schema, case_table)}
+            WHERE {l_case_no} IS NOT NULL
+        ),
+        lms_case_ids AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT
+                   TRIM(TO_CHAR({l_case_id})) case_id_key
+            FROM {_table(schema, case_table)}
+            WHERE {l_case_id} IS NOT NULL
+        ),
+        customer_lms_matches AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT c.{c_id} customer_id
+            FROM {_table(schema, ctab)} c
+            JOIN lms_refs l ON l.ref_key = TRIM(c.{c_ref})
+            WHERE c.{c_id} IS NOT NULL
+        ),
+        withdrawals AS (
             SELECT {w_parent} doc_id,
                    SUM(NVL({w_amount}, 0)) withdrawn
             FROM {_table(schema, wtab)}
@@ -1228,30 +1251,20 @@ def _lms_case_key_scope_audit(connection, schema, tables, physical_columns, case
                    NVL(d.{d["deferred_amount"]}, 0) deferred,
                    NVL(d.{d["released_amount"]}, 0) released,
                    NVL(w.withdrawn, 0) withdrawn,
-                   CASE WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE d.{d["reference_no"]} IS NOT NULL
-                         AND TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
-                   ) THEN 1 ELSE 0 END ref_match,
-                   CASE WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE d.{d["case_no"]} IS NOT NULL
-                         AND TRIM(TO_CHAR(l.{l_case_no})) =
-                             TRIM(TO_CHAR(d.{d["case_no"]}))
-                   ) THEN 1 ELSE 0 END case_no_match,
-                   CASE WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE d.{d["case_id_no"]} IS NOT NULL
-                         AND TRIM(TO_CHAR(l.{l_case_id})) =
-                             TRIM(TO_CHAR(d.{d["case_id_no"]}))
-                   ) THEN 1 ELSE 0 END case_id_match,
-                   CASE WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, ctab)} c
-                       JOIN {_table(schema, case_table)} l
-                         ON TRIM(l.{l_ref}) = TRIM(c.{c_ref})
-                       WHERE c.{c_id} = d.{d["cust_id"]}
-                   ) THEN 1 ELSE 0 END customer_ref_match
+                   CASE WHEN lr.ref_key IS NOT NULL THEN 1 ELSE 0 END ref_match,
+                   CASE WHEN ln.case_no_key IS NOT NULL THEN 1 ELSE 0 END case_no_match,
+                   CASE WHEN li.case_id_key IS NOT NULL THEN 1 ELSE 0 END case_id_match,
+                   CASE WHEN cm.customer_id IS NOT NULL THEN 1 ELSE 0 END
+                     customer_ref_match
             FROM {_table(schema, dtab)} d
+            LEFT JOIN lms_refs lr
+              ON lr.ref_key = TRIM(d.{d["reference_no"]})
+            LEFT JOIN lms_case_nos ln
+              ON ln.case_no_key = TRIM(TO_CHAR(d.{d["case_no"]}))
+            LEFT JOIN lms_case_ids li
+              ON li.case_id_key = TRIM(TO_CHAR(d.{d["case_id_no"]}))
+            LEFT JOIN customer_lms_matches cm
+              ON cm.customer_id = d.{d["cust_id"]}
             LEFT JOIN withdrawals w ON w.doc_id = d.{d["doc_id"]}
             WHERE d.{d["cust_id"]} IS NOT NULL
               AND d.{d["authority_type"]} = 1
@@ -1281,7 +1294,7 @@ def _lms_case_key_scope_audit(connection, schema, tables, physical_columns, case
         GROUP BY scope_name, doc_type
         ORDER BY scope_name, doc_type
     """
-    print("\\nLMS CASE-KEY SCOPE COMPARISON (aggregate only)")
+    print("\nLMS CASE-KEY SCOPE COMPARISON (aggregate only)")
     for row in connection.execute(text(sql)).mappings():
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
