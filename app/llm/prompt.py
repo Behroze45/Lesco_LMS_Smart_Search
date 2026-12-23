@@ -26,6 +26,23 @@ def build_prompt(
             )
             for name, mapping in ORACLE_ENTITIES.items()
         )
+        query_capability_description = "\n".join(
+            f"- {name}: filterable=["
+            + ", ".join(
+                field_name
+                for field_name, field in entity.fields.items()
+                if field.filterable
+            )
+            + "]; sortable=["
+            + ", ".join(
+                field_name
+                for field_name, field in entity.fields.items()
+                if field.sortable
+            )
+            + "]"
+            for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
+            if any(field.filterable or field.sortable for field in entity.fields.values())
+        )
         advocate_panel_guidance = (
             "For standalone Advocate Panel or Advocate Details searches, use "
             "advocate as the base_entity and search only advocate records. Do not "
@@ -72,6 +89,7 @@ def build_prompt(
             "for a separately supported related dataset. Court Clerk may include "
             "designation fields only through the approved LEFT OUTER relationship. "
             "Court Clerk Report is an explicitly captured report with UI columns SR NO., USER NAME, OFFICE CODE, OFFICE NAME, DESIGNATION, COURT CLERK NAME and MOBILE NO. Include Court Clerk Name and Mobile No directly, plus Designation Name through the approved LEFT OUTER designation relationship. USER NAME is currently only UserIdRef (an identifier, not a verified username); OFFICE CODE and OFFICE NAME candidates require an unapproved office-address relationship, so do not mislabel identifiers or invent joins. Preserve these as unresolved UI columns until their mappings are validated. "
+            "Reconcile Cases is an explicitly captured report. For requests for this report, use case as the base_entity and preserve every captured grid column. This is a natural-language search interface, not a recreation of the original dropdown form. Translate each user-stated condition into filters/any_of and each requested ordering into sort_by. Currently verified query fields for this report are case.reference_number and subdivision_hierarchy.circle_name, division_name and subdivision_name through the approved case-to-subdivision_hierarchy relationship. The Consumer, Last Deferred By, RO, Orders, First Deferred, Last Deferred, Deferred, Withdrawn and Still Deferred grid columns remain visible as unresolved placeholders; never filter or sort them, never substitute CaseId or another physical column, and ask a concise clarification if the user requests a condition on one of those unresolved fields. "
             "Do not infer relationships for office, court, practice-area or tariff "
             "records. "
             "Advocate Efficiency Report is an explicitly captured advocate report. Use advocate as the base entity. Its directly mapped output fields include Advocate Type, Advocate Name, Father Name, Contact No, Appointment Type, Appointment Date, Expiry Date and Status. Do not invent Station labels, Total/Win/Loss counts, Win percentage, Assigned-in-year counts or Activity metrics; their source semantics and report calculations are not verified. Do not infer appointment-year or active/inactive status predicates from the report controls without confirmed semantics. "
@@ -204,9 +222,24 @@ DATABASE SCHEMA
 {schema_description}
 Never invent fields or relationships.
 
+QUERY CAPABILITIES
+For each entity, filterable and sortable fields are listed separately below.
+Field names are exact registry identifiers. Related-entity fields may be used
+only when the relationship is approved. Data types and operators must match the
+registered field type.
+${query_capability_description}
+
 SEARCH PLAN
 Return one result table per distinct requested dataset. Tables are independent,
 even when they use the same base entity. The base_entity defines each row.
+This is a natural-language query interface, not a form with fixed dropdown filters.
+Extract every explicit user condition and represent it as a filter or any_of
+condition; represent requested ordering only in sort_by. Multiple conditions
+must be preserved, not silently dropped. Use only fields marked filterable in
+QUERY CAPABILITIES for filters and only fields marked sortable for sort_by.
+If the user asks to filter or sort by a field not marked as supported, ask one
+short clarification explaining that the field is not currently queryable; never
+guess a source, substitute a similarly named field, or ignore that condition.
 Each table must contain: title, base_entity, columns, filters, any_of, sort_by, limit.
 - filters are ANDed; any_of is ORed. Do not merge separate requests.
 - Use only declared fields, entities and operators:
