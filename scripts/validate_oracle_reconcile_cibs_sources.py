@@ -275,7 +275,7 @@ def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns,
     case_ref = _quote(physical_columns[case_table]["referenceno"])
     sql = f"""
         WITH no_lms_customers AS (
-            SELECT c.{c["customerid"]} AS customer_key
+            SELECT DISTINCT c.{c["customerid"]} AS customer_key
             FROM {_table(schema, customers)} c
             WHERE EXISTS (
                 SELECT 1 FROM {_table(schema, deferments)} d
@@ -511,7 +511,7 @@ def main() -> int:
                 (name for name in case_tables if name == "Cases"), None
             )
             if case_table_for_report:
-                print("\\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
+                print("\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
                 report_metrics = _deferments_not_in_lms_metrics(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
