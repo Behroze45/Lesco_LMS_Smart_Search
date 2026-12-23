@@ -483,7 +483,7 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("subdivision_hierarchy", "circle_name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
-        ("case", "reconcile_deferred_amount"),
+        ("case_proceeding", "deferred_amount"),
         ("case_proceeding", "recovered_amount"),
     )
     case_entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
@@ -624,7 +624,7 @@ def _apply_oracle_reconcile_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "reconcile_orders"),
         ("case", "first_deferred_date"),
         ("case", "last_deferred_date"),
-        ("case_proceeding", "deferred_amount"),
+        ("case", "reconcile_deferred_amount"),
         ("case", "withdrawn_amount"),
         ("case", "still_deferred_amount"),
     )
