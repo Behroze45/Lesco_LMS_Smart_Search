@@ -120,3 +120,17 @@ def test_reconcile_page_rejects_missing_source_columns():
         validate_reconcile_page(
             payload, expected_page=1, expected_per_page=25
         )
+
+
+def test_reconcile_sql_uses_verified_lms_exclusion_and_cibs_aggregation():
+    from app.data_access.reconcile_cibs import RECONCILE_CASES_SQL
+
+    sql = str(RECONCILE_CASES_SQL)
+    assert 'c."CustomerId" = d.CUST_ID' in sql
+    assert 'TRIM(c."ReferenceNo") = TRIM(d.REFERENCE_NO)' in sql
+    assert "GROUP BY d.CUST_ID" in sql
+    assert "MAX(d.DOC_ID) AS LAST_DOC_ID" in sql
+    assert "SUM(NVL(d.RELEASED_CONSUMER, 0))" in sql
+    assert "OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY" in sql
+    assert "MIS.TBL_MD_DEPTCOURTORDER" in sql
+    assert "LESCOPROD.TBL_CUSTOMERPROFILE" in sql
