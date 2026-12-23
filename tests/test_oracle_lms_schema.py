@@ -16,12 +16,15 @@ def _table(name, columns, primary_key=(), type_overrides=None, include_mapped=Tr
             for field in entity.fields.values()
         ]
         columns = list(dict.fromkeys([*columns, *mapped_columns]))
-    logical_types = {
-        field.column: field.data_type
-        for entity in ORACLE_ENTITIES.values()
-        if entity.table == name
-        for field in entity.fields.values()
-    }
+    logical_types = {}
+    for entity in ORACLE_ENTITIES.values():
+        if entity.table != name:
+            continue
+        for field in entity.fields.values():
+            # Several logical display placeholders intentionally share a
+            # physical source column. Preserve the first reviewed physical
+            # type rather than allowing a later placeholder to overwrite it.
+            logical_types.setdefault(field.column, field.data_type)
     oracle_types = {
         "text": "VARCHAR2",
         "numeric": "NUMBER",
@@ -163,7 +166,13 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         for field_name, field in entity.fields.items()
         if not (
             entity_name == "case"
-            and field_name in {"case_type", "office_name", "court_name", "party_office_name"}
+            and field_name in {
+                "case_type", "office_name", "court_name", "party_office_name",
+                "consumer_name", "last_deferred_by", "reconcile_ro",
+                "reconcile_orders", "first_deferred_date", "last_deferred_date",
+                "withdrawn_amount", "still_deferred_amount",
+                "reconcile_deferred_amount",
+            }
         )
     )
     assert {
