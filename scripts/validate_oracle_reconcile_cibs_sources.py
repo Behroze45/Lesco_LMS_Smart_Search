@@ -90,15 +90,21 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
         connection.execute(text(f"SELECT COUNT(*) FROM {source}")).scalar_one()
     )
     if source_rows == 0:
+        # Keep each metric in its own scalar subquery. Oracle rejects a
+        # SELECT that mixes aggregate expressions with an ungrouped scalar
+        # subquery (ORA-00937).
         target_stats = connection.execute(
             text(
-                f"SELECT COUNT(*) AS target_rows, "
-                f"COUNT({target_ref}) AS target_non_null, "
-                f"COUNT(DISTINCT {target_ref}) AS target_distinct_keys, "
+                f"SELECT "
+                f"(SELECT COUNT(*) FROM {target}) AS target_rows, "
+                f"(SELECT COUNT({target_ref}) FROM {target}) "
+                f"AS target_non_null, "
+                f"(SELECT COUNT(DISTINCT {target_ref}) FROM {target}) "
+                f"AS target_distinct_keys, "
                 f"(SELECT COUNT(*) FROM (SELECT {target_ref} "
                 f"FROM {target} WHERE {target_ref} IS NOT NULL "
                 f"GROUP BY {target_ref} HAVING COUNT(*) > 1)) "
-                f"AS target_duplicate_groups FROM {target}"
+                f"AS target_duplicate_groups FROM DUAL"
             )
         ).mappings().one()
         return {
