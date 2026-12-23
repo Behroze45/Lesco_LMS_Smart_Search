@@ -29,13 +29,13 @@ def build_prompt(
         query_capability_description = "\n".join(
             f"- {name}: filterable=["
             + ", ".join(
-                field_name
+                f"{field_name}={field.label}:{field.data_type}"
                 for field_name, field in entity.fields.items()
                 if field.filterable
             )
             + "]; sortable=["
             + ", ".join(
-                field_name
+                f"{field_name}={field.label}:{field.data_type}"
                 for field_name, field in entity.fields.items()
                 if field.sortable
             )
@@ -223,8 +223,9 @@ DATABASE SCHEMA
 Never invent fields or relationships.
 
 QUERY CAPABILITIES
-For each entity, filterable and sortable fields are listed separately below.
-Field names are exact registry identifiers. Related-entity fields may be used
+For each entity, filterable and sortable fields are listed separately below
+as logical_field=UI label:data_type. Field names are exact registry identifiers.
+Related-entity fields may be used
 only when the relationship is approved. Data types and operators must match the
 registered field type.
 {query_capability_description}
