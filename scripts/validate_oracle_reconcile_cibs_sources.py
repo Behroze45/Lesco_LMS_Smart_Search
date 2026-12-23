@@ -1122,6 +1122,83 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
 
 
 
+
+def _lms_reference_match_partition_audit(
+    connection, schema, tables, physical_columns, case_table,
+):
+    """Partition deferments by LMS matches through CIBS vs customer references."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    ctab = tables["TBL_CUSTOMERS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "doc_type", "authority_type",
+    )}
+    w_parent = _quote(physical_columns[wtab]["parent_doc_id"])
+    w_amount = _quote(physical_columns[wtab]["withdrawal_amount"])
+    c_id = _quote(physical_columns[ctab]["customerid"])
+    c_ref = _quote(physical_columns[ctab]["referenceno"])
+    l_ref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH withdrawal_totals AS (
+            SELECT {w_parent} doc_id,
+                   SUM(NVL({w_amount}, 0)) withdrawn
+            FROM {_table(schema, wtab)}
+            GROUP BY {w_parent}
+        ),
+        customer_refs AS (
+            SELECT {c_id} customer_id, MAX({c_ref}) reference_no
+            FROM {_table(schema, ctab)}
+            GROUP BY {c_id}
+        ),
+        classified AS (
+            SELECT d.{d["cust_id"]} customer_id,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.withdrawn, 0) withdrawn,
+                   CASE
+                     WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
+                     ) AND EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE TRIM(l.{l_ref}) = TRIM(c.reference_no)
+                     ) THEN 'MATCH_BOTH'
+                     WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
+                     ) THEN 'MATCH_CIBS_ONLY'
+                     WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE TRIM(l.{l_ref}) = TRIM(c.reference_no)
+                     ) THEN 'MATCH_CUSTOMER_ONLY'
+                     ELSE 'NO_MATCH_EITHER'
+                   END match_scope
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN customer_refs c
+              ON c.customer_id = d.{d["cust_id"]}
+            LEFT JOIN withdrawal_totals w
+              ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["cust_id"]} IS NOT NULL
+        )
+        SELECT match_scope, doc_type, authority_type,
+               COUNT(*) documents,
+               COUNT(DISTINCT customer_id) consumers,
+               SUM(deferred) deferred_total,
+               SUM(released) released_total,
+               SUM(withdrawn) cumulative_withdrawal,
+               SUM(deferred - withdrawn) calculated_outstanding
+        FROM classified
+        GROUP BY match_scope, doc_type, authority_type
+        ORDER BY match_scope, authority_type, doc_type
+    """
+    print("\\nEXCLUSIVE LMS REFERENCE-MATCH PARTITIONS (aggregate only)")
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
 def _latest_consumer_scope_audit(connection, schema, tables, physical_columns, case_table):
     """Compare latest-per-consumer populations before/after LMS reference exclusion."""
     dtab = tables["TBL_CIBS_DEFERMENTS"]
@@ -1394,6 +1471,10 @@ def main() -> int:
                     case_table_for_report,
                 )
                 _latest_consumer_scope_audit(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _lms_reference_match_partition_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
