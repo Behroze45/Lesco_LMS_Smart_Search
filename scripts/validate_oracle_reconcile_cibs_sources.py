@@ -1054,6 +1054,7 @@ def _latest_event_balance_audit(connection, schema, tables, physical_columns, ca
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
 
+
 def _consumer_release_direction_audit(connection, schema, tables, physical_columns, case_table):
     """Profile release-direction flags without assuming their business meaning."""
     dtab = tables["TBL_CIBS_DEFERMENTS"]
@@ -1068,7 +1069,7 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
         "in_favour_of",
     )}
     lref = _quote(physical_columns[case_table]["referenceno"])
-    base = f"""
+    eligible = f"""
         WITH eligible AS (
           SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
                  d.{d["doc_type"]} doc_type,
@@ -1077,20 +1078,8 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
                  d.{d["order_status"]} order_status,
                  d.{d["released_consumer"]} released_consumer,
                  NVL(d.{d["deferred_amount"]}, 0) deferred,
-                 NVL(d.{d["released_amount"]}, 0) released,
-                 NVL(w.withdrawal_amount, 0) withdrawal_amount,
-                 w.balance_amount, w.in_favour_of
+                 NVL(d.{d["released_amount"]}, 0) released
           FROM {_table(schema, dtab)} d
-          LEFT JOIN (
-            SELECT parent_doc_id,
-                   SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawal_amount,
-                   SUM(NVL({w["balance_amount"]}, 0)) balance_amount,
-                   MAX({w["in_favour_of"]}) KEEP (
-                     DENSE_RANK LAST ORDER BY {w["parent_doc_id"]}
-                   ) in_favour_of
-            FROM {_table(schema, wtab)}
-            GROUP BY parent_doc_id
-          ) w ON w.parent_doc_id = d.{d["doc_id"]}
           WHERE d.{d["reference_no"]} IS NOT NULL
             AND NOT EXISTS (
               SELECT 1 FROM {_table(schema, case_table)} l
@@ -1099,14 +1088,12 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
             AND d.{d["authority_type"]} = 1
         )
     """
-    print("\\nLATEST WITHDRAWAL DIRECTION AND RELEASED-CONSUMER FLAGS")
-    for field in ("released_consumer", "in_favour_of", "authority_subtype", "order_status"):
-        sql = base + f"""
+    print("\\nRELEASE FLAGS BY DEFERMENT (authority type 1)")
+    for field in ("released_consumer", "authority_subtype", "order_status"):
+        sql = eligible + f"""
           SELECT doc_type, NVL(TO_CHAR({field}), '<NULL>') flag_value,
                  COUNT(*) documents, COUNT(DISTINCT cust_id) consumers,
-                 SUM(deferred) deferred, SUM(released) released,
-                 SUM(withdrawal_amount) withdrawal_amount,
-                 SUM(balance_amount) balance_amount
+                 SUM(deferred) deferred, SUM(released) released
           FROM eligible
           GROUP BY doc_type, {field}
           ORDER BY doc_type, {field}
@@ -1114,6 +1101,24 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
         print(f"  GROUPED BY {field}")
         for row in connection.execute(text(sql)).mappings():
             print("    " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+    print("\\nWITHDRAWAL DIRECTION BY TRANSACTION (authority type 1)")
+    sql = eligible + f"""
+      SELECT e.doc_type,
+             NVL(TO_CHAR(w.{w["in_favour_of"]}), '<NULL>') in_favour_of,
+             COUNT(*) withdrawal_rows,
+             COUNT(DISTINCT e.doc_id) deferment_documents,
+             COUNT(DISTINCT e.cust_id) consumers,
+             SUM(NVL(w.{w["withdrawal_amount"]}, 0)) withdrawal_amount,
+             SUM(NVL(w.{w["balance_amount"]}, 0)) balance_amount
+      FROM eligible e
+      JOIN {_table(schema, wtab)} w
+        ON w.{w["parent_doc_id"]} = e.doc_id
+      GROUP BY e.doc_type, w.{w["in_favour_of"]}
+      ORDER BY e.doc_type, w.{w["in_favour_of"]}
+    """
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
 
 def main() -> int:
