@@ -777,12 +777,18 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
     sql = cte + """
         SELECT doc_type, authority_type,
                COUNT(*) consumers,
-               SUM(CASE WHEN outstanding > 0 THEN 1 ELSE 0 END)
-                 positive_consumers,
-               SUM(CASE WHEN outstanding = 0 THEN 1 ELSE 0 END)
-                 zero_consumers,
-               SUM(CASE WHEN outstanding < 0 THEN 1 ELSE 0 END)
-                 negative_consumers,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN 1 ELSE 0 END)
+                 positive_withdrawal_consumers,
+               SUM(CASE WHEN withdrawal_outstanding = 0 THEN 1 ELSE 0 END)
+                 zero_withdrawal_consumers,
+               SUM(CASE WHEN withdrawal_outstanding < 0 THEN 1 ELSE 0 END)
+                 negative_withdrawal_consumers,
+               SUM(CASE WHEN released_outstanding > 0 THEN 1 ELSE 0 END)
+                 positive_released_consumers,
+               SUM(CASE WHEN released_outstanding = 0 THEN 1 ELSE 0 END)
+                 zero_released_consumers,
+               SUM(CASE WHEN released_outstanding < 0 THEN 1 ELSE 0 END)
+                 negative_released_consumers,
                SUM(deferred) deferred,
                SUM(released) released,
                SUM(withdrawn) withdrawn,
@@ -810,16 +816,30 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
     print("\nAUTHORITY_TYPE=1 RELEASED VS WITHDRAWAL TOTALS BY BALANCE SIGN")
     sql = cte + """
         SELECT COUNT(*) consumers,
-               SUM(CASE WHEN outstanding > 0 THEN 1 ELSE 0 END) positive,
-               SUM(CASE WHEN outstanding <= 0 THEN 1 ELSE 0 END) nonpositive,
-               SUM(deferred) deferred, SUM(withdrawn) withdrawn,
-               SUM(outstanding) outstanding,
-               SUM(CASE WHEN outstanding > 0 THEN deferred ELSE 0 END)
-                 positive_deferred,
-               SUM(CASE WHEN outstanding > 0 THEN withdrawn ELSE 0 END)
-                 positive_withdrawn,
-               SUM(CASE WHEN outstanding > 0 THEN outstanding ELSE 0 END)
-                 positive_outstanding
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN 1 ELSE 0 END)
+                 positive_withdrawal,
+               SUM(CASE WHEN withdrawal_outstanding <= 0 THEN 1 ELSE 0 END)
+                 nonpositive_withdrawal,
+               SUM(CASE WHEN released_outstanding > 0 THEN 1 ELSE 0 END)
+                 positive_released,
+               SUM(CASE WHEN released_outstanding <= 0 THEN 1 ELSE 0 END)
+                 nonpositive_released,
+               SUM(deferred) deferred, SUM(released) released,
+               SUM(withdrawn) withdrawn,
+               SUM(withdrawal_outstanding) withdrawal_outstanding,
+               SUM(released_outstanding) released_outstanding,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_withdrawal_deferred,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN released ELSE 0 END)
+                 positive_withdrawal_released,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN withdrawal_outstanding ELSE 0 END)
+                 positive_withdrawal_outstanding,
+               SUM(CASE WHEN released_outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_released_deferred,
+               SUM(CASE WHEN released_outstanding > 0 THEN released ELSE 0 END)
+                 positive_released_amount,
+               SUM(CASE WHEN released_outstanding > 0 THEN released_outstanding ELSE 0 END)
+                 positive_released_outstanding
         FROM consumer_balances
         WHERE authority_type = 1
     """
