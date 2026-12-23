@@ -1196,6 +1196,97 @@ def _lms_reference_match_partition_audit(
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
 
+
+def _lms_case_key_scope_audit(connection, schema, tables, physical_columns, case_table):
+    """Compare safe anti-join candidates for defining CIBS records absent from LMS."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    ctab = tables["TBL_CUSTOMERS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "case_no", "case_id_no",
+        "deferred_amount", "released_amount", "doc_type", "authority_type",
+    )}
+    w_parent = _quote(physical_columns[wtab]["parent_doc_id"])
+    w_amount = _quote(physical_columns[wtab]["withdrawal_amount"])
+    c_id = _quote(physical_columns[ctab]["customerid"])
+    c_ref = _quote(physical_columns[ctab]["referenceno"])
+    l_ref = _quote(physical_columns[case_table]["referenceno"])
+    l_case_no = _quote(physical_columns[case_table]["caseno"])
+    l_case_id = _quote(physical_columns[case_table]["caseid"])
+    sql = f"""
+        WITH withdrawals AS (
+            SELECT {w_parent} doc_id,
+                   SUM(NVL({w_amount}, 0)) withdrawn
+            FROM {_table(schema, wtab)}
+            GROUP BY {w_parent}
+        ),
+        docs AS (
+            SELECT d.{d["doc_id"]} doc_id,
+                   d.{d["cust_id"]} cust_id,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.withdrawn, 0) withdrawn,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE d.{d["reference_no"]} IS NOT NULL
+                         AND TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
+                   ) THEN 1 ELSE 0 END ref_match,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE d.{d["case_no"]} IS NOT NULL
+                         AND TRIM(TO_CHAR(l.{l_case_no})) =
+                             TRIM(TO_CHAR(d.{d["case_no"]}))
+                   ) THEN 1 ELSE 0 END case_no_match,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, case_table)} l
+                       WHERE d.{d["case_id_no"]} IS NOT NULL
+                         AND TRIM(TO_CHAR(l.{l_case_id})) =
+                             TRIM(TO_CHAR(d.{d["case_id_no"]}))
+                   ) THEN 1 ELSE 0 END case_id_match,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM {_table(schema, ctab)} c
+                       JOIN {_table(schema, case_table)} l
+                         ON TRIM(l.{l_ref}) = TRIM(c.{c_ref})
+                       WHERE c.{c_id} = d.{d["cust_id"]}
+                   ) THEN 1 ELSE 0 END customer_ref_match
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN withdrawals w ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["cust_id"]} IS NOT NULL
+              AND d.{d["authority_type"]} = 1
+        ),
+        candidates AS (
+            SELECT 'REF_NO' scope_name, x.* FROM docs x WHERE ref_match = 0
+            UNION ALL
+            SELECT 'CASE_NO' scope_name, x.* FROM docs x WHERE case_no_match = 0
+            UNION ALL
+            SELECT 'CASE_ID' scope_name, x.* FROM docs x WHERE case_id_match = 0
+            UNION ALL
+            SELECT 'CUSTOMER_REF' scope_name, x.* FROM docs x
+             WHERE customer_ref_match = 0
+            UNION ALL
+            SELECT 'ANY_LMS_KEY' scope_name, x.* FROM docs x
+             WHERE ref_match = 0 AND case_no_match = 0
+               AND case_id_match = 0 AND customer_ref_match = 0
+        )
+        SELECT scope_name, doc_type,
+               COUNT(*) documents,
+               COUNT(DISTINCT cust_id) consumers,
+               SUM(deferred) deferred,
+               SUM(released) released,
+               SUM(withdrawn) withdrawn,
+               SUM(deferred - withdrawn) withdrawal_outstanding
+        FROM candidates
+        GROUP BY scope_name, doc_type
+        ORDER BY scope_name, doc_type
+    """
+    print("\\nLMS CASE-KEY SCOPE COMPARISON (aggregate only)")
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
+
 def _latest_consumer_scope_audit(connection, schema, tables, physical_columns, case_table):
     """Compare latest-per-consumer populations before/after LMS reference exclusion."""
     dtab = tables["TBL_CIBS_DEFERMENTS"]
@@ -1468,6 +1559,10 @@ def main() -> int:
                     case_table_for_report,
                 )
                 _latest_consumer_scope_audit(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _lms_case_key_scope_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
