@@ -124,6 +124,16 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             office_name=OracleFieldMapping("OfficeId", "Office", "numeric", filterable=False, sortable=False),
             court_name=OracleFieldMapping("CourtId", "Court", "numeric", filterable=False, sortable=False),
             party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "numeric", filterable=False, sortable=False),
+            # Reconcile Cases grid labels retained as NULL until their source
+            # relationships/aggregations are independently validated.
+            consumer_name=OracleFieldMapping("CaseId", "Consumer", "text", filterable=False, sortable=False),
+            last_deferred_by=OracleFieldMapping("CaseId", "Last Deferred By", "text", filterable=False, sortable=False),
+            reconcile_ro=OracleFieldMapping("CaseId", "RO", "text", filterable=False, sortable=False),
+            reconcile_orders=OracleFieldMapping("CaseId", "Orders", "text", filterable=False, sortable=False),
+            first_deferred_date=OracleFieldMapping("CaseId", "First Deferred", "date", filterable=False, sortable=False),
+            last_deferred_date=OracleFieldMapping("CaseId", "Last Deferred", "date", filterable=False, sortable=False),
+            withdrawn_amount=OracleFieldMapping("CaseId", "Withdrawn", "numeric", filterable=False, sortable=False),
+            still_deferred_amount=OracleFieldMapping("CaseId", "Still Deferred", "numeric", filterable=False, sortable=False),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
