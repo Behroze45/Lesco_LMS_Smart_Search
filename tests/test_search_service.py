@@ -1028,6 +1028,28 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
 
 
 
+class TestNaturalLanguageQueryCapabilities(unittest.TestCase):
+    def test_oracle_prompt_exposes_filterable_and_sortable_registry_fields(self):
+        from app.llm.prompt import build_prompt
+
+        with patch(
+            "app.llm.prompt.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            prompt = build_prompt("reconcile cases where circle is Central")
+
+        self.assertIn("QUERY CAPABILITIES", prompt)
+        self.assertIn("filterable=[", prompt)
+        self.assertIn("reference_number", prompt)
+        self.assertIn("circle_name", prompt)
+        self.assertIn("sortable=[", prompt)
+        self.assertNotIn("${query_capability_description}", prompt)
+        self.assertIn(
+            "This is a natural-language query interface, not a form with fixed dropdown filters.",
+            prompt,
+        )
+
+
 class TestOracleReconcileCasesScreen(unittest.TestCase):
     def _plan(self):
         return SearchPlan(
