@@ -1121,6 +1121,98 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
 
+
+def _latest_consumer_scope_audit(connection, schema, tables, physical_columns, case_table):
+    """Compare latest-per-consumer populations before/after LMS reference exclusion."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "deferral_date", "doc_type", "authority_type",
+    )}
+    w_parent = _quote(physical_columns[wtab]["parent_doc_id"])
+    w_amount = _quote(physical_columns[wtab]["withdrawal_amount"])
+    lref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH withdrawal_totals AS (
+            SELECT {w_parent} doc_id,
+                   SUM(NVL({w_amount}, 0)) withdrawn
+            FROM {_table(schema, wtab)}
+            GROUP BY {w_parent}
+        ),
+        all_deferments AS (
+            SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                   d.{d["reference_no"]} reference_no,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   d.{d["deferral_date"]} deferral_date,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.withdrawn, 0) withdrawn
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN withdrawal_totals w
+              ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["cust_id"]} IS NOT NULL
+              AND d.{d["reference_no"]} IS NOT NULL
+        ),
+        no_lms_deferments AS (
+            SELECT a.*
+            FROM all_deferments a
+            WHERE NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{lref}) = TRIM(a.reference_no)
+            )
+        ),
+        latest_no_lms_ranked AS (
+            SELECT n.*,
+                   ROW_NUMBER() OVER (
+                     PARTITION BY n.cust_id
+                     ORDER BY n.deferral_date DESC NULLS LAST, n.doc_id DESC
+                   ) rn
+            FROM no_lms_deferments n
+        ),
+        latest_global_ranked AS (
+            SELECT a.*,
+                   ROW_NUMBER() OVER (
+                     PARTITION BY a.cust_id
+                     ORDER BY a.deferral_date DESC NULLS LAST, a.doc_id DESC
+                   ) rn
+            FROM all_deferments a
+        ),
+        candidates AS (
+            SELECT 'LATEST_WITHIN_NO_LMS' scope_name, n.*
+            FROM latest_no_lms_ranked n
+            WHERE n.rn = 1
+            UNION ALL
+            SELECT 'LATEST_GLOBAL_THEN_NO_LMS' scope_name, g.*
+            FROM latest_global_ranked g
+            WHERE g.rn = 1
+              AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{lref}) = TRIM(g.reference_no)
+              )
+        )
+        SELECT scope_name, doc_type, authority_type,
+               COUNT(*) consumers,
+               SUM(deferred) deferred_total,
+               SUM(released) released_total,
+               SUM(withdrawn) cumulative_withdrawal,
+               SUM(deferred - withdrawn) calculated_outstanding,
+               SUM(CASE WHEN deferred - withdrawn > 0 THEN 1 ELSE 0 END)
+                 positive_outstanding_consumers,
+               SUM(CASE WHEN deferred - withdrawn = 0 THEN 1 ELSE 0 END)
+                 zero_outstanding_consumers,
+               SUM(CASE WHEN deferred - withdrawn < 0 THEN 1 ELSE 0 END)
+                 negative_outstanding_consumers
+        FROM candidates
+        GROUP BY scope_name, doc_type, authority_type
+        ORDER BY scope_name, authority_type, doc_type
+    """
+    print("\\nLATEST DEFERMENT PER CONSUMER (two scope-order candidates)")
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -1298,6 +1390,10 @@ def main() -> int:
                     case_table_for_report,
                 )
                 _consumer_release_direction_audit(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _latest_consumer_scope_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
