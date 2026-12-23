@@ -1082,3 +1082,54 @@ class TestOracleReconcileCasesScreen(unittest.TestCase):
         self.assertEqual(actual, expected)
         self.assertEqual(table.title, "Reconcile Cases")
         self.assertLessEqual(table.limit, 500)
+
+    def test_natural_language_filters_on_verified_screen_fields_are_preserved(self):
+        from app.search.service import _apply_oracle_reconcile_cases_screen
+        from app.search.validator import validate_search_plan
+
+        table = self._plan().result_tables[0].model_copy(update={
+            "filters": [
+                FilterCondition(
+                    entity="case",
+                    field="reference_number",
+                    operator="equals",
+                    value="01-11561-0126100",
+                ),
+                FilterCondition(
+                    entity="subdivision_hierarchy",
+                    field="circle_name",
+                    operator="contains",
+                    value="Central",
+                ),
+                FilterCondition(
+                    entity="subdivision_hierarchy",
+                    field="division_name",
+                    operator="contains",
+                    value="City",
+                ),
+            ],
+        })
+        expanded = _apply_oracle_reconcile_cases_screen(
+            self._plan().model_copy(update={"result_tables": [table]})
+        )
+
+        self.assertEqual(expanded.result_tables[0].filters, table.filters)
+        validate_search_plan(expanded)
+
+    def test_unresolved_reconcile_placeholders_cannot_be_used_as_filters(self):
+        from app.search.validator import validate_search_plan
+
+        table = self._plan().result_tables[0].model_copy(update={
+            "filters": [
+                FilterCondition(
+                    entity="case",
+                    field="reconcile_deferred_amount",
+                    operator="greater_than",
+                    value=100000,
+                )
+            ],
+        })
+        with self.assertRaisesRegex(ValueError, "not allowed for filter"):
+            validate_search_plan(
+                self._plan().model_copy(update={"result_tables": [table]})
+            )
