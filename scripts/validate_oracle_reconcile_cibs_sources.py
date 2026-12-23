@@ -204,8 +204,13 @@ def main() -> int:
             [name for name in tables.values() if name] + case_tables
         ))
         metadata = inspect_oracle_schema(engine, schema=schema, table_names=selected)
+        metadata_by_folded = {
+            item.name.casefold(): item for item in metadata
+        }
         columns = {
-            item.name: {column.name.casefold(): column for column in item.columns}
+            item.name.casefold(): {
+                column.name.casefold(): column for column in item.columns
+            }
             for item in metadata
         }
 
@@ -221,17 +226,21 @@ def main() -> int:
                     continue
                 table_ref = _table(schema, actual)
                 print(f"  rows: {connection.execute(text(f'SELECT COUNT(*) FROM {table_ref}')).scalar_one()}")
-                info = next(item for item in metadata if item.name == actual)
+                info = metadata_by_folded.get(actual.casefold())
+                if info is None:
+                    raise RuntimeError(f"Metadata unavailable for table {actual}.")
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
                 for field in FIELDS[logical]:
-                    column = columns[actual].get(field.casefold())
+                    column = columns[actual.casefold()].get(field.casefold())
                     if column is not None:
                         print(f"  {column.name}: {column.data_type}")
 
             for actual in case_tables:
                 table_ref = _table(schema, actual)
                 print(f"\n{actual}: rows={connection.execute(text(f'SELECT COUNT(*) FROM {table_ref}')).scalar_one()}")
-                info = next(item for item in metadata if item.name == actual)
+                info = metadata_by_folded.get(actual.casefold())
+                if info is None:
+                    raise RuntimeError(f"Metadata unavailable for table {actual}.")
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
                 for field in ("CaseId", "CaseNo", "ReferenceNo", "SubdivisionCode"):
                     column = columns[actual].get(field.casefold())
