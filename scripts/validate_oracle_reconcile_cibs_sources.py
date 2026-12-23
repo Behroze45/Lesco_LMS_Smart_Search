@@ -215,6 +215,49 @@ def _table_profile(connection, schema, table_name, columns, physical_columns):
     return result
 
 
+
+def _consumer_scope_metrics(connection, schema, tables, physical_columns):
+    """Count distinct CIBS consumers without exposing customer identifiers."""
+    deferments = tables["TBL_CIBS_DEFERMENTS"]
+    withdrawals = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    customers = tables["TBL_CUSTOMERS"]
+    d_cust = _quote(physical_columns[deferments]["cust_id"])
+    w_cust = _quote(physical_columns[withdrawals]["cust_id"])
+    c_id = _quote(physical_columns[customers]["customerid"])
+    sql = f"""
+        WITH deferment_consumers AS (
+            SELECT DISTINCT {d_cust} AS customer_key
+            FROM {_table(schema, deferments)}
+            WHERE {d_cust} IS NOT NULL
+        ),
+        withdrawal_consumers AS (
+            SELECT DISTINCT {w_cust} AS customer_key
+            FROM {_table(schema, withdrawals)}
+            WHERE {w_cust} IS NOT NULL
+        )
+        SELECT
+            (SELECT COUNT(*) FROM deferment_consumers)
+                AS deferment_consumers,
+            (SELECT COUNT(*) FROM withdrawal_consumers)
+                AS withdrawal_consumers,
+            (SELECT COUNT(*) FROM deferment_consumers d
+             JOIN {_table(schema, customers)} c
+               ON c.{c_id} = d.customer_key)
+                AS deferment_consumers_in_customers,
+            (SELECT COUNT(*) FROM withdrawal_consumers w
+             JOIN {_table(schema, customers)} c
+               ON c.{c_id} = w.customer_key)
+                AS withdrawal_consumers_in_customers,
+            (SELECT COUNT(*) FROM deferment_consumers d
+             JOIN withdrawal_consumers w
+               ON w.customer_key = d.customer_key)
+                AS consumers_in_both
+        FROM dual
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    return {key: int(value or 0) for key, value in row.items()}
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -351,6 +394,13 @@ def main() -> int:
                     "  no_fanout_for_matched_source_rows: "
                     f"{metrics['matched_source_rows'] == metrics['joined_rows']}"
                 )
+
+            print("\nDISTINCT CIBS CONSUMER SCOPE (aggregate counts only)")
+            consumer_metrics = _consumer_scope_metrics(
+                connection, schema, tables, physical_columns
+            )
+            for key, value in consumer_metrics.items():
+                print(f"  {key}: {value:,}")
 
             print("\nFIELD NULL / AMOUNT / DATE PROFILE")
             for logical, actual in tables.items():
