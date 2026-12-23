@@ -1034,7 +1034,12 @@ class TestNaturalLanguageQueryCapabilities(unittest.TestCase):
 
         with patch(
             "app.llm.prompt.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
+            type("OracleSettings", (), {
+                "database_type": "oracle",
+                "query_default_limit": 100,
+                "query_max_limit": 500,
+                "query_max_tables": 5,
+            })(),
         ):
             prompt = build_prompt("reconcile cases where circle is Central")
 
