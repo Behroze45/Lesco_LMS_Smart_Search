@@ -698,6 +698,100 @@ def _targeted_report_scope_metrics(connection, schema, tables, physical_columns,
 
 
 
+
+def _report_scope_crosscheck(connection, schema, tables, physical_columns, case_table):
+    """Compare CIBS-reference and customer-master exclusions for the UI candidate."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    ctab = tables["TBL_CUSTOMERS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "doc_type", "authority_type",
+    )}
+    w = {key: _quote(physical_columns[wtab][key]) for key in (
+        "parent_doc_id", "withdrawal_amount",
+    )}
+    c_id = _quote(physical_columns[ctab]["customerid"])
+    c_ref = _quote(physical_columns[ctab]["referenceno"])
+    l_ref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH withdrawal_by_doc AS (
+            SELECT {w["parent_doc_id"]} doc_id,
+                   SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawn
+            FROM {_table(schema, wtab)}
+            GROUP BY {w["parent_doc_id"]}
+        ),
+        base_docs AS (
+            SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                   d.{d["reference_no"]} cibs_reference,
+                   c.{c_ref} customer_reference,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.withdrawn, 0) withdrawn
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN {_table(schema, ctab)} c
+              ON c.{c_id} = d.{d["cust_id"]}
+            LEFT JOIN withdrawal_by_doc w
+              ON w.doc_id = d.{d["doc_id"]}
+        ),
+        scoped AS (
+            SELECT 'CIBS_REFERENCE' scope_name, b.*
+            FROM base_docs b
+            WHERE b.cibs_reference IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{l_ref}) = TRIM(b.cibs_reference)
+              )
+            UNION ALL
+            SELECT 'CUSTOMER_REFERENCE' scope_name, b.*
+            FROM base_docs b
+            WHERE b.customer_reference IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{l_ref}) = TRIM(b.customer_reference)
+              )
+        ),
+        consumer_balances AS (
+            SELECT scope_name, doc_type, authority_type, cust_id,
+                   SUM(deferred) deferred, SUM(released) released,
+                   SUM(withdrawn) withdrawn
+            FROM scoped
+            GROUP BY scope_name, doc_type, authority_type, cust_id
+        )
+        SELECT scope_name, doc_type, authority_type,
+               COUNT(*) consumers,
+               SUM(deferred) deferred,
+               SUM(released) released,
+               SUM(withdrawn) withdrawn,
+               SUM(deferred - withdrawn) withdrawal_still_deferred,
+               SUM(deferred - released) released_still_deferred,
+               SUM(CASE WHEN deferred - withdrawn > 0 THEN 1 ELSE 0 END)
+                 positive_withdrawal_consumers,
+               SUM(CASE WHEN deferred - released > 0 THEN 1 ELSE 0 END)
+                 positive_released_consumers,
+               SUM(CASE WHEN deferred - withdrawn > 0
+                        THEN deferred ELSE 0 END)
+                 positive_withdrawal_deferred,
+               SUM(CASE WHEN deferred - withdrawn > 0
+                        THEN deferred - withdrawn ELSE 0 END)
+                 positive_withdrawal_still_deferred,
+               SUM(CASE WHEN deferred - released > 0
+                        THEN deferred ELSE 0 END)
+                 positive_released_deferred,
+               SUM(CASE WHEN deferred - released > 0
+                        THEN deferred - released ELSE 0 END)
+                 positive_released_still_deferred
+        FROM consumer_balances
+        GROUP BY scope_name, doc_type, authority_type
+        ORDER BY scope_name, authority_type, doc_type
+    """
+    print("\\nUI SCOPE CROSS-CHECK: CIBS REFERENCE VS CUSTOMER-MASTER REFERENCE")
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
 def _authority_doc_type_matrix(connection, schema, tables, physical_columns, case_table):
     """Compare coded CIBS populations at consumer and reference grain."""
     dtab = tables["TBL_CIBS_DEFERMENTS"]
@@ -1009,6 +1103,10 @@ def main() -> int:
                 for key, value in reference_metrics.items():
                     print(f"  {key}: {value}")
                 _targeted_report_scope_metrics(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _report_scope_crosscheck(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
