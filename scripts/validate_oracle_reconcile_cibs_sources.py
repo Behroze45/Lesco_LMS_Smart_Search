@@ -70,11 +70,18 @@ def _kind(data_type: str) -> str:
     return "other"
 
 
-def _relationship_metrics(connection, schema, source_table, source_column, target_table, target_column):
+def _relationship_metrics(
+    connection, schema, source_table, source_column, target_table,
+    target_column, physical_columns,
+):
     source = _table(schema, source_table)
     target = _table(schema, target_table)
-    source_ref = _quote(source_column.name.upper())
-    target_ref = _quote(target_column.name.upper())
+    source_ref = _quote(
+        physical_columns[source_table.casefold()][source_column.name.casefold()]
+    )
+    target_ref = _quote(
+        physical_columns[target_table.casefold()][target_column.name.casefold()]
+    )
     left = "src.k"
     right = "tgt.k"
     left_kind = _kind(source_column.data_type)
@@ -168,7 +175,7 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
     return {key: int(value or 0) for key, value in row.items()}
 
 
-def _table_profile(connection, schema, table_name, columns):
+def _table_profile(connection, schema, table_name, columns, physical_columns):
     table = _table(schema, table_name)
     expressions = []
     aliases = []
@@ -176,7 +183,9 @@ def _table_profile(connection, schema, table_name, columns):
         column = columns.get(column_name.casefold())
         if column is None:
             continue
-        ref = _quote(column.name.upper())
+        ref = _quote(
+            physical_columns[table_name.casefold()][column.name.casefold()]
+        )
         count_alias = f"nonnull_{index}"
         expressions.append(f"COUNT({ref}) AS {count_alias}")
         aliases.append((column.name, "non_null", count_alias))
@@ -235,6 +244,18 @@ def main() -> int:
                 {"owner": schema.upper()},
             ).scalars()
             available = tuple(dictionary_rows)
+            column_rows = connection.execute(
+                text(
+                    "SELECT table_name, column_name FROM all_tab_columns "
+                    "WHERE owner = :owner"
+                ),
+                {"owner": schema.upper()},
+            ).all()
+        physical_columns = {}
+        for table_name, column_name in column_rows:
+            physical_columns.setdefault(table_name.casefold(), {})[
+                column_name.casefold()
+            ] = column_name
 
         by_folded = {name.casefold(): name for name in available}
         tables = {name: by_folded.get(name.casefold()) for name in TABLES}
@@ -317,7 +338,7 @@ def main() -> int:
                     continue
                 metrics = _relationship_metrics(
                     connection, schema, source_table, source_column,
-                    target_table, target_column,
+                    target_table, target_column, physical_columns,
                 )
                 print(f"\n{label}")
                 for key, value in metrics.items():
@@ -332,7 +353,8 @@ def main() -> int:
                 if not actual:
                     continue
                 profile = _table_profile(
-                    connection, schema, actual, columns[actual]
+                    connection, schema, actual, columns[actual],
+                    physical_columns,
                 )
                 for field, metrics in profile.items():
                     print(f"\n{actual}.{field}")
