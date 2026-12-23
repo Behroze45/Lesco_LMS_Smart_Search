@@ -415,6 +415,121 @@ def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns,
     return dict(row)
 
 
+
+def _cibs_category_profiles(connection, schema, tables, physical_columns):
+    """Print aggregate category distributions for likely CIBS report filters."""
+    candidates = (
+        ("TBL_CIBS_DEFERMENTS", "doc_type"),
+        ("TBL_CIBS_DEFERMENTS", "authority_type"),
+        ("TBL_CIBS_DEFERMENTS", "authority_subtype"),
+        ("TBL_CIBS_DEFERMENTS", "released_consumer"),
+        ("TBL_CIBS_DEFERMENTS", "order_status"),
+    )
+    print("\\nCIBS CATEGORY DISTRIBUTIONS (aggregate counts only)")
+    for logical_table, field in candidates:
+        actual = tables.get(logical_table)
+        if not actual:
+            continue
+        physical = physical_columns.get(actual, {}).get(field)
+        if not physical:
+            continue
+        ref = _quote(physical)
+        sql = f"""
+            SELECT NVL(TO_CHAR({ref}), '<NULL>') AS category_value,
+                   COUNT(*) AS row_count,
+                   COUNT(DISTINCT {_quote(physical_columns[actual]['cust_id'])})
+                       AS consumer_count,
+                   SUM(NVL({_quote(physical_columns[actual]['deferred_amount'])}, 0))
+                       AS deferred_total
+            FROM {_table(schema, actual)}
+            GROUP BY {ref}
+            ORDER BY COUNT(*) DESC
+        """
+        print(f"\\n{actual}.{physical}")
+        for row in connection.execute(text(sql)).mappings():
+            print(
+                f"  value={row['category_value']!r}; "
+                f"rows={int(row['row_count'] or 0):,}; "
+                f"consumers={int(row['consumer_count'] or 0):,}; "
+                f"deferred={row['deferred_total']}"
+            )
+
+
+def _reference_no_scope_metrics(connection, schema, tables, physical_columns, case_table):
+    """Compare the UI's reference-number grain with customer-id grain."""
+    deferments = tables["TBL_CIBS_DEFERMENTS"]
+    withdrawals = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    customers = tables["TBL_CUSTOMERS"]
+    d = {key: _quote(physical_columns[deferments][key]) for key in
+         ("doc_id", "cust_id", "reference_no", "deferred_amount")}
+    w = {key: _quote(physical_columns[withdrawals][key]) for key in
+         ("parent_doc_id", "withdrawal_amount")}
+    c_ref = _quote(physical_columns[customers]["referenceno"])
+    l_ref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH withdrawal_totals AS (
+            SELECT {w["parent_doc_id"]} AS doc_id,
+                   SUM({w["withdrawal_amount"]}) AS withdrawn
+            FROM {_table(schema, withdrawals)}
+            GROUP BY {w["parent_doc_id"]}
+        ),
+        documents AS (
+            SELECT d.{d["reference_no"]} AS reference_no,
+                   d.{d["cust_id"]} AS customer_id,
+                   NVL(d.{d["deferred_amount"]}, 0) AS deferred,
+                   NVL(w.withdrawn, 0) AS withdrawn,
+                   NVL(d.{d["deferred_amount"]}, 0) - NVL(w.withdrawn, 0)
+                       AS outstanding
+            FROM {_table(schema, deferments)} d
+            LEFT JOIN withdrawal_totals w
+              ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["reference_no"]} IS NOT NULL
+        ),
+        reference_balances AS (
+            SELECT reference_no,
+                   SUM(deferred) AS deferred,
+                   SUM(withdrawn) AS withdrawn,
+                   SUM(outstanding) AS outstanding
+            FROM documents
+            GROUP BY reference_no
+        ),
+        no_lms_references AS (
+            SELECT r.*
+            FROM reference_balances r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{l_ref}) = TRIM(r.reference_no)
+            )
+        ),
+        customer_scoped AS (
+            SELECT DISTINCT d.customer_id
+            FROM documents d
+            JOIN {_table(schema, customers)} c
+              ON c.{_quote(physical_columns[customers]["customerid"])} = d.customer_id
+            WHERE NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{l_ref}) = TRIM(c.{c_ref})
+            )
+        )
+        SELECT
+            (SELECT COUNT(*) FROM reference_balances) AS all_references,
+            (SELECT COUNT(*) FROM no_lms_references) AS no_lms_references,
+            (SELECT SUM(deferred) FROM no_lms_references) AS no_lms_deferred,
+            (SELECT SUM(withdrawn) FROM no_lms_references) AS no_lms_withdrawn,
+            (SELECT SUM(outstanding) FROM no_lms_references) AS no_lms_outstanding,
+            (SELECT COUNT(*) FROM no_lms_references WHERE outstanding > 0)
+                AS positive_outstanding_references,
+            (SELECT COUNT(*) FROM no_lms_references WHERE outstanding = 0)
+                AS zero_outstanding_references,
+            (SELECT COUNT(*) FROM no_lms_references WHERE outstanding < 0)
+                AS negative_outstanding_references,
+            (SELECT COUNT(*) FROM customer_scoped) AS customer_id_scope
+        FROM dual
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    return dict(row)
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -560,10 +675,21 @@ def main() -> int:
             for key, value in consumer_metrics.items():
                 print(f"  {key}: {value:,}")
 
+            _cibs_category_profiles(
+                connection, schema, tables, physical_columns
+            )
+
             case_table_for_report = next(
                 (name for name in case_tables if name == "Cases"), None
             )
             if case_table_for_report:
+                print("\\nREFERENCE_NO-LEVEL RECONCILIATION CANDIDATE")
+                reference_metrics = _reference_no_scope_metrics(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                for key, value in reference_metrics.items():
+                    print(f"  {key}: {value}")
                 print("\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
                 report_metrics = _deferments_not_in_lms_metrics(
                     connection, schema, tables, physical_columns,
