@@ -17,6 +17,7 @@ def build_prompt(
     advocate_panel_guidance = (
         "Use only advocate fields and relationships defined by the active database schema."
     )
+    query_capability_description = ""
     if getattr(settings, "database_type", "sqlite") == "oracle":
         schema_description = "\n".join(
             f"- {name}: " + ", ".join(
