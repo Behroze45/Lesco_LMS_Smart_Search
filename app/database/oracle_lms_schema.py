@@ -23,6 +23,7 @@ class OracleFieldMapping:
     displayable: bool = True
     filterable: bool = True
     sortable: bool = False
+    virtual: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,15 +127,15 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "numeric", filterable=False, sortable=False),
             # Reconcile Cases grid labels retained as NULL until their source
             # relationships/aggregations are independently validated.
-            consumer_name=OracleFieldMapping("CaseId", "Consumer", "text", filterable=False, sortable=False),
-            last_deferred_by=OracleFieldMapping("CaseId", "Last Deferred By", "text", filterable=False, sortable=False),
-            reconcile_ro=OracleFieldMapping("CaseId", "RO", "text", filterable=False, sortable=False),
-            reconcile_orders=OracleFieldMapping("CaseId", "Orders", "text", filterable=False, sortable=False),
-            first_deferred_date=OracleFieldMapping("CaseId", "First Deferred", "date", filterable=False, sortable=False),
-            last_deferred_date=OracleFieldMapping("CaseId", "Last Deferred", "date", filterable=False, sortable=False),
-            withdrawn_amount=OracleFieldMapping("CaseId", "Withdrawn", "numeric", filterable=False, sortable=False),
-            still_deferred_amount=OracleFieldMapping("CaseId", "Still Deferred", "numeric", filterable=False, sortable=False),
-            reconcile_deferred_amount=OracleFieldMapping("CaseId", "Deferred", "numeric", filterable=False, sortable=False),
+            consumer_name=OracleFieldMapping("CaseId", "Consumer", "text", filterable=False, sortable=False, virtual=True),
+            last_deferred_by=OracleFieldMapping("CaseId", "Last Deferred By", "text", filterable=False, sortable=False, virtual=True),
+            reconcile_ro=OracleFieldMapping("CaseId", "RO", "text", filterable=False, sortable=False, virtual=True),
+            reconcile_orders=OracleFieldMapping("CaseId", "Orders", "text", filterable=False, sortable=False, virtual=True),
+            first_deferred_date=OracleFieldMapping("CaseId", "First Deferred", "date", filterable=False, sortable=False, virtual=True),
+            last_deferred_date=OracleFieldMapping("CaseId", "Last Deferred", "date", filterable=False, sortable=False, virtual=True),
+            withdrawn_amount=OracleFieldMapping("CaseId", "Withdrawn", "numeric", filterable=False, sortable=False, virtual=True),
+            still_deferred_amount=OracleFieldMapping("CaseId", "Still Deferred", "numeric", filterable=False, sortable=False, virtual=True),
+            reconcile_deferred_amount=OracleFieldMapping("CaseId", "Deferred", "numeric", filterable=False, sortable=False, virtual=True),
             status=OracleFieldMapping("Status", "Case Status", "numeric", sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
@@ -1151,6 +1152,13 @@ def validate_oracle_mappings(
                     f"Missing mapped column: {entity.table}.{field.column} "
                     f"(logical field {entity.entity}.{logical_name})"
                 )
+                continue
+
+            if field.virtual:
+                # Virtual screen columns intentionally project NULL until an
+                # independently verified source expression or relationship is
+                # available. Their logical display type is not the type of the
+                # physical anchor column used to retain a stable field entry.
                 continue
 
             actual_type = _logical_oracle_type(
