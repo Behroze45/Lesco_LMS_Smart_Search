@@ -77,10 +77,10 @@ def _relationship_metrics(
     source = _table(schema, source_table)
     target = _table(schema, target_table)
     source_ref = _quote(
-        physical_columns[source_table.casefold()][source_column.name.casefold()]
+        physical_columns[source_table][source_column.name.casefold()]
     )
     target_ref = _quote(
-        physical_columns[target_table.casefold()][target_column.name.casefold()]
+        physical_columns[target_table][target_column.name.casefold()]
     )
     left = "src.k"
     right = "tgt.k"
@@ -184,7 +184,7 @@ def _table_profile(connection, schema, table_name, columns, physical_columns):
         if column is None:
             continue
         ref = _quote(
-            physical_columns[table_name.casefold()][column.name.casefold()]
+            physical_columns[table_name][column.name.casefold()]
         )
         count_alias = f"nonnull_{index}"
         expressions.append(f"COUNT({ref}) AS {count_alias}")
@@ -251,9 +251,13 @@ def main() -> int:
                 ),
                 {"owner": schema.upper()},
             ).all()
+        # Oracle can contain both an unquoted CASES table and a distinct
+        # quoted mixed-case "Cases" table. Do not case-fold table names here:
+        # doing so merges their column dictionaries and can quote the wrong
+        # physical column identifier for one of the tables.
         physical_columns = {}
         for table_name, column_name in column_rows:
-            physical_columns.setdefault(table_name.casefold(), {})[
+            physical_columns.setdefault(table_name, {})[
                 column_name.casefold()
             ] = column_name
 
