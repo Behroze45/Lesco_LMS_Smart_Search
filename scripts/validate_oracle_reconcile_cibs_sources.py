@@ -258,6 +258,70 @@ def _consumer_scope_metrics(connection, schema, tables, physical_columns):
     return {key: int(value or 0) for key, value in row.items()}
 
 
+
+def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns, case_table):
+    """Aggregate the original 'Deferments not in LMS' report candidate."""
+    deferments, withdrawals, customers = (
+        tables["TBL_CIBS_DEFERMENTS"],
+        tables["TBL_CIBS_DEFER_WITHDRAWALS"],
+        tables["TBL_CUSTOMERS"],
+    )
+    d = {key: _quote(physical_columns[deferments][key]) for key in
+         ("doc_id", "cust_id", "deferred_amount")}
+    w = {key: _quote(physical_columns[withdrawals][key]) for key in
+         ("parent_doc_id", "withdrawal_amount")}
+    c = {key: _quote(physical_columns[customers][key]) for key in
+         ("customerid", "referenceno")}
+    case_ref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH no_lms_customers AS (
+            SELECT c.{c["customerid"]} AS customer_key
+            FROM {_table(schema, customers)} c
+            WHERE EXISTS (
+                SELECT 1 FROM {_table(schema, deferments)} d
+                WHERE d.{d["cust_id"]} = c.{c["customerid"]}
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{case_ref}) = TRIM(c.{c["referenceno"]})
+            )
+        ),
+        deferment_totals AS (
+            SELECT d.{d["cust_id"]} AS customer_key,
+                   COUNT(*) AS deferment_documents,
+                   SUM(d.{d["deferred_amount"]}) AS deferred_total
+            FROM {_table(schema, deferments)} d
+            GROUP BY d.{d["cust_id"]}
+        ),
+        withdrawal_totals AS (
+            SELECT d.{d["cust_id"]} AS customer_key,
+                   COUNT(*) AS withdrawal_documents,
+                   SUM(w.{w["withdrawal_amount"]}) AS withdrawn_total
+            FROM {_table(schema, withdrawals)} w
+            JOIN {_table(schema, deferments)} d
+              ON d.{d["doc_id"]} = w.{w["parent_doc_id"]}
+            GROUP BY d.{d["cust_id"]}
+        ),
+        report_rows AS (
+            SELECT n.customer_key, dt.deferment_documents, dt.deferred_total,
+                   NVL(wt.withdrawal_documents, 0) AS withdrawal_documents,
+                   NVL(wt.withdrawn_total, 0) AS withdrawn_total
+            FROM no_lms_customers n
+            JOIN deferment_totals dt ON dt.customer_key = n.customer_key
+            LEFT JOIN withdrawal_totals wt ON wt.customer_key = n.customer_key
+        )
+        SELECT COUNT(*) AS consumer_count,
+               SUM(deferment_documents) AS deferment_document_count,
+               SUM(withdrawal_documents) AS withdrawal_document_count,
+               SUM(deferred_total) AS deferred_total,
+               SUM(withdrawn_total) AS withdrawn_total,
+               SUM(deferred_total) - SUM(withdrawn_total) AS calculated_still_deferred
+        FROM report_rows
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    return dict(row)
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -401,6 +465,18 @@ def main() -> int:
             )
             for key, value in consumer_metrics.items():
                 print(f"  {key}: {value:,}")
+
+            case_table_for_report = next(
+                (name for name in case_tables if name == "Cases"), None
+            )
+            if case_table_for_report:
+                print("\\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
+                report_metrics = _deferments_not_in_lms_metrics(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                for key, value in report_metrics.items():
+                    print(f"  {key}: {value}")
 
             print("\nFIELD NULL / AMOUNT / DATE PROFILE")
             for logical, actual in tables.items():
