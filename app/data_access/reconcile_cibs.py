@@ -111,8 +111,11 @@ _RECONCILE_FILTER_FIELDS = {
     "cibs_last_authority_name": ("l.AUTHORITY_NAME", "text"),
     "cibs_last_ro_name": ("u.NAME", "text"),
     "cibs_last_authority_type_name": (
-        "CASE l.AUTHORITY_TYPE WHEN 1 THEN 'Court' WHEN 2 THEN 'Department' "
-        "ELSE TO_CHAR(l.AUTHORITY_TYPE) END", "text",
+        (
+            "CASE l.AUTHORITY_TYPE WHEN 1 THEN 'Court' WHEN 2 THEN 'Department' "
+            "ELSE TO_CHAR(l.AUTHORITY_TYPE) END"
+        ),
+        "text",
     ),
 }
 _RECONCILE_FILTER_ALIASES = {
