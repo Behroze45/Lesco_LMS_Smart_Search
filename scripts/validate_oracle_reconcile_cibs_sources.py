@@ -704,7 +704,7 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
     wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
     d = {key: _quote(physical_columns[dtab][key]) for key in (
         "doc_id", "cust_id", "reference_no", "deferred_amount",
-        "doc_type", "authority_type",
+        "released_amount", "doc_type", "authority_type", "authority_subtype",
     )}
     w = {key: _quote(physical_columns[wtab][key]) for key in (
         "parent_doc_id", "withdrawal_amount",
@@ -723,9 +723,12 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
                    d.{d["doc_type"]} doc_type,
                    d.{d["authority_type"]} authority_type,
                    NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
                    NVL(w.withdrawn, 0) withdrawn,
                    NVL(d.{d["deferred_amount"]}, 0)
-                     - NVL(w.withdrawn, 0) outstanding
+                     - NVL(w.withdrawn, 0) withdrawal_outstanding,
+                   NVL(d.{d["deferred_amount"]}, 0)
+                     - NVL(d.{d["released_amount"]}, 0) released_outstanding
             FROM {_table(schema, dtab)} d
             LEFT JOIN withdrawal_by_doc w
               ON w.doc_id = d.{d["doc_id"]}
@@ -737,15 +740,19 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
         ),
         consumer_balances AS (
             SELECT doc_type, authority_type, cust_id,
-                   SUM(deferred) deferred, SUM(withdrawn) withdrawn,
-                   SUM(outstanding) outstanding
+                   SUM(deferred) deferred, SUM(released) released,
+                   SUM(withdrawn) withdrawn,
+                   SUM(withdrawal_outstanding) withdrawal_outstanding,
+                   SUM(released_outstanding) released_outstanding
             FROM eligible_docs
             GROUP BY doc_type, authority_type, cust_id
         ),
         reference_balances AS (
             SELECT doc_type, authority_type, reference_no,
-                   SUM(deferred) deferred, SUM(withdrawn) withdrawn,
-                   SUM(outstanding) outstanding
+                   SUM(deferred) deferred, SUM(released) released,
+                   SUM(withdrawn) withdrawn,
+                   SUM(withdrawal_outstanding) withdrawal_outstanding,
+                   SUM(released_outstanding) released_outstanding
             FROM eligible_docs
             GROUP BY doc_type, authority_type, reference_no
         )
@@ -755,8 +762,10 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
         SELECT doc_type, authority_type,
                COUNT(*) document_count,
                COUNT(DISTINCT cust_id) document_consumers,
-               SUM(deferred) deferred, SUM(withdrawn) withdrawn,
-               SUM(outstanding) outstanding
+               SUM(deferred) deferred, SUM(released) released,
+               SUM(withdrawn) withdrawn,
+               SUM(withdrawal_outstanding) withdrawal_outstanding,
+               SUM(released_outstanding) released_outstanding
         FROM eligible_docs
         GROUP BY doc_type, authority_type
         ORDER BY authority_type, doc_type
@@ -775,14 +784,22 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
                SUM(CASE WHEN outstanding < 0 THEN 1 ELSE 0 END)
                  negative_consumers,
                SUM(deferred) deferred,
+               SUM(released) released,
                SUM(withdrawn) withdrawn,
-               SUM(outstanding) outstanding,
-               SUM(CASE WHEN outstanding > 0 THEN deferred ELSE 0 END)
-                 positive_consumer_deferred,
-               SUM(CASE WHEN outstanding > 0 THEN withdrawn ELSE 0 END)
-                 positive_consumer_withdrawn,
-               SUM(CASE WHEN outstanding > 0 THEN outstanding ELSE 0 END)
-                 positive_consumer_outstanding
+               SUM(withdrawal_outstanding) withdrawal_outstanding,
+               SUM(released_outstanding) released_outstanding,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_withdrawal_deferred,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN released ELSE 0 END)
+                 positive_withdrawal_released,
+               SUM(CASE WHEN withdrawal_outstanding > 0 THEN withdrawal_outstanding ELSE 0 END)
+                 positive_withdrawal_outstanding,
+               SUM(CASE WHEN released_outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_released_deferred,
+               SUM(CASE WHEN released_outstanding > 0 THEN released ELSE 0 END)
+                 positive_released_amount,
+               SUM(CASE WHEN released_outstanding > 0 THEN released_outstanding ELSE 0 END)
+                 positive_released_outstanding
         FROM consumer_balances
         GROUP BY doc_type, authority_type
         ORDER BY authority_type, doc_type
