@@ -88,7 +88,7 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("case", "reconcile_orders"): "ORDERS",
             ("case", "first_deferred_date"): "FIRST DEFERRED",
             ("case", "last_deferred_date"): "LAST DEFERRED",
-            ("case_proceeding", "deferred_amount"): "DEFERRED",
+            ("case", "reconcile_deferred_amount"): "DEFERRED",
             ("case", "withdrawn_amount"): "WITHDRAWN",
             ("case", "still_deferred_amount"): "STILL DEFERRED",
         }
@@ -406,6 +406,7 @@ class OracleReadOnlyDataAccess:
                     "last_deferred_date",
                     "withdrawn_amount",
                     "still_deferred_amount",
+                    "reconcile_deferred_amount",
                 }
             ):
                 selected.append(literal_column("NULL").label(f"result_{index}"))
@@ -955,6 +956,7 @@ class OracleReadOnlyDataAccess:
                     "last_deferred_date",
                     "withdrawn_amount",
                     "still_deferred_amount",
+                    "reconcile_deferred_amount",
                 }
             ):
                 # The original LMS exposes Civil/Criminal labels, but Oracle's
