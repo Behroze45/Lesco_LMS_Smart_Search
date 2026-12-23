@@ -19,7 +19,7 @@ def test_reconcile_amounts_preserve_nulls_and_decimal_precision():
     )
     assert result.deferred == Decimal("970177028.03")
     assert result.released == Decimal("702886433.81")
-    assert result.released_in_consumer_favour == Decimal("0")
+    assert result.released_in_consumer_favour == Decimal(0)
     assert result.outstanding == Decimal("267290594.22")
 
 
