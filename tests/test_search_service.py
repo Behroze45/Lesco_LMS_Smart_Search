@@ -1025,3 +1025,60 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         ):
             field = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name).fields[field_name]
             self.assertFalse(field.displayable)
+
+
+
+class TestOracleReconcileCasesScreen(unittest.TestCase):
+    def _plan(self):
+        return SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Case results",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Reconcile Cases report.",
+        )
+
+    def test_screen_is_recognized_only_for_case_results(self):
+        from app.search.service import _is_reconcile_cases_request
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(
+                _is_reconcile_cases_request("show Reconcile Cases", self._plan())
+            )
+            self.assertTrue(
+                _is_reconcile_cases_request("reconcile cases dikhao", self._plan())
+            )
+            self.assertFalse(
+                _is_reconcile_cases_request("show pending cases", self._plan())
+            )
+
+    def test_screen_preserves_every_captured_data_column(self):
+        from app.search.service import _apply_oracle_reconcile_cases_screen
+
+        expanded = _apply_oracle_reconcile_cases_screen(self._plan())
+        table = expanded.result_tables[0]
+        actual = {(item.entity, item.field) for item in table.columns}
+        expected = {
+            ("case", "reference_number"),
+            ("case", "consumer_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("case", "last_deferred_by"),
+            ("case", "reconcile_ro"),
+            ("case", "reconcile_orders"),
+            ("case", "first_deferred_date"),
+            ("case", "last_deferred_date"),
+            ("case_proceeding", "deferred_amount"),
+            ("case", "withdrawn_amount"),
+            ("case", "still_deferred_amount"),
+        }
+        self.assertEqual(actual, expected)
+        self.assertEqual(table.title, "Reconcile Cases")
+        self.assertLessEqual(table.limit, 500)
