@@ -1126,7 +1126,7 @@ def _consumer_release_direction_audit(connection, schema, tables, physical_colum
 def _lms_reference_match_partition_audit(
     connection, schema, tables, physical_columns, case_table,
 ):
-    """Partition deferments by LMS matches through CIBS vs customer references."""
+    """Partition deferments using pre-deduplicated LMS/customer reference sets."""
     dtab = tables["TBL_CIBS_DEFERMENTS"]
     wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
     ctab = tables["TBL_CUSTOMERS"]
@@ -1140,16 +1140,22 @@ def _lms_reference_match_partition_audit(
     c_ref = _quote(physical_columns[ctab]["referenceno"])
     l_ref = _quote(physical_columns[case_table]["referenceno"])
     sql = f"""
-        WITH withdrawal_totals AS (
+        WITH lms_refs AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT TRIM({l_ref}) reference_no
+            FROM {_table(schema, case_table)}
+            WHERE {l_ref} IS NOT NULL
+        ),
+        customer_lms_matches AS (
+            SELECT /*+ MATERIALIZE */ DISTINCT c.{c_id} customer_id
+            FROM {_table(schema, ctab)} c
+            JOIN lms_refs l ON l.reference_no = TRIM(c.{c_ref})
+            WHERE c.{c_id} IS NOT NULL
+        ),
+        withdrawal_totals AS (
             SELECT {w_parent} doc_id,
                    SUM(NVL({w_amount}, 0)) withdrawn
             FROM {_table(schema, wtab)}
             GROUP BY {w_parent}
-        ),
-        customer_refs AS (
-            SELECT {c_id} customer_id, MAX({c_ref}) reference_no
-            FROM {_table(schema, ctab)}
-            GROUP BY {c_id}
         ),
         classified AS (
             SELECT d.{d["cust_id"]} customer_id,
@@ -1159,26 +1165,17 @@ def _lms_reference_match_partition_audit(
                    NVL(d.{d["released_amount"]}, 0) released,
                    NVL(w.withdrawn, 0) withdrawn,
                    CASE
-                     WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
-                     ) AND EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE TRIM(l.{l_ref}) = TRIM(c.reference_no)
-                     ) THEN 'MATCH_BOTH'
-                     WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
-                     ) THEN 'MATCH_CIBS_ONLY'
-                     WHEN EXISTS (
-                       SELECT 1 FROM {_table(schema, case_table)} l
-                       WHERE TRIM(l.{l_ref}) = TRIM(c.reference_no)
-                     ) THEN 'MATCH_CUSTOMER_ONLY'
+                     WHEN lm_c.customer_id IS NOT NULL
+                      AND lm_d.reference_no IS NOT NULL THEN 'MATCH_BOTH'
+                     WHEN lm_d.reference_no IS NOT NULL THEN 'MATCH_CIBS_ONLY'
+                     WHEN lm_c.customer_id IS NOT NULL THEN 'MATCH_CUSTOMER_ONLY'
                      ELSE 'NO_MATCH_EITHER'
                    END match_scope
             FROM {_table(schema, dtab)} d
-            LEFT JOIN customer_refs c
-              ON c.customer_id = d.{d["cust_id"]}
+            LEFT JOIN lms_refs lm_d
+              ON lm_d.reference_no = TRIM(d.{d["reference_no"]})
+            LEFT JOIN customer_lms_matches lm_c
+              ON lm_c.customer_id = d.{d["cust_id"]}
             LEFT JOIN withdrawal_totals w
               ON w.doc_id = d.{d["doc_id"]}
             WHERE d.{d["cust_id"]} IS NOT NULL
@@ -1194,7 +1191,7 @@ def _lms_reference_match_partition_audit(
         GROUP BY match_scope, doc_type, authority_type
         ORDER BY match_scope, authority_type, doc_type
     """
-    print("\\nEXCLUSIVE LMS REFERENCE-MATCH PARTITIONS (aggregate only)")
+    print("\nEXCLUSIVE LMS REFERENCE-MATCH PARTITIONS (aggregate only)")
     for row in connection.execute(text(sql)).mappings():
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
