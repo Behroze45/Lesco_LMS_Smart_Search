@@ -182,12 +182,24 @@ def main() -> int:
 
     try:
         enable_read_only_transactions(engine)
-        from sqlalchemy import inspect
+        with engine.connect() as connection:
+            # Oracle's SQLAlchemy dialect may normalize unquoted identifiers to
+            # lowercase. Resolve the exact dictionary spelling before quoting
+            # names; quoted lowercase identifiers otherwise raise ORA-00942.
+            dictionary_rows = connection.execute(
+                text(
+                    "SELECT table_name FROM all_tables "
+                    "WHERE owner = :owner"
+                ),
+                {"owner": schema.upper()},
+            ).scalars()
+            available = tuple(dictionary_rows)
 
-        available = set(inspect(engine).get_table_names(schema=schema))
         by_folded = {name.casefold(): name for name in available}
         tables = {name: by_folded.get(name.casefold()) for name in TABLES}
-        case_tables = sorted(name for name in available if name.casefold() == "cases")
+        case_tables = sorted(
+            name for name in available if name.casefold() == "cases"
+        )
         selected = tuple(dict.fromkeys(
             [name for name in tables.values() if name] + case_tables
         ))
