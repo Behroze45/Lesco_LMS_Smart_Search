@@ -227,7 +227,7 @@ For each entity, filterable and sortable fields are listed separately below.
 Field names are exact registry identifiers. Related-entity fields may be used
 only when the relationship is approved. Data types and operators must match the
 registered field type.
-${query_capability_description}
+{query_capability_description}
 
 SEARCH PLAN
 Return one result table per distinct requested dataset. Tables are independent,
