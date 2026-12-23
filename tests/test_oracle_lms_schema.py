@@ -656,3 +656,46 @@ def test_case_detail_lookup_relationships_are_live_approved_left_joins():
         assert relationship.join_type == "left_outer"
         assert relationship.production_ready
         assert ORACLE_SCHEMA_REGISTRY.get_join_path("case", columns[2])[0].name == name
+
+
+def test_oracle_mapping_validation_accepts_lowercase_driver_normalized_names():
+    normalized_tables = []
+    for entity_name in ("case", "advocate"):
+        entity = ORACLE_ENTITIES[entity_name]
+        columns = {
+            field.column.casefold(): field.data_type
+            for field in entity.fields.values()
+        }
+        columns.update({key.casefold(): "numeric" for key in entity.key_columns})
+        normalized_tables.append(
+            OracleTable(
+                name=entity.table.lower(),
+                columns=tuple(
+                    OracleColumn(name, {"text": "VARCHAR2", "numeric": "NUMBER",
+                                        "date": "DATE"}[data_type], True)
+                    for name, data_type in columns.items()
+                ),
+                primary_key=(
+                    tuple(key.lower() for key in entity.key_columns)
+                    if entity.key_review == "declared_primary_key" else ()
+                ),
+                foreign_keys=(),
+            )
+        )
+
+    errors = validate_oracle_mappings(tuple(normalized_tables))
+    assert not any(
+        item.startswith(("Missing mapped table: Cases",
+                         "Missing mapped table: AdvocateInformation",
+                         "Primary-key mismatch for Cases",
+                         "Missing key column: Cases.",
+                         "Missing join column: Cases.",
+                         "Missing join column: AdvocateInformation."))
+        for item in errors
+    )
+
+
+def test_oracle_mapping_validation_does_not_conflate_quoted_mixed_case_tables():
+    quoted_documents = _table("Documents", ["DocumentId"])
+    errors = validate_oracle_mappings((quoted_documents,))
+    assert "Missing mapped table: DOCUMENTS" in errors

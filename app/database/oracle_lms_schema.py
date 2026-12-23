@@ -1111,43 +1111,88 @@ def _logical_oracle_type(data_type: str) -> str | None:
     return None
 
 
+def _oracle_identifier_matches(expected: str, actual: str) -> bool:
+    """Match exact Oracle names, or lowercase names normalized by SQLAlchemy.
+
+    Mixed-case quoted identifiers remain case-sensitive. In particular,
+    Documents and DOCUMENTS must not be treated as interchangeable objects.
+    """
+    return actual == expected or (
+        actual == actual.lower() and actual.casefold() == expected.casefold()
+    )
+
+
+def _find_oracle_table(
+    tables: tuple[OracleTable, ...], expected_name: str
+) -> OracleTable | None:
+    """Resolve one reflected table without conflating quoted mixed-case names."""
+    exact = [table for table in tables if table.name == expected_name]
+    if exact:
+        return exact[0]
+    normalized = [
+        table for table in tables
+        if table.name == table.name.lower()
+        and table.name.casefold() == expected_name.casefold()
+    ]
+    return normalized[0] if len(normalized) == 1 else None
+
+
 def validate_oracle_mappings(
     tables: tuple[OracleTable, ...],
 ) -> tuple[str, ...]:
     """Return mapping errors against live Oracle metadata; never auto-expand."""
-    discovered = {table.name: table for table in tables}
     errors: list[str] = []
 
     for entity in ORACLE_ENTITIES.values():
-        table = discovered.get(entity.table)
+        table = _find_oracle_table(tables, entity.table)
         if table is None:
             errors.append(f"Missing mapped table: {entity.table}")
             continue
 
-        # Oracle drivers may normalize unquoted identifiers (for example CNIC)
-        # to lowercase during reflection. Resolve names case-insensitively while
-        # preserving the exact physical spelling in the manifest and SQL layer.
-        columns_by_name = {column.name.casefold(): column for column in table.columns}
-        available_columns = set(columns_by_name)
+        columns_by_name = {column.name: column for column in table.columns}
+
+        def has_column(expected: str) -> bool:
+            return any(
+                _oracle_identifier_matches(expected, actual)
+                for actual in columns_by_name
+            )
+
+        def get_column(expected: str) -> OracleColumn | None:
+            exact = columns_by_name.get(expected)
+            if exact is not None:
+                return exact
+            matches = [
+                column for column in table.columns
+                if _oracle_identifier_matches(expected, column.name)
+            ]
+            return matches[0] if len(matches) == 1 else None
+
         for key_column in entity.key_columns:
             if (
                 entity.key_review == "oracle_rowid_pseudocolumn_read_only"
                 and key_column == "ROWID"
             ):
                 continue
-            if key_column.casefold() not in available_columns:
+            if not has_column(key_column):
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
 
         if entity.key_review == "declared_primary_key":
             actual_pk = tuple(table.primary_key)
-            if actual_pk != entity.key_columns:
+            if (
+                len(actual_pk) != len(entity.key_columns)
+                or any(
+                    not _oracle_identifier_matches(expected, actual)
+                    for expected, actual in zip(entity.key_columns, actual_pk)
+                )
+            ):
                 errors.append(
                     f"Primary-key mismatch for {entity.table}: "
                     f"expected {entity.key_columns}, found {actual_pk}"
                 )
 
         for logical_name, field in entity.fields.items():
-            if field.column.casefold() not in available_columns:
+            actual_column = get_column(field.column)
+            if actual_column is None:
                 errors.append(
                     f"Missing mapped column: {entity.table}.{field.column} "
                     f"(logical field {entity.entity}.{logical_name})"
@@ -1162,25 +1207,31 @@ def validate_oracle_mappings(
                 continue
 
             actual_type = _logical_oracle_type(
-                columns_by_name[field.column.casefold()].data_type
+                actual_column.data_type
             )
             if actual_type != field.data_type:
                 errors.append(
                     f"Data-type mismatch for {entity.table}.{field.column}: "
                     f"expected {field.data_type}, found "
-                    f"{actual_type or columns_by_name[field.column.casefold()].data_type}"
+                    f"{actual_type or actual_column.data_type}"
                 )
 
     for relation in ORACLE_RELATIONSHIPS:
         left = ORACLE_ENTITIES[relation.left_entity]
         right = ORACLE_ENTITIES[relation.right_entity]
-        left_table = discovered.get(left.table)
-        right_table = discovered.get(right.table)
+        left_table = _find_oracle_table(tables, left.table)
+        right_table = _find_oracle_table(tables, right.table)
         if left_table is None or right_table is None:
             continue
-        if relation.left_column not in {c.name for c in left_table.columns}:
+        if not any(
+            _oracle_identifier_matches(relation.left_column, column.name)
+            for column in left_table.columns
+        ):
             errors.append(f"Missing join column: {left.table}.{relation.left_column}")
-        if relation.right_column not in {c.name for c in right_table.columns}:
+        if not any(
+            _oracle_identifier_matches(relation.right_column, column.name)
+            for column in right_table.columns
+        ):
             errors.append(f"Missing join column: {right.table}.{relation.right_column}")
 
     return tuple(errors)
