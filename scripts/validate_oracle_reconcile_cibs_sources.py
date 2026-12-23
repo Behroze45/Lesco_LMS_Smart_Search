@@ -243,7 +243,7 @@ def main() -> int:
                     raise RuntimeError(f"Metadata unavailable for table {actual}.")
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
                 for field in ("CaseId", "CaseNo", "ReferenceNo", "SubdivisionCode"):
-                    column = columns[actual].get(field.casefold())
+                    column = columns[actual.casefold()].get(field.casefold())
                     if column is not None:
                         print(f"  {column.name}: {column.data_type}")
 
@@ -269,8 +269,8 @@ def main() -> int:
                 if not source_table or not target_table:
                     print(f"\n{label}: SKIPPED (table not found)")
                     continue
-                source_column = columns.get(source_table, {}).get(source_field.casefold())
-                target_column = columns.get(target_table, {}).get(target_field.casefold())
+                source_column = columns.get(source_table.casefold(), {}).get(source_field.casefold())
+                target_column = columns.get(target_table.casefold(), {}).get(target_field.casefold())
                 if source_column is None or target_column is None:
                     print(f"\n{label}: SKIPPED (candidate column not found)")
                     continue
