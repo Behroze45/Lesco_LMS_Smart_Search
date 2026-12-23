@@ -711,8 +711,8 @@ def test_consumer_customer_id_is_not_misrepresented_as_declared_primary_key():
     assert consumer.key_review == "candidate_key_not_declared_primary_key"
 
 
-def test_court_and_document_status_use_live_text_datatypes():
-    assert ORACLE_ENTITIES["court"].fields["status"].data_type == "text"
+def test_court_and_document_status_use_live_oracle_datatypes():
+    assert ORACLE_ENTITIES["court"].fields["status"].data_type == "numeric"
     assert ORACLE_ENTITIES["document"].fields["status"].data_type == "text"
 
 
