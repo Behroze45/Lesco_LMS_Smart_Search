@@ -697,6 +697,120 @@ def _targeted_report_scope_metrics(connection, schema, tables, physical_columns,
         print(f"  {key}: {value}")
 
 
+
+def _authority_doc_type_matrix(connection, schema, tables, physical_columns, case_table):
+    """Compare coded CIBS populations at consumer and reference grain."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "doc_type", "authority_type",
+    )}
+    w = {key: _quote(physical_columns[wtab][key]) for key in (
+        "parent_doc_id", "withdrawal_amount",
+    )}
+    lref = _quote(physical_columns[case_table]["referenceno"])
+    cte = f"""
+        WITH withdrawal_by_doc AS (
+            SELECT {w["parent_doc_id"]} doc_id,
+                   SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawn
+            FROM {_table(schema, wtab)}
+            GROUP BY {w["parent_doc_id"]}
+        ),
+        eligible_docs AS (
+            SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                   d.{d["reference_no"]} reference_no,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(w.withdrawn, 0) withdrawn,
+                   NVL(d.{d["deferred_amount"]}, 0)
+                     - NVL(w.withdrawn, 0) outstanding
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN withdrawal_by_doc w
+              ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["reference_no"]} IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{lref}) = TRIM(d.{d["reference_no"]})
+              )
+        ),
+        consumer_balances AS (
+            SELECT doc_type, authority_type, cust_id,
+                   SUM(deferred) deferred, SUM(withdrawn) withdrawn,
+                   SUM(outstanding) outstanding
+            FROM eligible_docs
+            GROUP BY doc_type, authority_type, cust_id
+        ),
+        reference_balances AS (
+            SELECT doc_type, authority_type, reference_no,
+                   SUM(deferred) deferred, SUM(withdrawn) withdrawn,
+                   SUM(outstanding) outstanding
+            FROM eligible_docs
+            GROUP BY doc_type, authority_type, reference_no
+        )
+    """
+    print("\nDOC_TYPE x AUTHORITY_TYPE CROSS-TAB (direct no-LMS scope)")
+    sql = cte + """
+        SELECT doc_type, authority_type,
+               COUNT(*) document_count,
+               COUNT(DISTINCT cust_id) document_consumers,
+               SUM(deferred) deferred, SUM(withdrawn) withdrawn,
+               SUM(outstanding) outstanding
+        FROM eligible_docs
+        GROUP BY doc_type, authority_type
+        ORDER BY authority_type, doc_type
+    """
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{k}={v}" for k, v in row.items()))
+
+    print("\nAUTHORITY / DOC-TYPE CONSUMER BALANCE PARTITIONS")
+    sql = cte + """
+        SELECT doc_type, authority_type,
+               COUNT(*) consumers,
+               SUM(CASE WHEN outstanding > 0 THEN 1 ELSE 0 END)
+                 positive_consumers,
+               SUM(CASE WHEN outstanding = 0 THEN 1 ELSE 0 END)
+                 zero_consumers,
+               SUM(CASE WHEN outstanding < 0 THEN 1 ELSE 0 END)
+                 negative_consumers,
+               SUM(deferred) deferred,
+               SUM(withdrawn) withdrawn,
+               SUM(outstanding) outstanding,
+               SUM(CASE WHEN outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_consumer_deferred,
+               SUM(CASE WHEN outstanding > 0 THEN withdrawn ELSE 0 END)
+                 positive_consumer_withdrawn,
+               SUM(CASE WHEN outstanding > 0 THEN outstanding ELSE 0 END)
+                 positive_consumer_outstanding
+        FROM consumer_balances
+        GROUP BY doc_type, authority_type
+        ORDER BY authority_type, doc_type
+    """
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{k}={v}" for k, v in row.items()))
+
+    print("\nAUTHORITY_TYPE=1 RELEASED VS WITHDRAWAL TOTALS BY BALANCE SIGN")
+    sql = cte + """
+        SELECT COUNT(*) consumers,
+               SUM(CASE WHEN outstanding > 0 THEN 1 ELSE 0 END) positive,
+               SUM(CASE WHEN outstanding <= 0 THEN 1 ELSE 0 END) nonpositive,
+               SUM(deferred) deferred, SUM(withdrawn) withdrawn,
+               SUM(outstanding) outstanding,
+               SUM(CASE WHEN outstanding > 0 THEN deferred ELSE 0 END)
+                 positive_deferred,
+               SUM(CASE WHEN outstanding > 0 THEN withdrawn ELSE 0 END)
+                 positive_withdrawn,
+               SUM(CASE WHEN outstanding > 0 THEN outstanding ELSE 0 END)
+                 positive_outstanding
+        FROM consumer_balances
+        WHERE authority_type = 1
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    for key, value in row.items():
+        print(f"  {key}: {value}")
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -858,6 +972,10 @@ def main() -> int:
                 for key, value in reference_metrics.items():
                     print(f"  {key}: {value}")
                 _targeted_report_scope_metrics(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _authority_doc_type_matrix(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
