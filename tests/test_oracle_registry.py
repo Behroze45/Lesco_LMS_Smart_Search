@@ -45,7 +45,7 @@ def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
     consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
     assert consumer.physical_table == "TBL_CUSTOMERS"
     assert consumer.key_columns == ("CUSTOMERID",)
-    assert consumer.key_review == "declared_primary_key"
+    assert consumer.key_review == "candidate_key_not_declared_primary_key"
     assert ORACLE_SCHEMA_REGISTRY.get_field(
         "consumer", "reference_number"
     ).physical_column == "REFERENCENO"
