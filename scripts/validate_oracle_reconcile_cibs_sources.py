@@ -29,7 +29,7 @@ FIELDS = {
     ),
     "TBL_CIBS_DEFER_WITHDRAWALS": (
         "doc_id", "parent_doc_id", "cust_id", "withdrawal_amount",
-        "balance_amount", "withdrawal_date", "user_id", "order_details",
+        "balance_amount", "withdrawal_date", "user_id", "in_favour_of", "order_details",
     ),
     "TBL_CIBS_USERS": ("user_id", "login", "name"),
     "TBL_CUSTOMERS": (
@@ -942,6 +942,118 @@ def _authority_doc_type_matrix(connection, schema, tables, physical_columns, cas
         print(f"  {key}: {value}")
 
 
+
+def _latest_event_balance_audit(connection, schema, tables, physical_columns, case_table):
+    """Compare cumulative withdrawals with the latest stored balance snapshot."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "deferral_date", "doc_type", "authority_type",
+    )}
+    w = {key: _quote(physical_columns[wtab][key]) for key in (
+        "doc_id", "parent_doc_id", "withdrawal_amount", "balance_amount",
+        "withdrawal_date", "in_favour_of",
+    )}
+    lref = _quote(physical_columns[case_table]["referenceno"])
+    cte = f"""
+        WITH withdrawal_ranked AS (
+            SELECT w.{w["parent_doc_id"]} parent_doc_id,
+                   w.{w["withdrawal_amount"]} withdrawal_amount,
+                   w.{w["balance_amount"]} balance_amount,
+                   w.{w["withdrawal_date"]} withdrawal_date,
+                   w.{w["in_favour_of"]} in_favour_of,
+                   ROW_NUMBER() OVER (
+                     PARTITION BY w.{w["parent_doc_id"]}
+                     ORDER BY w.{w["withdrawal_date"]} DESC NULLS LAST,
+                              w.{w["doc_id"]} DESC
+                   ) rn
+            FROM {_table(schema, wtab)} w
+        ),
+        withdrawal_totals AS (
+            SELECT parent_doc_id,
+                   SUM(NVL(withdrawal_amount, 0)) cumulative_withdrawal,
+                   MAX(CASE WHEN rn = 1 THEN balance_amount END) latest_balance,
+                   MAX(CASE WHEN rn = 1 THEN in_favour_of END) latest_in_favour_of,
+                   MAX(CASE WHEN rn = 1 THEN withdrawal_date END) latest_withdrawal_date
+            FROM withdrawal_ranked
+            GROUP BY parent_doc_id
+        ),
+        eligible_docs AS (
+            SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                   d.{d["doc_type"]} doc_type, d.{d["authority_type"]} authority_type,
+                   d.{d["deferral_date"]} deferral_date,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.cumulative_withdrawal, 0) cumulative_withdrawal,
+                   w.latest_balance, w.latest_in_favour_of,
+                   w.latest_withdrawal_date
+            FROM {_table(schema, dtab)} d
+            LEFT JOIN withdrawal_totals w
+              ON w.parent_doc_id = d.{d["doc_id"]}
+            WHERE d.{d["reference_no"]} IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{lref}) = TRIM(d.{d["reference_no"]})
+              )
+        ),
+        consumer_balances AS (
+            SELECT doc_type, authority_type, cust_id,
+                   SUM(deferred) deferred,
+                   SUM(released) released,
+                   SUM(cumulative_withdrawal) cumulative_withdrawal,
+                   SUM(deferred - cumulative_withdrawal) calculated_balance,
+                   SUM(NVL(latest_balance, 0)) latest_snapshot_balance,
+                   COUNT(*) document_count,
+                   SUM(CASE WHEN latest_balance IS NOT NULL THEN 1 ELSE 0 END)
+                     documents_with_snapshot
+            FROM eligible_docs
+            GROUP BY doc_type, authority_type, cust_id
+        )
+    """
+    print("\\nLATEST WITHDRAWAL SNAPSHOT VS CUMULATIVE BALANCE")
+    sql = cte + """
+        SELECT doc_type, authority_type, COUNT(*) consumers,
+               SUM(deferred) deferred,
+               SUM(released) released,
+               SUM(cumulative_withdrawal) cumulative_withdrawal,
+               SUM(calculated_balance) calculated_balance,
+               SUM(latest_snapshot_balance) latest_snapshot_balance,
+               SUM(CASE WHEN latest_snapshot_balance > 0 THEN 1 ELSE 0 END)
+                 positive_snapshot_consumers,
+               SUM(CASE WHEN latest_snapshot_balance = 0 THEN 1 ELSE 0 END)
+                 zero_snapshot_consumers,
+               SUM(CASE WHEN latest_snapshot_balance < 0 THEN 1 ELSE 0 END)
+                 negative_snapshot_consumers,
+               SUM(documents_with_snapshot) documents_with_snapshot,
+               SUM(document_count) documents
+        FROM consumer_balances
+        WHERE authority_type = 1
+        GROUP BY doc_type, authority_type
+        ORDER BY doc_type
+    """
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+    print("\\nLATEST WITHDRAWAL IN-FAVOUR-OF DISTRIBUTION (authority type 1)")
+    sql = cte + """
+        SELECT NVL(TO_CHAR(latest_in_favour_of), '<NULL>') in_favour_of,
+               COUNT(*) latest_withdrawal_documents,
+               SUM(NVL(latest_balance, 0)) latest_balance_total
+        FROM (
+            SELECT doc_type, authority_type, cust_id, doc_id,
+                   latest_balance, latest_in_favour_of
+            FROM eligible_docs
+            WHERE authority_type = 1
+              AND latest_withdrawal_date IS NOT NULL
+        )
+        GROUP BY latest_in_favour_of
+        ORDER BY COUNT(*) DESC
+    """
+    for row in connection.execute(text(sql)).mappings():
+        print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -1111,6 +1223,10 @@ def main() -> int:
                     case_table_for_report,
                 )
                 _authority_doc_type_matrix(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _latest_event_balance_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
