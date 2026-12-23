@@ -703,3 +703,14 @@ def test_oracle_mapping_validation_does_not_conflate_quoted_mixed_case_tables():
     quoted_documents = _table("Documents", ["DocumentId"])
     errors = validate_oracle_mappings((quoted_documents,))
     assert "Missing mapped table: DOCUMENTS" in errors
+
+
+def test_consumer_customer_id_is_not_misrepresented_as_declared_primary_key():
+    consumer = ORACLE_ENTITIES["consumer"]
+    assert consumer.key_columns == ("CUSTOMERID",)
+    assert consumer.key_review == "candidate_key_not_declared_primary_key"
+
+
+def test_court_and_document_status_use_live_text_datatypes():
+    assert ORACLE_ENTITIES["court"].fields["status"].data_type == "text"
+    assert ORACLE_ENTITIES["document"].fields["status"].data_type == "text"

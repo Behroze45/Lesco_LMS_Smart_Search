@@ -85,7 +85,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         entity="consumer",
         table="TBL_CUSTOMERS",
         key_columns=("CUSTOMERID",),
-        key_review="declared_primary_key",
+        key_review="candidate_key_not_declared_primary_key",
         fields=_fields(
             customer_id=OracleFieldMapping("CUSTOMERID", "Customer ID", "numeric"),
             customer_name=OracleFieldMapping("CUSTOMERNAME", "Customer Name", "text", filterable=False),
@@ -486,7 +486,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "DistrctId", "District ID", "numeric", sortable=True
             ),
             status=OracleFieldMapping(
-                "Status", "Court Status", "numeric", sortable=True
+                "Status", "Court Status", "text", sortable=True
             ),
             added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
@@ -653,7 +653,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             file_name=OracleFieldMapping("FileName", "File Name", "text"),
             file_path=OracleFieldMapping("FilePath", "File Path", "text"),
             comments=OracleFieldMapping("Comments", "Comments", "text"),
-            status=OracleFieldMapping("Status", "Status", "numeric"),
+            status=OracleFieldMapping("Status", "Status", "text"),
             added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
         ),
@@ -1138,6 +1138,29 @@ def _find_oracle_table(
     return next(iter(normalized_by_name.values())) if len(normalized_by_name) == 1 else None
 
 
+def _oracle_table_has_column(table: OracleTable, expected: str) -> bool:
+    return any(
+        _oracle_identifier_matches(expected, column.name)
+        for column in table.columns
+    )
+
+
+def _oracle_table_get_column(
+    table: OracleTable, expected: str
+) -> OracleColumn | None:
+    exact = next(
+        (column for column in table.columns if column.name == expected), None
+    )
+    if exact is not None:
+        return exact
+    matches = [
+        column
+        for column in table.columns
+        if _oracle_identifier_matches(expected, column.name)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
 def validate_oracle_mappings(
     tables: tuple[OracleTable, ...],
 ) -> tuple[str, ...]:
@@ -1150,31 +1173,13 @@ def validate_oracle_mappings(
             errors.append(f"Missing mapped table: {entity.table}")
             continue
 
-        columns_by_name = {column.name: column for column in table.columns}
-
-        def has_column(expected: str) -> bool:
-            return any(
-                _oracle_identifier_matches(expected, actual)
-                for actual in columns_by_name
-            )
-
-        def get_column(expected: str) -> OracleColumn | None:
-            exact = columns_by_name.get(expected)
-            if exact is not None:
-                return exact
-            matches = [
-                column for column in table.columns
-                if _oracle_identifier_matches(expected, column.name)
-            ]
-            return matches[0] if len(matches) == 1 else None
-
         for key_column in entity.key_columns:
             if (
                 entity.key_review == "oracle_rowid_pseudocolumn_read_only"
                 and key_column == "ROWID"
             ):
                 continue
-            if not has_column(key_column):
+            if not _oracle_table_has_column(table, key_column):
                 errors.append(f"Missing key column: {entity.table}.{key_column}")
 
         if entity.key_review == "declared_primary_key":
@@ -1192,7 +1197,7 @@ def validate_oracle_mappings(
                 )
 
         for logical_name, field in entity.fields.items():
-            actual_column = get_column(field.column)
+            actual_column = _oracle_table_get_column(table, field.column)
             if actual_column is None:
                 errors.append(
                     f"Missing mapped column: {entity.table}.{field.column} "
@@ -1222,15 +1227,9 @@ def validate_oracle_mappings(
         right_table = _find_oracle_table(tables, right.table)
         if left_table is None or right_table is None:
             continue
-        if not any(
-            _oracle_identifier_matches(relation.left_column, column.name)
-            for column in left_table.columns
-        ):
+        if not _oracle_table_has_column(left_table, relation.left_column):
             errors.append(f"Missing join column: {left.table}.{relation.left_column}")
-        if not any(
-            _oracle_identifier_matches(relation.right_column, column.name)
-            for column in right_table.columns
-        ):
+        if not _oracle_table_has_column(right_table, relation.right_column):
             errors.append(f"Missing join column: {right.table}.{relation.right_column}")
 
     return tuple(errors)
