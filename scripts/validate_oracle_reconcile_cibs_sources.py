@@ -22,9 +22,10 @@ TABLES = (
 )
 FIELDS = {
     "TBL_CIBS_DEFERMENTS": (
-        "doc_id", "cust_id", "case_no", "case_id_no", "deferred_amount",
-        "released_amount", "deferral_date", "last_release_date", "ro_user_id",
-        "ou_id", "order_details",
+        "doc_id", "cust_id", "reference_no", "case_no", "case_id_no",
+        "deferred_amount", "released_amount", "deferral_date",
+        "last_release_date", "ro_user_id", "ou_id", "order_details",
+        "doc_type", "authority_type", "authority_subtype", "order_status",
     ),
     "TBL_CIBS_DEFER_WITHDRAWALS": (
         "doc_id", "parent_doc_id", "cust_id", "withdrawal_amount",
@@ -422,8 +423,6 @@ def _cibs_category_profiles(connection, schema, tables, physical_columns):
         ("TBL_CIBS_DEFERMENTS", "doc_type"),
         ("TBL_CIBS_DEFERMENTS", "authority_type"),
         ("TBL_CIBS_DEFERMENTS", "authority_subtype"),
-        ("TBL_CIBS_DEFERMENTS", "released_consumer"),
-        ("TBL_CIBS_DEFERMENTS", "order_status"),
     )
     print("\nCIBS CATEGORY DISTRIBUTIONS (aggregate counts only)")
     for logical_table, field in candidates:
@@ -528,6 +527,174 @@ def _reference_no_scope_metrics(connection, schema, tables, physical_columns, ca
     """
     row = connection.execute(text(sql)).mappings().one()
     return dict(row)
+
+
+
+def _targeted_report_scope_metrics(connection, schema, tables, physical_columns, case_table):
+    """Test direct reference-number exclusion and alternative balance semantics."""
+    deferments = tables["TBL_CIBS_DEFERMENTS"]
+    withdrawals = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    customers = tables["TBL_CUSTOMERS"]
+    d = {key: _quote(physical_columns[deferments][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "doc_type", "authority_type", "authority_subtype",
+    )}
+    w = {key: _quote(physical_columns[withdrawals][key]) for key in (
+        "parent_doc_id", "withdrawal_amount", "balance_amount",
+    )}
+    c_id = _quote(physical_columns[customers]["customerid"])
+    c_ref = _quote(physical_columns[customers]["referenceno"])
+    l_ref = _quote(physical_columns[case_table]["referenceno"])
+    sql = f"""
+        WITH withdrawal_by_doc AS (
+            SELECT {w["parent_doc_id"]} doc_id,
+                   SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawn,
+                   MAX({w["balance_amount"]}) max_event_balance,
+                   COUNT({w["balance_amount"]}) balance_events
+            FROM {_table(schema, withdrawals)}
+            GROUP BY {w["parent_doc_id"]}
+        ),
+        docs AS (
+            SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                   d.{d["reference_no"]} reference_no,
+                   NVL(d.{d["deferred_amount"]}, 0) deferred,
+                   NVL(d.{d["released_amount"]}, 0) released,
+                   NVL(w.withdrawn, 0) withdrawn,
+                   NVL(d.{d["deferred_amount"]}, 0)
+                     - NVL(w.withdrawn, 0) AS withdrawal_balance,
+                   NVL(d.{d["deferred_amount"]}, 0)
+                     - NVL(d.{d["released_amount"]}, 0) AS released_balance,
+                   w.max_event_balance, w.balance_events,
+                   d.{d["doc_type"]} doc_type,
+                   d.{d["authority_type"]} authority_type,
+                   d.{d["authority_subtype"]} authority_subtype
+            FROM {_table(schema, deferments)} d
+            LEFT JOIN withdrawal_by_doc w
+              ON w.doc_id = d.{d["doc_id"]}
+            WHERE d.{d["reference_no"]} IS NOT NULL
+        ),
+        no_lms_docs AS (
+            SELECT x.* FROM docs x
+            WHERE NOT EXISTS (
+                SELECT 1 FROM {_table(schema, case_table)} l
+                WHERE TRIM(l.{l_ref}) = TRIM(x.reference_no)
+            )
+        ),
+        ref_balances AS (
+            SELECT reference_no, SUM(deferred) deferred,
+                   SUM(released) released, SUM(withdrawn) withdrawn,
+                   SUM(withdrawal_balance) withdrawal_balance,
+                   SUM(released_balance) released_balance
+            FROM no_lms_docs GROUP BY reference_no
+        ),
+        customer_balances AS (
+            SELECT cust_id, SUM(deferred) deferred,
+                   SUM(released) released, SUM(withdrawn) withdrawn,
+                   SUM(withdrawal_balance) withdrawal_balance,
+                   SUM(released_balance) released_balance
+            FROM no_lms_docs GROUP BY cust_id
+        ),
+        overall AS (
+            SELECT COUNT(*) docs, COUNT(DISTINCT cust_id) consumers,
+                   COUNT(DISTINCT reference_no) references_count,
+                   SUM(deferred) deferred, SUM(released) released,
+                   SUM(withdrawn) withdrawn,
+                   SUM(withdrawal_balance) withdrawal_balance,
+                   SUM(released_balance) released_balance,
+                   SUM(CASE WHEN withdrawal_balance > 0 THEN 1 ELSE 0 END)
+                     positive_docs,
+                   SUM(CASE WHEN released_balance > 0 THEN 1 ELSE 0 END)
+                     released_positive_docs,
+                   SUM(CASE WHEN max_event_balance > 0 THEN 1 ELSE 0 END)
+                     docs_last_event_balance_positive,
+                   SUM(CASE WHEN balance_events > 0 THEN 1 ELSE 0 END)
+                     docs_with_balance_events
+            FROM no_lms_docs
+        )
+        SELECT overall.*,
+          (SELECT COUNT(*) FROM ref_balances) ref_groups,
+          (SELECT COUNT(*) FROM ref_balances WHERE withdrawal_balance > 0)
+            positive_ref_groups,
+          (SELECT COUNT(*) FROM ref_balances WHERE withdrawal_balance <= 0)
+            nonpositive_ref_groups,
+          (SELECT COUNT(*) FROM customer_balances) customer_groups,
+          (SELECT COUNT(*) FROM customer_balances WHERE withdrawal_balance > 0)
+            positive_customer_groups,
+          (SELECT COUNT(*) FROM customer_balances WHERE withdrawal_balance <= 0)
+            nonpositive_customer_groups,
+          (SELECT SUM(deferred) FROM ref_balances) ref_deferred,
+          (SELECT SUM(withdrawn) FROM ref_balances) ref_withdrawn,
+          (SELECT SUM(withdrawal_balance) FROM ref_balances) ref_outstanding,
+          (SELECT SUM(deferred) FROM customer_balances) customer_deferred,
+          (SELECT SUM(withdrawn) FROM customer_balances) customer_withdrawn,
+          (SELECT SUM(withdrawal_balance) FROM customer_balances)
+            customer_outstanding
+        FROM overall
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    print("\nDIRECT REFERENCE_NO SCOPE + BALANCE SEMANTICS (aggregate only)")
+    for key, value in row.items():
+        print(f"  {key}: {value}")
+
+    print("\nDIRECT NO-LMS REFERENCE SCOPE BY CODED DIMENSIONS")
+    for field in ("doc_type", "authority_type", "authority_subtype"):
+        grouped_sql = f"""
+            WITH withdrawal_by_doc AS (
+                SELECT {w["parent_doc_id"]} doc_id,
+                       SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawn
+                FROM {_table(schema, withdrawals)}
+                GROUP BY {w["parent_doc_id"]}
+            ),
+            no_lms_docs AS (
+                SELECT d.{d["cust_id"]} cust_id,
+                       d.{d["reference_no"]} reference_no,
+                       NVL(d.{d["deferred_amount"]}, 0) deferred,
+                       NVL(w.withdrawn, 0) withdrawn,
+                       NVL(d.{d["deferred_amount"]}, 0)
+                         - NVL(w.withdrawn, 0) outstanding,
+                       d.{d[field]} category
+                FROM {_table(schema, deferments)} d
+                LEFT JOIN withdrawal_by_doc w
+                  ON w.doc_id = d.{d["doc_id"]}
+                WHERE d.{d["reference_no"]} IS NOT NULL
+                  AND NOT EXISTS (
+                    SELECT 1 FROM {_table(schema, case_table)} l
+                    WHERE TRIM(l.{l_ref}) = TRIM(d.{d["reference_no"]})
+                  )
+            )
+            SELECT NVL(TO_CHAR(category), '<NULL>') code,
+                   COUNT(*) documents,
+                   COUNT(DISTINCT cust_id) consumers,
+                   COUNT(DISTINCT reference_no) references_count,
+                   SUM(deferred) deferred, SUM(withdrawn) withdrawn,
+                   SUM(outstanding) outstanding
+            FROM no_lms_docs
+            GROUP BY category
+            ORDER BY COUNT(*) DESC
+        """
+        print(f"  {field}:")
+        for item in connection.execute(text(grouped_sql)).mappings():
+            print("    " + "; ".join(f"{k}={v}" for k, v in item.items()))
+
+    customer_scope_sql = f"""
+        SELECT COUNT(DISTINCT d.{d["cust_id"]}) consumers,
+               COUNT(DISTINCT d.{d["reference_no"]}) references_count,
+               COUNT(*) documents,
+               SUM(NVL(d.{d["deferred_amount"]}, 0)) deferred,
+               SUM(NVL(d.{d["released_amount"]}, 0)) released
+        FROM {_table(schema, deferments)} d
+        JOIN {_table(schema, customers)} c
+          ON c.{c_id} = d.{d["cust_id"]}
+        WHERE d.{d["reference_no"]} IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM {_table(schema, case_table)} l
+            WHERE TRIM(l.{l_ref}) = TRIM(c.{c_ref})
+          )
+    """
+    customer_scope = connection.execute(text(customer_scope_sql)).mappings().one()
+    print("\nCUSTOMER-MASTER REFERENCE EXCLUSION COMPARISON")
+    for key, value in customer_scope.items():
+        print(f"  {key}: {value}")
 
 
 def main() -> int:
@@ -690,6 +857,10 @@ def main() -> int:
                 )
                 for key, value in reference_metrics.items():
                     print(f"  {key}: {value}")
+                _targeted_report_scope_metrics(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
                 print("\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
                 report_metrics = _deferments_not_in_lms_metrics(
                     connection, schema, tables, physical_columns,
