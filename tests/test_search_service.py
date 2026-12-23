@@ -1004,7 +1004,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("proceeding_case_status", "case_status_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
-            ("case", "reconcile_deferred_amount"),
+            ("case_proceeding", "deferred_amount"),
             ("case_proceeding", "recovered_amount"),
             ("lms_user", "user_name"),
         }
@@ -1075,7 +1075,7 @@ class TestOracleReconcileCasesScreen(unittest.TestCase):
             ("case", "reconcile_orders"),
             ("case", "first_deferred_date"),
             ("case", "last_deferred_date"),
-            ("case_proceeding", "deferred_amount"),
+            ("case", "reconcile_deferred_amount"),
             ("case", "withdrawn_amount"),
             ("case", "still_deferred_amount"),
         }
