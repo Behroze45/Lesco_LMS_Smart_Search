@@ -4,6 +4,7 @@ This module deliberately separates source-row aggregation from report population
 eligibility. The exact LMS population predicate is not yet established; callers
 must supply it explicitly rather than silently assuming a DOC_TYPE/AUTHORITY_TYPE.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -67,7 +68,7 @@ def validate_reconcile_page(
     data = payload.get("data")
     pagination = payload.get("pagination")
     if not isinstance(data, list) or not isinstance(pagination, dict):
-        raise ValueError("CIBS Reconcile Cases response has an invalid page shape.")
+        raise TypeError("CIBS Reconcile Cases response has an invalid page shape.")
     if pagination.get("current_page") != expected_page:
         raise ValueError("CIBS Reconcile Cases returned an unexpected page number.")
     if pagination.get("per_page") != expected_per_page:
