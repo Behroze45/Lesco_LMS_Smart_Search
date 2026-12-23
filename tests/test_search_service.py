@@ -1004,7 +1004,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("proceeding_case_status", "case_status_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
-            ("case_proceeding", "deferred_amount"),
+            ("case", "reconcile_deferred_amount"),
             ("case_proceeding", "recovered_amount"),
             ("lms_user", "user_name"),
         }
