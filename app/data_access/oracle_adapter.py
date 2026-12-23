@@ -510,7 +510,10 @@ class OracleReadOnlyDataAccess:
                 and not request.filters
                 and not request.any_of
             )
-            if request.entity == "case" and request.title.casefold() == "reconcile cases":
+            if (
+                request.entity == "case"
+                and request.title.casefold() == "reconcile cases"
+            ):
                 results.extend(self._execute_reconcile_cases(request))
                 continue
             if not is_full_directory:
