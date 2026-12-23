@@ -486,7 +486,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "DistrctId", "District ID", "numeric", sortable=True
             ),
             status=OracleFieldMapping(
-                "Status", "Court Status", "text", sortable=True
+                "Status", "Court Status", "numeric", sortable=True
             ),
             added_by=OracleFieldMapping("AddedBy", "Added By", "numeric"),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
