@@ -86,11 +86,19 @@ def inspect_oracle_schema(
 
     inspector = inspect(engine)
     available_names = set(inspector.get_table_names(schema=schema))
-    selected_names = (
-        sorted(available_names)
-        if table_names is None
-        else sorted(available_names.intersection(table_names))
-    )
+    if table_names is None:
+        selected_names = sorted(available_names)
+    else:
+        # Oracle normalizes unquoted dictionary identifiers to lowercase in
+        # SQLAlchemy's inspector. Match requested physical names case-insensitively.
+        available_by_folded = {
+            name.casefold(): name for name in available_names
+        }
+        selected_names = sorted(
+            available_by_folded[name.casefold()]
+            for name in table_names
+            if name.casefold() in available_by_folded
+        )
     discovered: list[OracleTable] = []
 
     for table_name in selected_names:
