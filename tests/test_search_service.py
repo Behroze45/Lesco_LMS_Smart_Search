@@ -1159,7 +1159,13 @@ class TestOracleReconcileCasesScreen(unittest.TestCase):
         )
 
         self.assertEqual(expanded.result_tables[0].filters, table.filters)
-        validate_search_plan(expanded)
+        # This test exercises the Oracle schema while the default test
+        # environment may be configured for SQLite.
+        with patch(
+            "app.search.validator.SCHEMA_REGISTRY",
+            ORACLE_SCHEMA_REGISTRY,
+        ):
+            validate_search_plan(expanded)
 
     def test_unresolved_reconcile_placeholders_cannot_be_used_as_filters(self):
         from app.search.validator import validate_search_plan
@@ -1174,7 +1180,13 @@ class TestOracleReconcileCasesScreen(unittest.TestCase):
                 )
             ],
         })
-        with self.assertRaisesRegex(ValueError, "not allowed for filter"):
+        with (
+            patch(
+                "app.search.validator.SCHEMA_REGISTRY",
+                ORACLE_SCHEMA_REGISTRY,
+            ),
+            self.assertRaisesRegex(ValueError, "not allowed for filter"),
+        ):
             validate_search_plan(
                 self._plan().model_copy(update={"result_tables": [table]})
             )
