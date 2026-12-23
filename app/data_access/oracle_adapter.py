@@ -76,6 +76,25 @@ class OracleQuery:
 
 def _result_column_label(request, item, registry: SchemaRegistry) -> str:
     """Return the original LMS grid heading for a selected Oracle field."""
+    if request.entity == "case" and "reconcile cases" in request.title.casefold():
+        labels = {
+            ("case", "reference_number"): "REFERENCE NO",
+            ("case", "consumer_name"): "CONSUMER",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "subdivision_name"): "SUB DIVISION",
+            ("case", "last_deferred_by"): "LAST DEFERRED BY",
+            ("case", "reconcile_ro"): "RO",
+            ("case", "reconcile_orders"): "ORDERS",
+            ("case", "first_deferred_date"): "FIRST DEFERRED",
+            ("case", "last_deferred_date"): "LAST DEFERRED",
+            ("case_proceeding", "deferred_amount"): "DEFERRED",
+            ("case", "withdrawn_amount"): "WITHDRAWN",
+            ("case", "still_deferred_amount"): "STILL DEFERRED",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and "cases by reference" in request.title.casefold():
         labels = {
             ("case", "office_name"): "Office",
@@ -374,7 +393,7 @@ class OracleReadOnlyDataAccess:
             )
             if (
                 request.entity == "case"
-                and field.name in {"case_type", "office_name", "court_name", "party_office_name"}
+                and field.name in {"case_type", "office_name", "court_name", "party_office_name", "consumer_name", "last_deferred_by", "reconcile_ro", "reconcile_orders", "first_deferred_date", "last_deferred_date", "withdrawn_amount", "still_deferred_amount"}
             ):
                 selected.append(literal_column("NULL").label(f"result_{index}"))
             else:
@@ -910,7 +929,7 @@ class OracleReadOnlyDataAccess:
             field = self._registry.get_field(ref.entity, ref.field)
             if (
                 ref.entity == "case"
-                and ref.field in {"case_type", "office_name", "court_name", "party_office_name"}
+                and ref.field in {"case_type", "office_name", "court_name", "party_office_name", "consumer_name", "last_deferred_by", "reconcile_ro", "reconcile_orders", "first_deferred_date", "last_deferred_date", "withdrawn_amount", "still_deferred_amount"}
             ):
                 # The original LMS exposes Civil/Criminal labels, but Oracle's
                 # Cases.CaseType numeric codes have no verified label lookup yet.
