@@ -1615,4 +1615,4 @@ def test_reconcile_cases_grid_keeps_all_captured_headings_and_nulls_unverified_f
     sql = str(statement.compile(dialect=oracle.dialect()))
     assert sql.count("NULL AS result_") == 8
     assert '"Cases"."CaseId" AS result_' not in sql
-    assert '"CaseProceeding"."DeferredAmount" AS result_' in sql
+    assert 'latest_case_proceeding."DeferredAmount" AS result_' in sql
