@@ -19,6 +19,7 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
+    text,
 )
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
@@ -510,6 +511,9 @@ class OracleReadOnlyDataAccess:
                 and not request.filters
                 and not request.any_of
             )
+            if request.entity == "case" and request.title.casefold() == "reconcile cases":
+                results.extend(self._execute_reconcile_cases(request))
+                continue
             if not is_full_directory:
                 results.extend(self.execute_search(request))
                 continue
@@ -547,6 +551,56 @@ class OracleReadOnlyDataAccess:
                     )
             results.extend(combined or [])
         return results
+
+    def _execute_reconcile_cases(self, request: OracleQuery) -> list[dict[str, Any]]:
+        """Execute the captured CIBS aggregate, excluding cases already in LMS."""
+        from app.data_access.reconcile_cibs import RECONCILE_CASES_SQL
+
+        labels = [
+            "REFERENCE NO", "CONSUMER", "CIRCLE", "DIVISION", "SUB DIVISION",
+            "LAST DEFERRED BY", "RO", "ORDERS", "FIRST DEFERRED", "LAST DEFERRED",
+            "DEFERRED", "WITHDRAWN", "STILL DEFERRED",
+        ]
+        # The supplied LMS query's authorityType=1 is the captured default.
+        # Additional filter parameters remain NULL until the UI passes a value.
+        params = {
+            "authority_type": 1,
+            "circle": None,
+            "division": None,
+            "sub_division": None,
+            "authority_subtype": None,
+            "reference_no": None,
+            "date_from": None,
+            "date_to": None,
+            "date_to_exclusive": None,
+            "minimum_deferred": None,
+            "sort_by": "outstanding",
+            "offset": 0,
+            "limit": request.limit,
+        }
+        with self._engine.connect() as connection, connection.begin():
+            records = connection.execute(RECONCILE_CASES_SQL, params).mappings().all()
+
+        rows = []
+        for record in records:
+            rows.append({
+                labels[0]: self._format_value(record["reference_no"]),
+                labels[1]: self._format_value(record["customer_name"]),
+                labels[2]: self._format_value(record["circle"]),
+                labels[3]: self._format_value(record["division"]),
+                labels[4]: self._format_value(record["sub_division"]),
+                labels[5]: self._format_value(record["last_authority"]),
+                labels[6]: self._format_value(record["last_ro_name"]),
+                labels[7]: self._format_value(record["orders"]),
+                labels[8]: self._format_value(record["first_deferral_date"]),
+                labels[9]: self._format_value(record["last_deferral_date"]),
+                labels[10]: self._format_value(record["deferred_amount"]),
+                labels[11]: self._format_value(record["released_amount"]),
+                labels[12]: self._format_value(record["outstanding_deferred"]),
+            })
+        return [{"title": request.title, "table": SearchResultTable(
+            columns=labels, rows=rows
+        )}]
 
     def execute_search(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Run one reviewed Oracle SELECT and normalize its result."""
