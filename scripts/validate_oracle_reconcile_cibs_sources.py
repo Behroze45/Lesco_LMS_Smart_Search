@@ -94,8 +94,11 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
             text(
                 f"SELECT COUNT(*) AS target_rows, "
                 f"COUNT({target_ref}) AS target_non_null, "
-                f"COUNT(DISTINCT {target_ref}) AS target_distinct_keys "
-                f"FROM {target}"
+                f"COUNT(DISTINCT {target_ref}) AS target_distinct_keys, "
+                f"(SELECT COUNT(*) FROM (SELECT {target_ref} "
+                f"FROM {target} WHERE {target_ref} IS NOT NULL "
+                f"GROUP BY {target_ref} HAVING COUNT(*) > 1)) "
+                f"AS target_duplicate_groups FROM {target}"
             )
         ).mappings().one()
         return {
@@ -108,7 +111,9 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
             "target_rows": int(target_stats["target_rows"] or 0),
             "target_non_null": int(target_stats["target_non_null"] or 0),
             "target_distinct_keys": int(target_stats["target_distinct_keys"] or 0),
-            "target_duplicate_groups": 0,
+            "target_duplicate_groups": int(
+                target_stats["target_duplicate_groups"] or 0
+            ),
         }
 
     sql = f"""
