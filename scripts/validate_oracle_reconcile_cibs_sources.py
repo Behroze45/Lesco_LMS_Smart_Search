@@ -90,21 +90,26 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
         connection.execute(text(f"SELECT COUNT(*) FROM {source}")).scalar_one()
     )
     if source_rows == 0:
-        # Keep each metric in its own scalar subquery. Oracle rejects a
-        # SELECT that mixes aggregate expressions with an ungrouped scalar
-        # subquery (ORA-00937).
+        # Separate aggregate and duplicate-group metrics into CTEs. This
+        # avoids ORA-00937 and scans the target only for the aggregate profile
+        # and duplicate-key grouping, rather than once per metric.
         target_stats = connection.execute(
             text(
-                f"SELECT "
-                f"(SELECT COUNT(*) FROM {target}) AS target_rows, "
-                f"(SELECT COUNT({target_ref}) FROM {target}) "
-                f"AS target_non_null, "
-                f"(SELECT COUNT(DISTINCT {target_ref}) FROM {target}) "
-                f"AS target_distinct_keys, "
-                f"(SELECT COUNT(*) FROM (SELECT {target_ref} "
-                f"FROM {target} WHERE {target_ref} IS NOT NULL "
-                f"GROUP BY {target_ref} HAVING COUNT(*) > 1)) "
-                f"AS target_duplicate_groups FROM DUAL"
+                f"WITH target_aggregate AS ("
+                f"SELECT COUNT(*) AS target_rows, "
+                f"COUNT({target_ref}) AS target_non_null, "
+                f"COUNT(DISTINCT {target_ref}) AS target_distinct_keys "
+                f"FROM {target}), "
+                f"target_duplicates AS ("
+                f"SELECT COUNT(*) AS target_duplicate_groups FROM ("
+                f"SELECT {target_ref} FROM {target} "
+                f"WHERE {target_ref} IS NOT NULL GROUP BY {target_ref} "
+                f"HAVING COUNT(*) > 1)) "
+                f"SELECT target_aggregate.target_rows, "
+                f"target_aggregate.target_non_null, "
+                f"target_aggregate.target_distinct_keys, "
+                f"target_duplicates.target_duplicate_groups "
+                f"FROM target_aggregate CROSS JOIN target_duplicates"
             )
         ).mappings().one()
         return {
