@@ -1563,7 +1563,7 @@ def test_reconcile_cases_grid_keeps_all_captured_headings_and_nulls_unverified_f
                 ("case", "reconcile_orders"),
                 ("case", "first_deferred_date"),
                 ("case", "last_deferred_date"),
-                ("case_proceeding", "deferred_amount"),
+                ("case", "reconcile_deferred_amount"),
                 ("case", "withdrawn_amount"),
                 ("case", "still_deferred_amount"),
             )
@@ -1613,6 +1613,6 @@ def test_reconcile_cases_grid_keeps_all_captured_headings_and_nulls_unverified_f
         request,
     )
     sql = str(statement.compile(dialect=oracle.dialect()))
-    assert sql.count("NULL AS result_") == 8
+    assert sql.count("NULL AS result_") == 9
     assert '"Cases"."CaseId" AS result_' not in sql
-    assert '"latest_case_proceeding"."DeferredAmount" AS result_' in sql
+    assert '"CaseProceeding"."DeferredAmount" AS result_' not in sql
