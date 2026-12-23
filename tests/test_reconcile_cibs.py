@@ -33,7 +33,7 @@ def test_reconcile_amounts_do_not_coerce_null_to_zero():
         }
     )
     assert result.deferred is None
-    assert result.released == Decimal("0")
+    assert result.released == Decimal(0)
     assert result.released_in_consumer_favour is None
     assert result.outstanding is None
 
