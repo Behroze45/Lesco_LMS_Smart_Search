@@ -85,20 +85,40 @@ def inspect_oracle_schema(
         raise ValueError("Schema inspection requires an Oracle SQLAlchemy engine.")
 
     inspector = inspect(engine)
-    available_names = set(inspector.get_table_names(schema=schema))
+    available_names = tuple(inspector.get_table_names(schema=schema))
     if table_names is None:
         selected_names = sorted(available_names)
     else:
-        # Oracle normalizes unquoted dictionary identifiers to lowercase in
-        # SQLAlchemy's inspector. Match requested physical names case-insensitively.
-        available_by_folded = {
-            name.casefold(): name for name in available_names
-        }
-        selected_names = sorted(
-            available_by_folded[name.casefold()]
-            for name in table_names
-            if name.casefold() in available_by_folded
-        )
+        selected_names = []
+        for requested_name in table_names:
+            # Quoted mixed-case Oracle objects must win on an exact match.
+            # Unquoted all-uppercase objects are exposed by SQLAlchemy's
+            # Oracle dialect as lowercase names, even when a quoted object
+            # with the same case-folded spelling also exists.
+            exact = [name for name in available_names if name == requested_name]
+            if exact:
+                selected_names.extend(exact)
+                continue
+
+            normalized = [
+                name
+                for name in available_names
+                if name == name.lower()
+                and name.casefold() == requested_name.casefold()
+            ]
+            if requested_name == requested_name.upper():
+                if len(normalized) == 1:
+                    selected_names.extend(normalized)
+                continue
+
+            folded = [
+                name for name in available_names
+                if name.casefold() == requested_name.casefold()
+            ]
+            if len(folded) == 1 and len(normalized) == 1:
+                selected_names.extend(normalized)
+
+        selected_names = sorted(set(selected_names))
     discovered: list[OracleTable] = []
 
     for table_name in selected_names:
