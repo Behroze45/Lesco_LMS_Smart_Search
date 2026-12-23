@@ -5,6 +5,7 @@ eligibility. The exact LMS population predicate is not yet established; callers
 must supply it explicitly rather than silently assuming a DOC_TYPE/AUTHORITY_TYPE.
 """
 
+# isort: skip_file
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
