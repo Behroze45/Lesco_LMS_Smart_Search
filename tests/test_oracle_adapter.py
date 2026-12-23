@@ -1543,3 +1543,76 @@ def test_cases_by_reference_labels_match_original_lms_headers():
         "Recoverable Amount",
         "Entered By",
     ]
+
+
+
+def test_reconcile_cases_grid_keeps_all_captured_headings_and_nulls_unverified_fields():
+    request = OracleQuery(
+        entity="case",
+        title="Reconcile Cases",
+        columns=tuple(
+            OracleFieldReference(entity, field)
+            for entity, field in (
+                ("case", "reference_number"),
+                ("case", "consumer_name"),
+                ("subdivision_hierarchy", "circle_name"),
+                ("subdivision_hierarchy", "division_name"),
+                ("subdivision_hierarchy", "subdivision_name"),
+                ("case", "last_deferred_by"),
+                ("case", "reconcile_ro"),
+                ("case", "reconcile_orders"),
+                ("case", "first_deferred_date"),
+                ("case", "last_deferred_date"),
+                ("case_proceeding", "deferred_amount"),
+                ("case", "withdrawn_amount"),
+                ("case", "still_deferred_amount"),
+            )
+        ),
+    )
+    labels = [
+        _result_column_label(request, item, ORACLE_SCHEMA_REGISTRY)
+        for item in request.columns
+    ]
+    assert labels == [
+        "REFERENCE NO", "CONSUMER", "CIRCLE", "DIVISION", "SUB DIVISION",
+        "LAST DEFERRED BY", "RO", "ORDERS", "FIRST DEFERRED", "LAST DEFERRED",
+        "DEFERRED", "WITHDRAWN", "STILL DEFERRED",
+    ]
+
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("ReferenceNo", String(40)),
+        Column("SubdivisionCode", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DeferredAmount", Numeric),
+    )
+    hierarchy = Table(
+        "TBL_SUBDIV_HIERARCHY",
+        metadata,
+        Column("SUBDIV_CODE", String(20)),
+        Column("CIR_NAME", String(100)),
+        Column("DIV_NAME", String(100)),
+        Column("SUBDIV_NAME", String(100)),
+    )
+    adapter._validate(request)
+    statement = adapter._build_latest_proceeding_statement(
+        {
+            "case": cases,
+            "case_proceeding": proceedings,
+            "subdivision_hierarchy": hierarchy,
+        },
+        request,
+    )
+    sql = str(statement.compile(dialect=oracle.dialect()))
+    assert sql.count("NULL AS result_") == 8
+    assert '"Cases"."CaseId" AS result_' not in sql
+    assert '"CaseProceeding"."DeferredAmount" AS result_' in sql
