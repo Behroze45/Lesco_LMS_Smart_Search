@@ -86,6 +86,31 @@ def _relationship_metrics(connection, schema, source_table, source_column, targe
     else:
         comparison = f"TRIM(TO_CHAR({left})) = TRIM(TO_CHAR({right}))"
 
+    source_rows = int(
+        connection.execute(text(f"SELECT COUNT(*) FROM {source}")).scalar_one()
+    )
+    if source_rows == 0:
+        target_stats = connection.execute(
+            text(
+                f"SELECT COUNT(*) AS target_rows, "
+                f"COUNT({target_ref}) AS target_non_null, "
+                f"COUNT(DISTINCT {target_ref}) AS target_distinct_keys "
+                f"FROM {target}"
+            )
+        ).mappings().one()
+        return {
+            "source_rows": 0,
+            "source_non_null": 0,
+            "source_distinct_keys": 0,
+            "matched_source_rows": 0,
+            "unmatched_source_rows": 0,
+            "joined_rows": 0,
+            "target_rows": int(target_stats["target_rows"] or 0),
+            "target_non_null": int(target_stats["target_non_null"] or 0),
+            "target_distinct_keys": int(target_stats["target_distinct_keys"] or 0),
+            "target_duplicate_groups": 0,
+        }
+
     sql = f"""
         WITH src AS (
             SELECT {source_ref} AS k FROM {source}
