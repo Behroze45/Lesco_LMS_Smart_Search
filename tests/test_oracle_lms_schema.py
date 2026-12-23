@@ -713,7 +713,8 @@ def test_consumer_customer_id_is_not_misrepresented_as_declared_primary_key():
 
 def test_court_and_document_status_use_live_oracle_datatypes():
     assert ORACLE_ENTITIES["court"].fields["status"].data_type == "numeric"
-    assert ORACLE_ENTITIES["document"].fields["status"].data_type == "text"
+    assert ORACLE_ENTITIES["document"].fields["status"].data_type == "numeric"
+    assert ORACLE_ENTITIES["document_record"].fields["status"].data_type == "text"
 
 
 def test_inspect_oracle_schema_prefers_exact_quoted_name_over_uppercase_object(
