@@ -24,7 +24,7 @@ FIELDS = {
     "TBL_CIBS_DEFERMENTS": (
         "doc_id", "cust_id", "reference_no", "case_no", "case_id_no",
         "deferred_amount", "released_amount", "deferral_date",
-        "last_release_date", "ro_user_id", "ou_id", "order_details",
+        "last_release_date", "released_consumer", "ro_user_id", "ou_id", "order_details",
         "doc_type", "authority_type", "authority_subtype", "order_status",
     ),
     "TBL_CIBS_DEFER_WITHDRAWALS": (
@@ -1054,6 +1054,68 @@ def _latest_event_balance_audit(connection, schema, tables, physical_columns, ca
         print("  " + "; ".join(f"{key}={value}" for key, value in row.items()))
 
 
+def _consumer_release_direction_audit(connection, schema, tables, physical_columns, case_table):
+    """Profile release-direction flags without assuming their business meaning."""
+    dtab = tables["TBL_CIBS_DEFERMENTS"]
+    wtab = tables["TBL_CIBS_DEFER_WITHDRAWALS"]
+    d = {key: _quote(physical_columns[dtab][key]) for key in (
+        "doc_id", "cust_id", "reference_no", "deferred_amount",
+        "released_amount", "released_consumer", "doc_type",
+        "authority_type", "authority_subtype", "order_status",
+    )}
+    w = {key: _quote(physical_columns[wtab][key]) for key in (
+        "parent_doc_id", "withdrawal_amount", "balance_amount",
+        "in_favour_of",
+    )}
+    lref = _quote(physical_columns[case_table]["referenceno"])
+    base = f"""
+        WITH eligible AS (
+          SELECT d.{d["doc_id"]} doc_id, d.{d["cust_id"]} cust_id,
+                 d.{d["doc_type"]} doc_type,
+                 d.{d["authority_type"]} authority_type,
+                 d.{d["authority_subtype"]} authority_subtype,
+                 d.{d["order_status"]} order_status,
+                 d.{d["released_consumer"]} released_consumer,
+                 NVL(d.{d["deferred_amount"]}, 0) deferred,
+                 NVL(d.{d["released_amount"]}, 0) released,
+                 NVL(w.withdrawal_amount, 0) withdrawal_amount,
+                 w.balance_amount, w.in_favour_of
+          FROM {_table(schema, dtab)} d
+          LEFT JOIN (
+            SELECT parent_doc_id,
+                   SUM(NVL({w["withdrawal_amount"]}, 0)) withdrawal_amount,
+                   SUM(NVL({w["balance_amount"]}, 0)) balance_amount,
+                   MAX({w["in_favour_of"]}) KEEP (
+                     DENSE_RANK LAST ORDER BY {w["parent_doc_id"]}
+                   ) in_favour_of
+            FROM {_table(schema, wtab)}
+            GROUP BY parent_doc_id
+          ) w ON w.parent_doc_id = d.{d["doc_id"]}
+          WHERE d.{d["reference_no"]} IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM {_table(schema, case_table)} l
+              WHERE TRIM(l.{lref}) = TRIM(d.{d["reference_no"]})
+            )
+            AND d.{d["authority_type"]} = 1
+        )
+    """
+    print("\\nLATEST WITHDRAWAL DIRECTION AND RELEASED-CONSUMER FLAGS")
+    for field in ("released_consumer", "in_favour_of", "authority_subtype", "order_status"):
+        sql = base + f"""
+          SELECT doc_type, NVL(TO_CHAR({field}), '<NULL>') flag_value,
+                 COUNT(*) documents, COUNT(DISTINCT cust_id) consumers,
+                 SUM(deferred) deferred, SUM(released) released,
+                 SUM(withdrawal_amount) withdrawal_amount,
+                 SUM(balance_amount) balance_amount
+          FROM eligible
+          GROUP BY doc_type, {field}
+          ORDER BY doc_type, {field}
+        """
+        print(f"  GROUPED BY {field}")
+        for row in connection.execute(text(sql)).mappings():
+            print("    " + "; ".join(f"{key}={value}" for key, value in row.items()))
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle before running this validator.")
@@ -1227,6 +1289,10 @@ def main() -> int:
                     case_table_for_report,
                 )
                 _latest_event_balance_audit(
+                    connection, schema, tables, physical_columns,
+                    case_table_for_report,
+                )
+                _consumer_release_direction_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
                 )
