@@ -1129,12 +1129,13 @@ def _find_oracle_table(
     exact = [table for table in tables if table.name == expected_name]
     if exact:
         return exact[0]
-    normalized = [
-        table for table in tables
+    normalized_by_name = {
+        table.name: table
+        for table in tables
         if table.name == table.name.lower()
         and table.name.casefold() == expected_name.casefold()
-    ]
-    return normalized[0] if len(normalized) == 1 else None
+    }
+    return next(iter(normalized_by_name.values())) if len(normalized_by_name) == 1 else None
 
 
 def validate_oracle_mappings(
@@ -1206,9 +1207,7 @@ def validate_oracle_mappings(
                 # physical anchor column used to retain a stable field entry.
                 continue
 
-            actual_type = _logical_oracle_type(
-                actual_column.data_type
-            )
+            actual_type = _logical_oracle_type(actual_column.data_type)
             if actual_type != field.data_type:
                 errors.append(
                     f"Data-type mismatch for {entity.table}.{field.column}: "

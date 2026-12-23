@@ -115,15 +115,15 @@ def main() -> int:
     print(f"Mapped entities expected: {len(ORACLE_ENTITIES)}")
     print(f"Mapped tables inspected: {len(tables)}")
     for entity in ORACLE_ENTITIES.values():
+        normalized_names = {
+            table.name
+            for table in tables
+            if table.name == table.name.lower()
+            and table.name.casefold() == entity.table.casefold()
+        }
         present = (
             any(table.name == entity.table for table in tables)
-            or (
-                len([
-                    table for table in tables
-                    if table.name == table.name.lower()
-                    and table.name.casefold() == entity.table.casefold()
-                ]) == 1
-            )
+            or len(normalized_names) == 1
         )
         qualified_name = (
             f"{entity.schema}.{entity.table}" if entity.schema else entity.table

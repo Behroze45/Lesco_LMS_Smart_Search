@@ -670,8 +670,13 @@ def test_oracle_mapping_validation_accepts_lowercase_driver_normalized_names():
             OracleTable(
                 name=entity.table.lower(),
                 columns=tuple(
-                    OracleColumn(name, {"text": "VARCHAR2", "numeric": "NUMBER",
-                                        "date": "DATE"}[data_type], True)
+                    OracleColumn(
+                        name,
+                        {"text": "VARCHAR2", "numeric": "NUMBER", "date": "DATE"}[
+                            data_type
+                        ],
+                        True,
+                    )
                     for name, data_type in columns.items()
                 ),
                 primary_key=(
@@ -683,15 +688,15 @@ def test_oracle_mapping_validation_accepts_lowercase_driver_normalized_names():
         )
 
     errors = validate_oracle_mappings(tuple(normalized_tables))
-    assert not any(
-        item.startswith(("Missing mapped table: Cases",
-                         "Missing mapped table: AdvocateInformation",
-                         "Primary-key mismatch for Cases",
-                         "Missing key column: Cases.",
-                         "Missing join column: Cases.",
-                         "Missing join column: AdvocateInformation."))
-        for item in errors
+    expected_prefixes = (
+        "Missing mapped table: Cases",
+        "Missing mapped table: AdvocateInformation",
+        "Primary-key mismatch for Cases",
+        "Missing key column: Cases.",
+        "Missing join column: Cases.",
+        "Missing join column: AdvocateInformation.",
     )
+    assert not any(item.startswith(expected_prefixes) for item in errors)
 
 
 def test_oracle_mapping_validation_does_not_conflate_quoted_mixed_case_tables():
