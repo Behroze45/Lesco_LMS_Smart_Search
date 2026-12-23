@@ -662,10 +662,9 @@ def test_oracle_mapping_validation_accepts_lowercase_driver_normalized_names():
     normalized_tables = []
     for entity_name in ("case", "advocate"):
         entity = ORACLE_ENTITIES[entity_name]
-        columns = {
-            field.column.casefold(): field.data_type
-            for field in entity.fields.values()
-        }
+        columns = {}
+        for field in entity.fields.values():
+            columns.setdefault(field.column.casefold(), field.data_type)
         columns.update({key.casefold(): "numeric" for key in entity.key_columns})
         normalized_tables.append(
             OracleTable(

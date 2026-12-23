@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from app.database.oracle_metadata import OracleTable
+from app.database.oracle_metadata import OracleColumn, OracleTable
 
 
 @dataclass(frozen=True, slots=True)
