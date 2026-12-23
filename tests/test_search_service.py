@@ -1054,6 +1054,24 @@ class TestNaturalLanguageQueryCapabilities(unittest.TestCase):
             prompt,
         )
 
+    def test_sqlite_prompt_builds_without_oracle_query_capabilities(self):
+        from app.llm.prompt import build_prompt
+
+        with patch(
+            "app.llm.prompt.settings",
+            type("SqliteSettings", (), {
+                "database_type": "sqlite",
+                "query_default_limit": 100,
+                "query_max_limit": 500,
+                "query_max_tables": 5,
+            })(),
+        ):
+            prompt = build_prompt("show pending cases")
+
+        self.assertIn("QUERY CAPABILITIES", prompt)
+        self.assertIn("filterable and sortable fields", prompt)
+        self.assertNotIn("{query_capability_description}", prompt)
+
 
 class TestOracleReconcileCasesScreen(unittest.TestCase):
     def _plan(self):
