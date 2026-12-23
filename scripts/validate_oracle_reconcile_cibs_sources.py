@@ -425,7 +425,7 @@ def _cibs_category_profiles(connection, schema, tables, physical_columns):
         ("TBL_CIBS_DEFERMENTS", "released_consumer"),
         ("TBL_CIBS_DEFERMENTS", "order_status"),
     )
-    print("\\nCIBS CATEGORY DISTRIBUTIONS (aggregate counts only)")
+    print("\nCIBS CATEGORY DISTRIBUTIONS (aggregate counts only)")
     for logical_table, field in candidates:
         actual = tables.get(logical_table)
         if not actual:
@@ -445,7 +445,7 @@ def _cibs_category_profiles(connection, schema, tables, physical_columns):
             GROUP BY {ref}
             ORDER BY COUNT(*) DESC
         """
-        print(f"\\n{actual}.{physical}")
+        print(f"\n{actual}.{physical}")
         for row in connection.execute(text(sql)).mappings():
             print(
                 f"  value={row['category_value']!r}; "
@@ -683,7 +683,7 @@ def main() -> int:
                 (name for name in case_tables if name == "Cases"), None
             )
             if case_table_for_report:
-                print("\\nREFERENCE_NO-LEVEL RECONCILIATION CANDIDATE")
+                print("\nREFERENCE_NO-LEVEL RECONCILIATION CANDIDATE")
                 reference_metrics = _reference_no_scope_metrics(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
