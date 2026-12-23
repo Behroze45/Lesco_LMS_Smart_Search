@@ -332,6 +332,37 @@ def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns,
             SELECT *
             FROM customer_balances
             WHERE still_deferred > 0
+        ),
+        zero_consumers AS (
+            SELECT *
+            FROM customer_balances
+            WHERE still_deferred = 0
+        ),
+        negative_consumers AS (
+            SELECT *
+            FROM customer_balances
+            WHERE still_deferred < 0
+        ),
+        nonpositive_consumers AS (
+            SELECT *
+            FROM customer_balances
+            WHERE still_deferred <= 0
+        ),
+        consumer_partition AS (
+            SELECT
+                (SELECT COUNT(*) FROM positive_consumers)
+                  + (SELECT COUNT(*) FROM nonpositive_consumers)
+                    AS partition_consumer_count,
+                (SELECT SUM(deferred_total) FROM positive_consumers)
+                  + (SELECT SUM(deferred_total) FROM nonpositive_consumers)
+                    AS partition_deferred_total,
+                (SELECT SUM(withdrawn_total) FROM positive_consumers)
+                  + (SELECT SUM(withdrawn_total) FROM nonpositive_consumers)
+                    AS partition_withdrawn_total,
+                (SELECT SUM(still_deferred) FROM positive_consumers)
+                  + (SELECT SUM(still_deferred) FROM nonpositive_consumers)
+                    AS partition_still_deferred
+            FROM dual
         )
         SELECT all_history.consumer_count,
                all_history.deferred_total,
@@ -356,8 +387,29 @@ def _deferments_not_in_lms_metrics(connection, schema, tables, physical_columns,
                (SELECT SUM(withdrawn_total) FROM positive_consumers)
                    AS positive_consumer_withdrawn,
                (SELECT SUM(still_deferred) FROM positive_consumers)
-                   AS positive_consumer_still_deferred
-        FROM all_history
+                   AS positive_consumer_still_deferred,
+               (SELECT COUNT(*) FROM zero_consumers)
+                   AS zero_balance_consumers,
+               (SELECT COUNT(*) FROM negative_consumers)
+                   AS negative_balance_consumers,
+               (SELECT COUNT(*) FROM nonpositive_consumers)
+                   AS nonpositive_balance_consumers,
+               consumer_partition.partition_consumer_count,
+               consumer_partition.partition_deferred_total,
+               consumer_partition.partition_withdrawn_total,
+               consumer_partition.partition_still_deferred,
+               CASE
+                 WHEN consumer_partition.partition_consumer_count =
+                      all_history.consumer_count
+                  AND ABS(NVL(consumer_partition.partition_deferred_total, 0)
+                      - NVL(all_history.deferred_total, 0)) < 0.01
+                  AND ABS(NVL(consumer_partition.partition_withdrawn_total, 0)
+                      - NVL(all_history.withdrawn_total, 0)) < 0.01
+                  AND ABS(NVL(consumer_partition.partition_still_deferred, 0)
+                      - NVL(all_history.still_deferred, 0)) < 0.01
+                 THEN 'PASS' ELSE 'FAIL'
+               END AS positive_plus_nonpositive_reconciles
+        FROM all_history CROSS JOIN consumer_partition
     """
     row = connection.execute(text(sql)).mappings().one()
     return dict(row)
@@ -444,10 +496,11 @@ def main() -> int:
                 if info is None:
                     raise RuntimeError(f"Metadata unavailable for table {actual}.")
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
-                for field in FIELDS[logical]:
-                    column = columns[actual.casefold()].get(field.casefold())
-                    if column is not None:
-                        print(f"  {column.name}: {column.data_type}")
+                # Print the complete dictionary column inventory. The report
+                # population cannot be inferred safely from only the fields
+                # already suspected; status/type/validity columns may matter.
+                for column in info.columns:
+                    print(f"  {column.name}: {column.data_type}")
 
             for actual in case_tables:
                 table_ref = _table(schema, actual)
