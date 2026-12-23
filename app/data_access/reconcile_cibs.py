@@ -79,15 +79,146 @@ LEFT JOIN MIS.TBL_MD_DEPTCOURTORDER md
 LEFT JOIN LMS.TBL_CIBS_USERS u ON u.USER_ID = l.RO_USER_ID
 LEFT JOIN LMS.TBL_SUBDIV_HIERARCHY h ON h.SUBDIV_CODE = g.SUBDIV_CODE
 LEFT JOIN LESCOPROD.TBL_CUSTOMERPROFILE p ON p.CUST_ID = g.CUST_ID
+WHERE 1 = 1
+/*__RECONCILE_FILTERS__*/
 ORDER BY
-    CASE WHEN :sort_by = 'outstanding' THEN g.OUTSTANDING END DESC,
-    CASE WHEN :sort_by = 'deferred' THEN g.DEFERRED END DESC,
-    CASE WHEN :sort_by = 'latest' THEN g.LAST_DATE END DESC,
-    CASE WHEN :sort_by = 'oldest' THEN g.FIRST_DATE END ASC,
-    CASE WHEN :sort_by = 'reference' THEN g.REFERENCE_NO END ASC,
-    g.OUTSTANDING DESC, g.CUST_ID
+/*__RECONCILE_ORDER__*/
 OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY
 """)
+
+
+# Fixed SQL expressions only; every user-supplied value is passed as a bind.
+_RECONCILE_FILTER_FIELDS = {
+    "cibs_customer_id": ("g.CUST_ID", "numeric"),
+    "cibs_reference_no": ("g.REFERENCE_NO", "text"),
+    "cibs_customer_name": ("p.CUST_NAME", "text"),
+    "cibs_address": ("TRIM(p.CUST_ADDRESS1 || ' ' || p.CUST_ADDRESS2)", "text"),
+    "cibs_circle": ("h.CIR_NAME", "text"),
+    "cibs_division": ("h.DIV_NAME", "text"),
+    "cibs_sub_division": ("h.SUBDIV_NAME", "text"),
+    "cibs_subdiv_code": ("g.SUBDIV_CODE", "text"),
+    "cibs_orders": ("g.ORDERS", "numeric"),
+    "cibs_court_orders": ("g.COURT_ORDERS", "numeric"),
+    "cibs_first_deferral_date": ("g.FIRST_DATE", "date"),
+    "cibs_last_deferral_date": ("g.LAST_DATE", "date"),
+    "cibs_deferred_amount": ("g.DEFERRED", "numeric"),
+    "cibs_released_amount": ("g.RELEASED", "numeric"),
+    "cibs_released_consumer": ("g.RELEASED_CONSUMER", "numeric"),
+    "cibs_outstanding_deferred": ("g.OUTSTANDING", "numeric"),
+    "cibs_last_authority_type": ("l.AUTHORITY_TYPE", "numeric"),
+    "cibs_last_authority_subtype": ("l.AUTHORITY_SUBTYPE", "numeric"),
+    "cibs_last_authority": ("NVL(md.MDCO_NAME, l.AUTHORITY_NAME)", "text"),
+    "cibs_last_authority_name": ("l.AUTHORITY_NAME", "text"),
+    "cibs_last_ro_name": ("u.NAME", "text"),
+    "cibs_last_authority_type_name": (
+        "CASE l.AUTHORITY_TYPE WHEN 1 THEN 'Court' WHEN 2 THEN 'Department' "
+        "ELSE TO_CHAR(l.AUTHORITY_TYPE) END", "text",
+    ),
+}
+_RECONCILE_FILTER_ALIASES = {
+    ("case", "reference_number"): "cibs_reference_no",
+    ("case", "consumer_name"): "cibs_customer_name",
+    ("case", "last_deferred_by"): "cibs_last_authority",
+    ("case", "reconcile_ro"): "cibs_last_ro_name",
+    ("case", "reconcile_orders"): "cibs_orders",
+    ("case", "first_deferred_date"): "cibs_first_deferral_date",
+    ("case", "last_deferred_date"): "cibs_last_deferral_date",
+    ("case", "reconcile_deferred_amount"): "cibs_deferred_amount",
+    ("case", "withdrawn_amount"): "cibs_released_amount",
+    ("case", "still_deferred_amount"): "cibs_outstanding_deferred",
+    ("subdivision_hierarchy", "circle_name"): "cibs_circle",
+    ("subdivision_hierarchy", "division_name"): "cibs_division",
+    ("subdivision_hierarchy", "subdivision_name"): "cibs_sub_division",
+}
+
+
+def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
+    """Build allowlisted CIBS filter/order fragments with bound values."""
+    params = {}
+    bind_index = 0
+
+    def predicate(item):
+        nonlocal bind_index
+        entity = getattr(item, "entity", None) or "case"
+        field_name = getattr(item, "field", "")
+        logical_name = _RECONCILE_FILTER_ALIASES.get((entity, field_name), field_name)
+        definition = _RECONCILE_FILTER_FIELDS.get(logical_name)
+        if definition is None:
+            raise ValueError(f"Field {entity}.{field_name} is not available in Reconcile Cases.")
+        expression, data_type = definition
+        operator = item.operator
+        if operator in {"is_null", "is_not_null"}:
+            return f"{expression} IS {'NOT ' if operator == 'is_not_null' else ''}NULL"
+        if operator in {"is_empty", "is_not_empty"}:
+            if data_type != "text":
+                raise ValueError(f"{operator} is supported only for text fields.")
+            return (
+                f"({expression} IS NOT NULL AND TRIM({expression}) IS NOT NULL)"
+                if operator == "is_not_empty"
+                else f"({expression} IS NULL OR TRIM({expression}) IS NULL)"
+            )
+        if operator == "in":
+            values = item.value
+            if not isinstance(values, (list, tuple)) or not values:
+                raise ValueError("'in' requires a non-empty list.")
+            names = []
+            for value in values:
+                bind_index += 1
+                name = f"reconcile_filter_{bind_index}"
+                params[name] = value
+                names.append(f":{name}")
+            return f"{expression} IN ({', '.join(names)})"
+        if operator in {"contains", "starts_with"}:
+            if data_type != "text" or not isinstance(item.value, str):
+                raise ValueError(f"{operator} requires a text field and string value.")
+            value = item.value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            bind_index += 1
+            name = f"reconcile_filter_{bind_index}"
+            params[name] = f"%{value}%" if operator == "contains" else f"{value}%"
+            return f"UPPER({expression}) LIKE UPPER(:{name}) ESCAPE '!'"
+        sql_operator = {
+            "equals": "=", "not_equals": "<>", "greater_than": ">",
+            "less_than": "<", "greater_or_equal": ">=", "less_or_equal": "<=",
+        }.get(operator)
+        if sql_operator is None or item.value is None:
+            raise ValueError(f"Unsupported Reconcile Cases filter operator: {operator}.")
+        value = item.value
+        if data_type == "date" and isinstance(value, str):
+            from datetime import date
+            value = date.fromisoformat(value)
+        if data_type == "numeric":
+            from decimal import Decimal
+            value = Decimal(str(value))
+        bind_index += 1
+        name = f"reconcile_filter_{bind_index}"
+        params[name] = value
+        return f"{expression} {sql_operator} :{name}"
+
+    and_conditions = [predicate(item) for item in filters]
+    or_conditions = [predicate(item) for item in any_of]
+    clauses = []
+    if and_conditions:
+        clauses.append("(" + " AND ".join(and_conditions) + ")")
+    if or_conditions:
+        clauses.append("(" + " OR ".join(or_conditions) + ")")
+    where_sql = " AND " + " AND ".join(clauses) if clauses else ""
+
+    order_parts = []
+    for item in sort_by:
+        entity = getattr(item, "entity", None) or "case"
+        field_name = getattr(item, "field", "")
+        logical_name = _RECONCILE_FILTER_ALIASES.get((entity, field_name), field_name)
+        definition = _RECONCILE_FILTER_FIELDS.get(logical_name)
+        if definition is None:
+            raise ValueError(f"Field {entity}.{field_name} is not sortable in Reconcile Cases.")
+        direction = str(item.direction).lower()
+        if direction not in {"asc", "desc"}:
+            raise ValueError("Sort direction must be asc or desc.")
+        order_parts.append(f"{definition[0]} {direction.upper()}")
+    if not order_parts:
+        order_parts = ["g.OUTSTANDING DESC"]
+    order_parts.append("g.CUST_ID ASC")
+    return where_sql, params, ", ".join(order_parts)
 
 
 @dataclass(frozen=True, slots=True)

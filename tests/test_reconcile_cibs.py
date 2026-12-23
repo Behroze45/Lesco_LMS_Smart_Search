@@ -134,3 +134,57 @@ def test_reconcile_sql_uses_verified_lms_exclusion_and_cibs_aggregation():
     assert "OFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY" in sql
     assert "MIS.TBL_MD_DEPTCOURTORDER" in sql
     assert "LESCOPROD.TBL_CUSTOMERPROFILE" in sql
+
+
+
+def test_reconcile_query_parts_parameterize_text_numeric_and_date_filters():
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    filters = [
+        SimpleNamespace(entity="case", field="cibs_customer_id", operator="equals", value=1067683),
+        SimpleNamespace(entity="case", field="cibs_customer_name", operator="contains", value="KHURSHID"),
+        SimpleNamespace(entity="case", field="cibs_outstanding_deferred", operator="greater_than", value=1000),
+        SimpleNamespace(entity="case", field="cibs_last_deferral_date", operator="greater_or_equal", value="2025-01-01"),
+    ]
+    where_sql, params, order_sql = build_reconcile_query_parts(
+        filters, (), [SimpleNamespace(entity="case", field="cibs_deferred_amount", direction="desc")]
+    )
+    assert "g.CUST_ID = :reconcile_filter_1" in where_sql
+    assert "UPPER(p.CUST_NAME) LIKE UPPER(:reconcile_filter_2)" in where_sql
+    assert "g.OUTSTANDING > :reconcile_filter_3" in where_sql
+    assert "g.LAST_DATE >= :reconcile_filter_4" in where_sql
+    assert params["reconcile_filter_1"] == 1067683
+    assert params["reconcile_filter_2"] == "%KHURSHID%"
+    assert str(params["reconcile_filter_4"]) == "2025-01-01"
+    assert order_sql.startswith("g.DEFERRED DESC")
+
+
+def test_reconcile_query_parts_support_or_null_and_in_filters():
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    any_of = [
+        SimpleNamespace(entity="case", field="cibs_circle", operator="equals", value="Lahore"),
+        SimpleNamespace(entity="case", field="cibs_division", operator="equals", value="Central"),
+    ]
+    filters = [
+        SimpleNamespace(entity="case", field="cibs_last_ro_name", operator="is_not_empty", value=None),
+        SimpleNamespace(entity="case", field="cibs_customer_id", operator="in", value=[10, 20]),
+    ]
+    where_sql, params, _ = build_reconcile_query_parts(filters, any_of)
+    assert "TRIM(u.NAME) IS NOT NULL" in where_sql
+    assert "g.CUST_ID IN (:reconcile_filter_1, :reconcile_filter_2)" in where_sql
+    assert "(h.CIR_NAME = :reconcile_filter_3 OR h.DIV_NAME = :reconcile_filter_4)" in where_sql
+    assert len(params) == 4
+
+
+def test_oracle_registry_exposes_cibs_fields_as_filter_only():
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
+    assert entity.fields["cibs_customer_id"].filterable
+    assert entity.fields["cibs_customer_id"].sortable
+    assert not entity.fields["cibs_customer_id"].displayable

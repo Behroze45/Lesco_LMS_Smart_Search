@@ -19,6 +19,7 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
+    text,
 )
 from sqlalchemy.engine import Engine
 from sqlalchemy.sql.elements import quoted_name
@@ -556,15 +557,23 @@ class OracleReadOnlyDataAccess:
 
     def _execute_reconcile_cases(self, request: OracleQuery) -> list[dict[str, Any]]:
         """Execute the captured CIBS aggregate, excluding cases already in LMS."""
-        from app.data_access.reconcile_cibs import RECONCILE_CASES_SQL
+        from app.data_access.reconcile_cibs import (
+            RECONCILE_CASES_SQL,
+            build_reconcile_query_parts,
+        )
 
         labels = [
             "REFERENCE NO", "CONSUMER", "CIRCLE", "DIVISION", "SUB DIVISION",
             "LAST DEFERRED BY", "RO", "ORDERS", "FIRST DEFERRED", "LAST DEFERRED",
             "DEFERRED", "WITHDRAWN", "STILL DEFERRED",
         ]
+        where_sql, filter_params, order_sql = build_reconcile_query_parts(
+            request.filters, request.any_of, request.sort_by
+        )
+        sql = str(RECONCILE_CASES_SQL).replace(
+            "/*__RECONCILE_FILTERS__*/", where_sql
+        ).replace("/*__RECONCILE_ORDER__*/", order_sql)
         # The supplied LMS query's authorityType=1 is the captured default.
-        # Additional filter parameters remain NULL until the UI passes a value.
         params = {
             "authority_type": 1,
             "circle": None,
@@ -580,8 +589,9 @@ class OracleReadOnlyDataAccess:
             "offset": 0,
             "limit": request.limit,
         }
+        params.update(filter_params)
         with self._engine.connect() as connection, connection.begin():
-            records = connection.execute(RECONCILE_CASES_SQL, params).mappings().all()
+            records = connection.execute(text(sql), params).mappings().all()
 
         rows = []
         for record in records:

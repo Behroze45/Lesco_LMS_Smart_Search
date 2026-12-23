@@ -40,6 +40,46 @@ def build_oracle_schema_registry() -> SchemaRegistry:
             key_review=mapping.key_review,
         )
 
+    # Virtual fields from the verified CIBS Reconcile Cases aggregate.
+    # Filter/sort only: resolved by the dedicated report SQL, not Cases columns.
+    cibs_fields = {
+        "cibs_customer_id": ("CIBS Customer ID", "numeric"),
+        "cibs_reference_no": ("CIBS Reference No", "text"),
+        "cibs_customer_name": ("CIBS Consumer Name", "text"),
+        "cibs_address": ("CIBS Consumer Address", "text"),
+        "cibs_circle": ("CIBS Circle", "text"),
+        "cibs_division": ("CIBS Division", "text"),
+        "cibs_sub_division": ("CIBS Sub Division", "text"),
+        "cibs_subdiv_code": ("CIBS Sub Division Code", "text"),
+        "cibs_orders": ("CIBS Orders", "numeric"),
+        "cibs_court_orders": ("CIBS Court Orders", "numeric"),
+        "cibs_first_deferral_date": ("CIBS First Deferral Date", "date"),
+        "cibs_last_deferral_date": ("CIBS Last Deferral Date", "date"),
+        "cibs_deferred_amount": ("CIBS Deferred Amount", "numeric"),
+        "cibs_released_amount": ("CIBS Released Amount", "numeric"),
+        "cibs_released_consumer": ("CIBS Released in Consumer Favour", "numeric"),
+        "cibs_outstanding_deferred": ("CIBS Outstanding Deferred", "numeric"),
+        "cibs_last_authority_type": ("CIBS Last Authority Type", "numeric"),
+        "cibs_last_authority_subtype": ("CIBS Last Authority Subtype", "numeric"),
+        "cibs_last_authority": ("CIBS Last Authority", "text"),
+        "cibs_last_authority_name": ("CIBS Last Authority Name", "text"),
+        "cibs_last_ro_name": ("CIBS Last RO Name", "text"),
+        "cibs_last_authority_type_name": ("CIBS Last Authority Type Name", "text"),
+    }
+    case_entity = entities.get("case")
+    if case_entity is not None:
+        case_fields = dict(case_entity.fields)
+        for field_name, (label, data_type) in cibs_fields.items():
+            case_fields[field_name] = FieldDefinition(
+                name=field_name, label=label, data_type=data_type,
+                displayable=False, filterable=True, sortable=True,
+            )
+        entities["case"] = EntityDefinition(
+            name="case", fields=MappingProxyType(case_fields),
+            physical_table=case_entity.physical_table,
+            key_columns=case_entity.key_columns, key_review=case_entity.key_review,
+        )
+
     relationship_definitions = {
         item.name: RelationshipDefinition(
             name=item.name,
