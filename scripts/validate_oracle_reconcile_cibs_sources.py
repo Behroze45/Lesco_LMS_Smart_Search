@@ -73,8 +73,8 @@ def _kind(data_type: str) -> str:
 def _relationship_metrics(connection, schema, source_table, source_column, target_table, target_column):
     source = _table(schema, source_table)
     target = _table(schema, target_table)
-    source_ref = _quote(source_column.name)
-    target_ref = _quote(target_column.name)
+    source_ref = _quote(source_column.name.upper())
+    target_ref = _quote(target_column.name.upper())
     left = "src.k"
     right = "tgt.k"
     left_kind = _kind(source_column.data_type)
@@ -135,7 +135,7 @@ def _table_profile(connection, schema, table_name, columns):
         column = columns.get(column_name.casefold())
         if column is None:
             continue
-        ref = _quote(column.name)
+        ref = _quote(column.name.upper())
         count_alias = f"nonnull_{index}"
         expressions.append(f"COUNT({ref}) AS {count_alias}")
         aliases.append((column.name, "non_null", count_alias))
