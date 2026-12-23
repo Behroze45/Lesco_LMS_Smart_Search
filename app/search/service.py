@@ -636,7 +636,7 @@ def _apply_oracle_reconcile_cases_screen(plan: SearchPlan) -> SearchPlan:
             columns.append(FieldReference(entity=entity_name, field=field_name))
 
     updated_tables = [
-        table.model_copy(update={"columns": columns, "limit": min(table.limit, 500)})
+        table.model_copy(update={"title": "Reconcile Cases", "columns": columns, "limit": min(table.limit, 500)})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
