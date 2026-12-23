@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,13 +14,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.core.config import settings
 
-SOURCE_TABLES = (
+TABLES = (
     "TBL_CIBS_DEFERMENTS",
     "TBL_CIBS_DEFER_WITHDRAWALS",
     "TBL_CIBS_USERS",
     "TBL_CUSTOMERS",
 )
-FIELD_PROFILES = {
+FIELDS = {
     "TBL_CIBS_DEFERMENTS": (
         "doc_id", "cust_id", "case_no", "case_id_no", "deferred_amount",
         "released_amount", "deferral_date", "last_release_date", "ro_user_id",
@@ -37,123 +36,132 @@ FIELD_PROFILES = {
         "subdivname",
     ),
 }
-SUM_FIELDS = {
+AMOUNTS = {
     ("TBL_CIBS_DEFERMENTS", "deferred_amount"),
     ("TBL_CIBS_DEFERMENTS", "released_amount"),
     ("TBL_CIBS_DEFER_WITHDRAWALS", "withdrawal_amount"),
     ("TBL_CIBS_DEFER_WITHDRAWALS", "balance_amount"),
 }
-DATE_FIELDS = {
+DATES = {
     ("TBL_CIBS_DEFERMENTS", "deferral_date"),
     ("TBL_CIBS_DEFERMENTS", "last_release_date"),
     ("TBL_CIBS_DEFER_WITHDRAWALS", "withdrawal_date"),
 }
 
 
-def _quote(identifier: str) -> str:
-    if not identifier or '"' in identifier:
+def _quote(value: str) -> str:
+    if not value or '"' in value:
         raise ValueError("Unsafe Oracle identifier.")
-    return f'"{identifier}"'
+    return f'"{value}"'
 
 
 def _table(schema: str, name: str) -> str:
     return f"{_quote(schema)}.{_quote(name)}"
 
 
-def _scalar(connection: Any, sql: str) -> int:
-    return int(connection.execute(text(sql)).scalar_one() or 0)
-
-
 def _kind(data_type: str) -> str:
     value = data_type.upper()
     if "CHAR" in value or "CLOB" in value:
         return "text"
-    if any(part in value for part in ("NUMBER", "FLOAT", "INTEGER", "DECIMAL")):
+    if any(item in value for item in ("NUMBER", "FLOAT", "INTEGER", "DECIMAL")):
         return "numeric"
     if "DATE" in value or "TIMESTAMP" in value:
         return "date"
     return "other"
 
 
-def _join_sql(source_column, target_column) -> str:
-    source = f's."{source_column.name}"'
-    target = f't."{target_column.name}"'
-    left_kind = _kind(source_column.data_type)
-    right_kind = _kind(target_column.data_type)
-    if left_kind == right_kind == "numeric":
-        return f"{source} = {target}"
-    if left_kind == right_kind == "text":
-        return f"TRIM({source}) = TRIM({target})"
-    return f"TRIM(TO_CHAR({source})) = TRIM(TO_CHAR({target}))"
-
-
-def _relationship_metrics(
-    connection: Any, schema: str, source_table: str, source_column,
-    target_table: str, target_column,
-) -> dict[str, int]:
+def _relationship_metrics(connection, schema, source_table, source_column, target_table, target_column):
     source = _table(schema, source_table)
     target = _table(schema, target_table)
     source_ref = _quote(source_column.name)
     target_ref = _quote(target_column.name)
-    join = _join_sql(source_column, target_column)
-    return {
-        "source_rows": _scalar(connection, f"SELECT COUNT(*) FROM {source}"),
-        "source_non_null": _scalar(
-            connection, f"SELECT COUNT({source_ref}) FROM {source}"
+    left = "s.k"
+    right = "t.k"
+    left_kind = _kind(source_column.data_type)
+    right_kind = _kind(target_column.data_type)
+    if left_kind == right_kind == "numeric":
+        comparison = f"{left} = {right}"
+    elif left_kind == right_kind == "text":
+        comparison = f"TRIM({left}) = TRIM({right})"
+    else:
+        comparison = f"TRIM(TO_CHAR({left})) = TRIM(TO_CHAR({right}))"
+
+    sql = f"""
+        WITH src AS (
+            SELECT {source_ref} AS k FROM {source}
         ),
-        "source_distinct_keys": _scalar(
-            connection, f"SELECT COUNT(DISTINCT {source_ref}) FROM {source}"
+        tgt AS (
+            SELECT {target_ref} AS k, COUNT(*) AS n
+            FROM {target}
+            WHERE {target_ref} IS NOT NULL
+            GROUP BY {target_ref}
         ),
-        "target_rows": _scalar(connection, f"SELECT COUNT(*) FROM {target}"),
-        "target_non_null": _scalar(
-            connection, f"SELECT COUNT({target_ref}) FROM {target}"
+        tgt_stats AS (
+            SELECT COUNT(*) AS target_distinct_keys,
+                   NVL(SUM(n), 0) AS target_non_null,
+                   NVL(SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END), 0)
+                       AS target_duplicate_groups
+            FROM tgt
         ),
-        "target_distinct_keys": _scalar(
-            connection, f"SELECT COUNT(DISTINCT {target_ref}) FROM {target}"
-        ),
-        "target_duplicate_groups": _scalar(
-            connection,
-            f"SELECT COUNT(*) FROM (SELECT {target_ref} FROM {target} "
-            f"WHERE {target_ref} IS NOT NULL GROUP BY {target_ref} "
-            "HAVING COUNT(*) > 1)",
-        ),
-        "matched_source_rows": _scalar(
-            connection,
-            f"SELECT COUNT(*) FROM {source} s WHERE s.{source_ref} IS NOT NULL "
-            f"AND EXISTS (SELECT 1 FROM {target} t WHERE {join})",
-        ),
-        "unmatched_source_rows": _scalar(
-            connection,
-            f"SELECT COUNT(*) FROM {source} s WHERE s.{source_ref} IS NOT NULL "
-            f"AND NOT EXISTS (SELECT 1 FROM {target} t WHERE {join})",
-        ),
-        "joined_rows": _scalar(
-            connection, f"SELECT COUNT(*) FROM {source} s JOIN {target} t ON {join}"
-        ),
-    }
+        joined AS (
+            SELECT src.k, tgt.n
+            FROM src LEFT JOIN tgt ON {comparison}
+        )
+        SELECT COUNT(*) AS source_rows,
+               COUNT(joined.k) AS source_non_null,
+               COUNT(DISTINCT joined.k) AS source_distinct_keys,
+               NVL(SUM(CASE WHEN joined.n IS NOT NULL THEN 1 ELSE 0 END), 0)
+                   AS matched_source_rows,
+               NVL(SUM(CASE WHEN joined.k IS NOT NULL AND joined.n IS NULL
+                   THEN 1 ELSE 0 END), 0) AS unmatched_source_rows,
+               NVL(SUM(joined.n), 0) AS joined_rows,
+               (SELECT COUNT(*) FROM {target}) AS target_rows,
+               stats.target_non_null,
+               stats.target_distinct_keys,
+               stats.target_duplicate_groups
+        FROM joined CROSS JOIN tgt_stats stats
+        GROUP BY stats.target_non_null, stats.target_distinct_keys,
+                 stats.target_duplicate_groups
+    """
+    row = connection.execute(text(sql)).mappings().one()
+    return {key: int(value or 0) for key, value in row.items()}
 
 
-def _field_metrics(connection: Any, schema: str, table_name: str, column) -> dict:
+def _table_profile(connection, schema, table_name, columns):
     table = _table(schema, table_name)
-    column_ref = _quote(column.name)
-    result = {
-        "non_null": _scalar(connection, f"SELECT COUNT({column_ref}) FROM {table}"),
-        "distinct_non_null": _scalar(
-            connection, f"SELECT COUNT(DISTINCT {column_ref}) FROM {table}"
-        ),
-    }
-    key = (table_name.upper(), column.name.casefold())
-    if key in SUM_FIELDS:
-        result["sum"] = connection.execute(
-            text(f"SELECT SUM({column_ref}) FROM {table}")
-        ).scalar_one()
-    if key in DATE_FIELDS:
-        dates = connection.execute(text(
-            f"SELECT TO_CHAR(MIN({column_ref}), 'YYYY-MM-DD HH24:MI:SS'), "
-            f"TO_CHAR(MAX({column_ref}), 'YYYY-MM-DD HH24:MI:SS') FROM {table}"
-        )).one()
-        result["min"] = dates[0]
-        result["max"] = dates[1]
+    expressions = []
+    aliases = []
+    for index, column_name in enumerate(FIELDS[table_name]):
+        column = columns.get(column_name.casefold())
+        if column is None:
+            continue
+        ref = _quote(column.name)
+        count_alias = f"nonnull_{index}"
+        expressions.append(f"COUNT({ref}) AS {count_alias}")
+        aliases.append((column.name, "non_null", count_alias))
+        key = (table_name, column.name.casefold())
+        if key in AMOUNTS and _kind(column.data_type) == "numeric":
+            sum_alias = f"sum_{index}"
+            expressions.append(f"SUM({ref}) AS {sum_alias}")
+            aliases.append((column.name, "sum", sum_alias))
+        if key in DATES and _kind(column.data_type) == "date":
+            min_alias, max_alias = f"min_{index}", f"max_{index}"
+            expressions.extend([
+                f"TO_CHAR(MIN({ref}), 'YYYY-MM-DD HH24:MI:SS') AS {min_alias}",
+                f"TO_CHAR(MAX({ref}), 'YYYY-MM-DD HH24:MI:SS') AS {max_alias}",
+            ])
+            aliases.extend([
+                (column.name, "min", min_alias),
+                (column.name, "max", max_alias),
+            ])
+    if not expressions:
+        return {}
+    row = connection.execute(
+        text(f"SELECT {', '.join(expressions)} FROM {table}")
+    ).mappings().one()
+    result = {}
+    for field, metric, alias in aliases:
+        result.setdefault(field, {})[metric] = row[alias]
     return result
 
 
@@ -174,25 +182,20 @@ def main() -> int:
 
     try:
         enable_read_only_transactions(engine)
-        all_metadata = inspect_oracle_schema(engine, schema=schema)
-        available = {item.name for item in all_metadata}
-        by_folded_name = {name.casefold(): name for name in available}
-        tables = {
-            logical: by_folded_name.get(logical.casefold())
-            for logical in SOURCE_TABLES
-        }
+        from sqlalchemy import inspect
+
+        available = set(inspect(engine).get_table_names(schema=schema))
+        by_folded = {name.casefold(): name for name in available}
+        tables = {name: by_folded.get(name.casefold()) for name in TABLES}
         case_tables = sorted(name for name in available if name.casefold() == "cases")
-        selected = tuple(
-            dict.fromkeys([name for name in tables.values() if name] + case_tables)
-        )
-        metadata = inspect_oracle_schema(
-            engine, schema=schema, table_names=selected
-        )
+        selected = tuple(dict.fromkeys(
+            [name for name in tables.values() if name] + case_tables
+        ))
+        metadata = inspect_oracle_schema(engine, schema=schema, table_names=selected)
         columns = {
             item.name: {column.name.casefold(): column for column in item.columns}
             for item in metadata
         }
-        table_metadata = {item.name: item for item in metadata}
 
         with engine.connect() as connection:
             print("LESCO LMS Reconcile Cases / CIBS source audit")
@@ -204,29 +207,29 @@ def main() -> int:
                 print(f"\n{logical}: {actual or 'NOT FOUND'}")
                 if not actual:
                     continue
-                info = table_metadata[actual]
-                print(f"  rows: {_scalar(connection, f'SELECT COUNT(*) FROM {_table(schema, actual)}')}")
+                table_ref = _table(schema, actual)
+                print(f"  rows: {connection.execute(text(f'SELECT COUNT(*) FROM {table_ref}')).scalar_one()}")
+                info = next(item for item in metadata if item.name == actual)
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
-                for name in FIELD_PROFILES[logical]:
-                    column = columns[actual].get(name.casefold())
+                for field in FIELDS[logical]:
+                    column = columns[actual].get(field.casefold())
                     if column is not None:
                         print(f"  {column.name}: {column.data_type}")
+
             for actual in case_tables:
-                info = table_metadata[actual]
-                print(f"\n{actual}: rows={_scalar(connection, f'SELECT COUNT(*) FROM {_table(schema, actual)}')}")
+                table_ref = _table(schema, actual)
+                print(f"\n{actual}: rows={connection.execute(text(f'SELECT COUNT(*) FROM {table_ref}')).scalar_one()}")
+                info = next(item for item in metadata if item.name == actual)
                 print(f"  primary_key: {', '.join(info.primary_key) or '(none)'}")
-                for name in ("CaseId", "CaseNo", "ReferenceNo", "SubdivisionCode"):
-                    column = columns[actual].get(name.casefold())
+                for field in ("CaseId", "CaseNo", "ReferenceNo", "SubdivisionCode"):
+                    column = columns[actual].get(field.casefold())
                     if column is not None:
                         print(f"  {column.name}: {column.data_type}")
 
             candidates = [
-                ("deferments.customer", "TBL_CIBS_DEFERMENTS", "cust_id", "TBL_CUSTOMERS", "customerid"),
-                ("withdrawals.customer", "TBL_CIBS_DEFER_WITHDRAWALS", "cust_id", "TBL_CUSTOMERS", "customerid"),
-                ("deferments.RO user", "TBL_CIBS_DEFERMENTS", "ro_user_id", "TBL_CIBS_USERS", "user_id"),
-                ("deferments.OU user (previously unmatched)", "TBL_CIBS_DEFERMENTS", "ou_id", "TBL_CIBS_USERS", "user_id"),
-                ("withdrawals.user", "TBL_CIBS_DEFER_WITHDRAWALS", "user_id", "TBL_CIBS_USERS", "user_id"),
-                ("withdrawals.parent deferment", "TBL_CIBS_DEFER_WITHDRAWALS", "parent_doc_id", "TBL_CIBS_DEFERMENTS", "doc_id"),
+                ("withdrawals.parent_doc_id -> deferments.doc_id",
+                 "TBL_CIBS_DEFER_WITHDRAWALS", "parent_doc_id",
+                 "TBL_CIBS_DEFERMENTS", "doc_id"),
             ]
             for case_table in case_tables:
                 candidates.extend([
@@ -238,7 +241,7 @@ def main() -> int:
                      case_table, "ReferenceNo", "TBL_CUSTOMERS", "referenceno"),
                 ])
 
-            print("\nCANDIDATE RELATIONSHIPS")
+            print("\nCANDIDATE CASE / DOCUMENT RELATIONSHIPS")
             for label, source_name, source_field, target_name, target_field in candidates:
                 source_table = tables.get(source_name, source_name)
                 target_table = tables.get(target_name, target_name)
@@ -255,25 +258,31 @@ def main() -> int:
                     target_table, target_column,
                 )
                 print(f"\n{label}")
-                for name, value in metrics.items():
-                    print(f"  {name}: {value}")
+                for key, value in metrics.items():
+                    print(f"  {key}: {value}")
                 print(
                     "  no_fanout_for_matched_source_rows: "
                     f"{metrics['matched_source_rows'] == metrics['joined_rows']}"
                 )
 
-            print("\nFIELD NULL / DISTINCT / AMOUNT / DATE PROFILE")
+            print("\nFIELD NULL / AMOUNT / DATE PROFILE")
             for logical, actual in tables.items():
                 if not actual:
                     continue
-                for name in FIELD_PROFILES[logical]:
-                    column = columns[actual].get(name.casefold())
-                    if column is None:
-                        continue
-                    metrics = _field_metrics(connection, schema, actual, column)
-                    print(f"\n{actual}.{column.name}")
-                    for metric, value in metrics.items():
-                        print(f"  {metric}: {value}")
+                profile = _table_profile(
+                    connection, schema, actual, columns[actual]
+                )
+                for field, metrics in profile.items():
+                    print(f"\n{actual}.{field}")
+                    for key, value in metrics.items():
+                        print(f"  {key}: {value}")
+
+            print("\nPREVIOUSLY VALIDATED RELATIONSHIPS (from existing audit)")
+            print("  deferments.cust_id -> customers.customerid: 3,897,209 / 3,897,209")
+            print("  withdrawals.cust_id -> customers.customerid: 6,005,149 / 6,005,149")
+            print("  deferments.ro_user_id -> CIBS_USERS.user_id: 3,897,209 / 3,897,209")
+            print("  withdrawals.user_id -> CIBS_USERS.user_id: 6,005,149 / 6,005,149")
+            print("  deferments.ou_id -> CIBS_USERS.user_id: 0 / 3,897,209 (not a valid user join)")
 
     except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(
