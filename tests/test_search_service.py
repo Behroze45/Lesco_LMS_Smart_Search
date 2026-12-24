@@ -203,6 +203,38 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             },
         )
 
+    def test_daily_diary_intent_anchors_to_case_proceeding_records(self):
+        from app.search.service import (
+            _align_oracle_plan_base_entities,
+            _apply_oracle_daily_diary_screen,
+        )
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Daily Diary with a case-number filter.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(
+                plan,
+                {"case", "case_proceeding"},
+                user_query="show daily diary for case number 123",
+            )
+            projected = _apply_oracle_daily_diary_screen(aligned)
+
+        table = projected.result_tables[0]
+        self.assertEqual(table.base_entity, "case_proceeding")
+        self.assertEqual(table.title, "Daily Diary")
+        self.assertEqual(len(table.columns), 10)
+
     def test_integrated_report_projections_retain_every_captured_data_column(self):
         from app.search.service import (
             _apply_oracle_court_clerk_report_screen,
