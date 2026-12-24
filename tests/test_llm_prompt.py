@@ -63,6 +63,13 @@ class TestScopedPlannerPrompt(unittest.TestCase):
             if field.filterable:
                 self.assertIn(f"{field_name}={field.label}:{field.data_type}", capabilities)
 
+    def test_case_details_prompt_keeps_planner_output_compact(self):
+        prompt = self._build_oracle_prompt(
+            "show case details for plaintiff allah ditta"
+        )
+        self.assertIn("return only case_number as a representative column", prompt)
+        self.assertIn("Python expands all mapped displayable case fields", prompt)
+
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
             database_type="sqlite",
