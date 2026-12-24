@@ -896,7 +896,7 @@ def _is_court_clerk_info_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Court Clerk Info directory."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\bcourt\\s+clerk\\s+info\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\bcourt\s+clerk\s+info\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "court_clerk" for table in plan.result_tables)
     )
 
