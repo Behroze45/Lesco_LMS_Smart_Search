@@ -77,7 +77,10 @@ class OracleQuery:
 
 def _result_column_label(request, item, registry: SchemaRegistry) -> str:
     """Return the original LMS grid heading for a selected Oracle field."""
-    if request.entity == "case" and "case details" in request.title.casefold():
+    if request.entity == "case" and any(
+        screen in request.title.casefold()
+        for screen in ("case details", "archived cases")
+    ):
         labels = {
             ("case", "case_id"): "Case Id",
             ("case", "plaintiff"): "Plaintiff",
