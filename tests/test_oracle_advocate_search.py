@@ -113,6 +113,23 @@ def test_advocate_directory_includes_every_displayable_field():
     assert expanded.result_tables[0].limit == 500
 
 
+def test_advocate_name_contact_composite_uses_only_approved_advocate_columns():
+    adapter = _adapter()
+    table = _advocate_table()
+    request = OracleQuery(
+        entity="advocate",
+        columns=(OracleFieldReference("advocate", "name_contact"),),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_statement(table, request)
+    sql = str(statement.compile(dialect=oracle.dialect()))
+
+    assert '"AdvocateInformation"."AdvocateName"' in sql
+    assert '"AdvocateInformation"."ContactNo"' in sql
+    assert "CASE WHEN" in sql.upper()
+
+
 def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filters():
     adapter = _adapter()
     table = _advocate_table()
