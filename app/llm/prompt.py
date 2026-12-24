@@ -169,7 +169,8 @@ def build_prompt(
         )
         relationship_lines = [
             (
-                f"- {relationship.left_entity}.{relationship.left_column} -> "
+                f"- {relationship.left_entity} to {relationship.right_entity}: "
+                f"{relationship.left_entity}.{relationship.left_column} -> "
                 f"{relationship.right_entity}.{relationship.right_column} "
                 f"({relationship.cardinality}, {relationship.join_type}; "
                 + (
@@ -196,15 +197,17 @@ def build_prompt(
                 )
             )
         relationship_guidance = (
-            "Approved joins only. LEFT OUTER joins preserve the declared left "
-            "entity and may only be traversed from that side; INNER joins may be "
-            "traversed in either direction. Exact approved edges:\\n"
+            "Only these cross-entity relationships are approved for this request. "
+            "LEFT OUTER JOIN preserves the declared left entity and may only be "
+            "traversed from that side; INNER JOIN may be traversed in either "
+            "direction. Exact approved edges:\\n"
             + "\\n".join(relationship_lines)
             + "\\nOnly these explicitly allowlisted multi-hop paths are enabled: "
             + ("; ".join(multi_hop_lines) if multi_hop_lines else "none")
-            + ". For one-to-many case_proceedings, use parent-key pagination and "
-            "bounded child retrieval; do not flatten or multiply parent cases. "
-            "Never invent a relationship or join direction."
+            + ". For one-to-many case_proceedings, keep separate parent-case and "
+            "related-proceeding tables, use parent-key pagination and bounded child "
+            "retrieval, and do not flatten or multiply parent cases. Never invent "
+            "other relationships or join directions."
         )
         dataset_examples = (
             "Separate independent requested datasets into separate result_tables. "
