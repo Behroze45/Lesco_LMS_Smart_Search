@@ -5,7 +5,73 @@ import json
 from app.core.config import settings
 from app.database.oracle_lms_schema import ORACLE_ENTITIES
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.search.entity_intent import mentioned_entity_types
 
+
+
+
+def _prompt_entity_scope(
+    user_query: str,
+    clarified_entity: str | None,
+) -> set[str]:
+    """Limit prompt schema metadata to the requested entity and approved neighbors."""
+    requested = mentioned_entity_types(user_query)
+    if clarified_entity:
+        requested.add(clarified_entity)
+    if not requested:
+        requested = {"case", "advocate", "consumer"}
+
+    # Include only one-hop approved relationships. This exposes every searchable
+    # field on the requested dataset and its directly related lookup/detail sets,
+    # without sending the entire LMS registry on every request.
+    scoped = set(requested)
+    for relationship in ORACLE_SCHEMA_REGISTRY.relationships:
+        if relationship.intersection(requested):
+            scoped.update(relationship)
+    return scoped
+
+
+def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
+    """Return only the short screen-specific rules relevant to this request."""
+    lowered = user_query.casefold()
+    if "pending case" in lowered:
+        return (
+            "Pending Cases is a captured case report: use case as base_entity; "
+            "enforce the verified CaseStatus label 'Pending' through the approved "
+            "case_status lookup, never a guessed numeric status. Use mapped case "
+            "fields, Advocate Name through the approved case-to-advocate LEFT JOIN, "
+            "and subdivision/division/circle/region labels through the approved "
+            "case-to-subdivision_hierarchy LEFT JOIN. Keep unmatched lookup labels "
+            "NULL. Court name is unresolved; never display CourtId as its label. "
+            "The row number is UI-generated."
+        )
+    if "archived case" in lowered:
+        return (
+            "Archived Cases is a captured case list: use case as base_entity. "
+            "Keep Category distinct from the latest proceeding Case Status. "
+            "Use only approved lookup relationships; do not invent Court, user-name, "
+            "Division or Party Office joins or display raw foreign-key IDs."
+        )
+    if "consumer" in entity_scope:
+        return (
+            "Consumer Profile is a captured screen. Use consumer as base_entity; "
+            "only customer_id and reference_number support exact equals/in filters. "
+            "Never run an unfiltered consumer scan or infer a consumer-to-case join. "
+            "All mapped profile fields may be displayed; sensitive values are not "
+            "included in this prompt."
+        )
+    if "advocate" in entity_scope:
+        return (
+            "For standalone Advocate searches use advocate as base_entity. Include "
+            "all mapped displayable Advocate UI fields when full details are asked. "
+            "Sensitive values must never be sent to the LLM; Python handles masked "
+            "identifier routing."
+        )
+    return (
+        "Use only captured LMS datasets and the approved relationships listed "
+        "below. Supporting lookup entities are not standalone modules unless the "
+        "user explicitly names a captured screen for them."
+    )
 
 def build_prompt(
     user_query: str,
@@ -19,13 +85,15 @@ def build_prompt(
     )
     query_capability_description = ""
     if getattr(settings, "database_type", "sqlite") == "oracle":
+        prompt_entities = _prompt_entity_scope(user_query, clarified_entity)
         schema_description = "\n".join(
             f"- {name}: " + ", ".join(
                 field_name
-                for field_name, field in mapping.fields.items()
+                for field_name, field in ORACLE_ENTITIES[name].fields.items()
                 if field.displayable
             )
-            for name, mapping in ORACLE_ENTITIES.items()
+            for name in sorted(prompt_entities)
+            if name in ORACLE_ENTITIES
         )
         query_capability_description = "\n".join(
             f"- {name}: filterable=["
@@ -42,8 +110,10 @@ def build_prompt(
             )
             + "]"
             for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
-            if any(field.filterable or field.sortable for field in entity.fields.values())
+            if name in prompt_entities
+            and any(field.filterable or field.sortable for field in entity.fields.values())
         )
+        module_guidance = _module_prompt_guidance(user_query, prompt_entities)
         advocate_panel_guidance = (
             "For standalone Advocate Panel or Advocate Details searches, use "
             "advocate as the base_entity and search only advocate records. Do not "
@@ -254,7 +324,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - Return only requested columns. For "complete/full details", include every
   mapped displayable field of that entity. Do not invent fields. Technical
   identifiers may be shown when explicitly requested.
-- {advocate_panel_guidance}
+- {module_guidance}
 - {relationship_guidance}
 - Sort only when requested.
   Default limit: {settings.query_default_limit}.
