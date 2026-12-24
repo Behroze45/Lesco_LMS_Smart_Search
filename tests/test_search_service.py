@@ -388,13 +388,17 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             )
 
         cases = plan("case")
-        court_directory = _apply_oracle_court_directory_screen(plan("court")).result_tables[0]
+        court_directory = _apply_oracle_court_directory_screen(
+            plan("court")
+        ).result_tables[0]
         self.assertEqual(court_directory.title, "Add Court")
         self.assertEqual(len(court_directory.columns), 2)
         color_report = _apply_oracle_color_wise_report_screen(cases).result_tables[0]
         self.assertEqual(color_report.title, "Color Wise Cases Report")
         self.assertEqual(len(color_report.columns), 9)
-        party_offices = _apply_oracle_party_offices_screen(plan("party_office")).result_tables[0]
+        party_offices = _apply_oracle_party_offices_screen(
+            plan("party_office")
+        ).result_tables[0]
         self.assertEqual(party_offices.title, "Party Offices")
         self.assertEqual(len(party_offices.columns), 3)
         self.assertEqual(len(_apply_oracle_case_details_screen(cases).result_tables[0].columns), 35)
@@ -416,7 +420,9 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         proceedings = plan("case_proceeding")
         self.assertEqual(len(_apply_oracle_daily_diary_screen(proceedings).result_tables[0].columns), 10)
         directions = plan("direction_case")
-        direction_result = _apply_oracle_direction_cases_screen(directions).result_tables[0]
+        direction_result = _apply_oracle_direction_cases_screen(
+            directions
+        ).result_tables[0]
         self.assertEqual(direction_result.title, "Direction Cases")
         self.assertEqual(len(direction_result.columns), 13)
 
