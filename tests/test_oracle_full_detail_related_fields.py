@@ -121,7 +121,7 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
         "case_status_id",
         "entered_by_user_id",
     ):
-        if field == "case_type":
+        if field in {"case_type", "category"}:
             assert not case.fields[field].filterable
         else:
             assert case.fields[field].filterable
