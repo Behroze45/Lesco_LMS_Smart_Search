@@ -317,10 +317,14 @@ def test_party_office_mappings_cover_exact_oracle_inventory_columns():
         mapping = ORACLE_ENTITIES[entity_name]
         assert {field.column for field in mapping.fields.values()} == columns
         assert all(
-            field.displayable and field.filterable
+            field.displayable and (field.filterable or field.virtual)
             for field in mapping.fields.values()
         )
 
+    assert ORACLE_ENTITIES["party_office"].fields["hierarchy_label"].virtual
+    assert not ORACLE_ENTITIES["party_office"].fields["hierarchy_label"].filterable
+    assert ORACLE_ENTITIES["party_office"].fields["instructions_label"].virtual
+    assert not ORACLE_ENTITIES["party_office"].fields["instructions_label"].filterable
     assert ORACLE_ENTITIES["party_office"].fields["status"].data_type == "text"
     assert ORACLE_ENTITIES["party_office"].fields["created_at"].data_type == "date"
     assert ORACLE_ENTITIES["party_office_instruction"].fields[
