@@ -48,7 +48,7 @@ Readiness: DirectionCases, DirectionCaseActions, Offices, OfficeAddress, Court C
 ### P2 — Court and court-clerk operations
 Modules/reports: Court Clerk; Court Clerk Info; Court Clerk Report; Add Court (read-only information only); Court lookup.
 
-Expected behavior: search approved clerk name, subdivision, designation, and court lookup fields. Clerk mobile numbers and internal user references remain excluded. No Add/Update action is permitted.
+Expected behavior: search approved clerk name, subdivision, designation, and court lookup fields. Clerk mobile is included because it is an original report column; raw user references remain hidden. The user-name and office-name/code report columns are retained as NULL placeholders until their exact lookup sources are verified. No Add/Update action is permitted.
 
 Readiness: Court Clerk, Court Clerk Designation, and Courts mappings exist. Clerk/designation join is live-approved as a many-to-one LEFT OUTER JOIN. Clerk and designation keys are live-validated unique, although Oracle declares no primary keys on those columns. Cases.CourtId does not reliably match Courts.CourtId; do not join until the true court identifier source is resolved.
 
