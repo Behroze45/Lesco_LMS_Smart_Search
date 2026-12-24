@@ -34,6 +34,16 @@ def _prompt_entity_scope(
 def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
     """Return only the short screen-specific rules relevant to this request."""
     lowered = user_query.casefold()
+    if "case" in entity_scope and (
+        "case details" in lowered or "details of case" in lowered
+        or "details for case" in lowered
+    ):
+        return (
+            "Case detail retrieval: keep case as base_entity, preserve every "
+            "user-specified filter, and return only case_number as a representative "
+            "column. Python expands all mapped displayable case fields after plan "
+            "validation; do not enumerate the full case schema in JSON."
+        )
     if "pending case" in lowered:
         return (
             "Pending Cases is a captured case report: use case as base_entity; "
@@ -126,6 +136,12 @@ def build_prompt(
             and any(field.filterable or field.sortable for field in entity.fields.values())
         )
         module_guidance = _module_prompt_guidance(user_query, requested_entities)
+        detail_guidance = (
+            "For complete/full details, return one representative base-entity "
+            "column and preserve all filters; Python expands mapped displayable "
+            "fields after validation. Keep explicitly requested related-entity "
+            "columns. Never enumerate full schemas in JSON."
+        )
         relationship_guidance = (
             "Only these cross-entity relationships are approved: case to advocate "
             "through a many-to-one LEFT OUTER JOIN that preserves every case, "
@@ -196,6 +212,10 @@ def build_prompt(
             "Use the development schema's canonical values: Pending, Decided, "
             "Under Review; Civil, Criminal, Service; Paid, Unpaid, Overdue."
         )
+        detail_guidance = (
+            "For complete/full details, include every mapped displayable field. "
+            "Do not invent fields."
+        )
         allowed_entities = {"advocate", "case", "consumer"}
         module_guidance = (
             "Use only the development schema and its declared relationships. "
@@ -235,8 +255,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - {value_guidance}
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. For "complete/full details", include every
-  mapped displayable field of that entity. Do not invent fields. Technical
-  identifiers may be shown when explicitly requested.
+  {detail_guidance} Technical identifiers may be shown when explicitly requested.
 - {module_guidance}
 - {relationship_guidance}
 - Sort only when requested.
