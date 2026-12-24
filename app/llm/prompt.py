@@ -133,13 +133,6 @@ def build_prompt(
                 for field_name, field in entity.fields.items()
                 if field.sortable
             )
-            + "]; displayable=["
-            + ", ".join(
-                field_name
-                for field_name, field in entity.fields.items()
-                if field.displayable and name not in requested_entities
-            )
-            + "]"
             for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
             if name in prompt_entities
             and any(
