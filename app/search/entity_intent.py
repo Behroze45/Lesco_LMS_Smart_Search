@@ -91,7 +91,9 @@ _ORACLE_ENTITY_TERMS = {
 }
 
 
-def mentioned_entity_types(query: str) -> set[str]:
+def mentioned_entity_types(
+    query: str, database_type: str | None = None
+) -> set[str]:
     """Return LMS record types explicitly named by the user.
 
     This does not infer an entity from a person's name or from the LLM's
@@ -100,7 +102,7 @@ def mentioned_entity_types(query: str) -> set[str]:
     normalized = query.casefold()
     found = set()
     entity_terms = dict(_ENTITY_TERMS)
-    if settings.database_type == "oracle":
+    if (database_type or settings.database_type) == "oracle":
         entity_terms.update(_ORACLE_ENTITY_TERMS)
 
     matches = {}
