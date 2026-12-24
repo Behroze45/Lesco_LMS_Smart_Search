@@ -440,7 +440,7 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
             if condition not in filters
         )
         updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters})
+            table.model_copy(update={"columns": columns, "filters": filters, "title": "Pending Cases"})
         )
     return plan.model_copy(update={"result_tables": updated_tables})
 
