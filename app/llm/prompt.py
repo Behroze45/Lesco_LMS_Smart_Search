@@ -66,9 +66,11 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
     if "archived case" in lowered:
         return (
             "Archived Cases is a captured case list: use case as base_entity. "
-            "Keep Category distinct from the latest proceeding Case Status. "
-            "Use only approved lookup relationships; do not invent Court, user-name, "
-            "Division or Party Office joins or display raw foreign-key IDs."
+            "Keep Category distinct from case-level Case Status. Use the "
+            "approved CaseStatus, Advocate, entered-by-user, NatureOfCase, "
+            "NatureOfDispute and SubdivisionHierarchy relationships. Court, Office, "
+            "Party Office and CaseType labels remain unresolved placeholders; never "
+            "display raw foreign-key IDs."
         )
     if "consumer" in entity_scope:
         return (
