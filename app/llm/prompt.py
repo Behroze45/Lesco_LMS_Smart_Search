@@ -21,13 +21,16 @@ def _prompt_entity_scope(
     if not requested:
         requested = {"case", "advocate", "consumer"}
 
-    # Include only directionally executable one-hop relationships. LEFT
-    # OUTER joins preserve the declared left/base entity; reverse traversal is
-    # not an available query shape.
+    # Include only executable one-hop relationships. LEFT OUTER joins
+    # preserve their declared left entity; INNER joins can be traversed both ways.
     scoped = set(requested)
     for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values():
-        if relationship.approved and relationship.left_entity in requested:
+        if not relationship.approved:
+            continue
+        if relationship.left_entity in requested:
             scoped.add(relationship.right_entity)
+        if relationship.join_type == "inner" and relationship.right_entity in requested:
+            scoped.add(relationship.left_entity)
     for pair in ORACLE_SCHEMA_REGISTRY.transitive_relationships:
         if pair.intersection(requested):
             scoped.update(pair)
@@ -154,7 +157,13 @@ def build_prompt(
                 relationship
                 for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values()
                 if relationship.approved
-                and relationship.left_entity in requested_entities
+                and (
+                    relationship.left_entity in requested_entities
+                    or (
+                        relationship.join_type == "inner"
+                        and relationship.right_entity in requested_entities
+                    )
+                )
             ),
             key=lambda relationship: relationship.name,
         )
@@ -163,7 +172,11 @@ def build_prompt(
                 f"- {relationship.left_entity}.{relationship.left_column} -> "
                 f"{relationship.right_entity}.{relationship.right_column} "
                 f"({relationship.cardinality}, {relationship.join_type}; "
-                f"base entity must be {relationship.left_entity})"
+                + (
+                    f"base entity must be {relationship.left_entity})"
+                    if relationship.join_type == "left_outer"
+                    else "traversable in either direction)"
+                )
             )
             for relationship in approved_relationships
         ]
@@ -183,9 +196,9 @@ def build_prompt(
                 )
             )
         relationship_guidance = (
-            "Approved directional joins only; the declared left entity is the "
-            "preserved/base side and reverse LEFT OUTER or one-to-many traversal "
-            "is forbidden. Exact approved edges:\\n"
+            "Approved joins only. LEFT OUTER joins preserve the declared left "
+            "entity and may only be traversed from that side; INNER joins may be "
+            "traversed in either direction. Exact approved edges:\\n"
             + "\\n".join(relationship_lines)
             + "\\nOnly these explicitly allowlisted multi-hop paths are enabled: "
             + ("; ".join(multi_hop_lines) if multi_hop_lines else "none")
