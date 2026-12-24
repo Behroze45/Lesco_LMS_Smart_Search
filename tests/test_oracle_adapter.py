@@ -1847,3 +1847,12 @@ def test_case_details_labels_match_original_lms_grid():
             request, reference, ORACLE_SCHEMA_REGISTRY
         ) == expected
 
+    detail_request = SimpleNamespace(
+        entity="case", title="Cases up to 1 Lac"
+    )
+    for (entity, field), expected in labels.items():
+        reference = SimpleNamespace(entity=entity, field=field)
+        assert _result_column_label(
+            detail_request, reference, ORACLE_SCHEMA_REGISTRY
+        ) == expected
+
