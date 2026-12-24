@@ -119,10 +119,7 @@ class SchemaRegistry:
             self.get_join_path(first, second)
         except ValueError:
             return False
-        return (
-            frozenset({first, second}) in self._relationships
-            or frozenset({first, second}) in self._transitive_relationships
-        )
+        return True
 
     def get_join_path(
         self, first: str, second: str
@@ -158,7 +155,14 @@ class SchemaRegistry:
                     continue
                 next_path = (*path, relationship)
                 if neighbor == second:
-                    return next_path
+                    pair = frozenset({first, second})
+                    if (
+                        len(next_path) == 1 and pair in self._relationships
+                    ) or (
+                        len(next_path) > 1 and pair in self._transitive_relationships
+                    ):
+                        return next_path
+                    continue
                 visited.add(neighbor)
                 queue.append((neighbor, next_path))
         raise ValueError(f"No approved join path between {first} and {second}")
