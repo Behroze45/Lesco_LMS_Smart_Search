@@ -1478,6 +1478,8 @@ def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
             OracleFieldReference("case", "office_name"),
             OracleFieldReference("case", "court_name"),
             OracleFieldReference("case", "party_office_name"),
+            OracleFieldReference("case", "counsel_engaged_label"),
+            OracleFieldReference("case", "decided_date_label"),
             OracleFieldReference("case_proceeding", "hearing_date"),
         ),
     )
@@ -1489,11 +1491,58 @@ def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
     )
     sql = str(statement.compile(dialect=oracle.dialect()))
 
-    assert sql.count("NULL AS result_") == 4
+    assert sql.count("NULL AS result_") == 6
     assert '"Cases"."CaseType"' not in sql
     assert '"Cases"."OfficeId"' not in sql
     assert '"Cases"."CourtId"' not in sql
     assert '"Cases"."PartyOfficeId"' not in sql
+    assert '"Cases"."DateOfOrder"' not in sql
+
+def test_integrated_report_labels_match_original_lms_headers():
+    from types import SimpleNamespace
+
+    cases = {
+        "Pending Cases": {
+            ("case", "court_name"): "COURT",
+            ("case", "filing_date"): "INST. DATE",
+            ("subdivision_hierarchy", "region_name"): "REGION",
+        },
+        "Unattended Cases": {
+            ("case", "office_name"): "OFFICE",
+            ("advocate", "name_contact"): "ADVOCATE NAME / CONTACT NO",
+            ("case_proceeding", "recovered_amount"): "RECOVERABLE AMOUNT",
+            ("case", "document_name"): "ATTACHED DOCUMENT",
+        },
+        "Initiated Cases": {
+            ("case", "counsel_engaged_label"): "COUNSEL ENGAGED",
+            ("case", "added_datetime"): "ENTRY DATE",
+        },
+        "Decided Cases": {
+            ("case", "decided_date_label"): "DECIDED DATE",
+            ("case", "remaining_fee"): "REMAINING FEE",
+        },
+    }
+    for title, labels in cases.items():
+        request = SimpleNamespace(entity="case", title=title)
+        for (entity, field), expected in labels.items():
+            reference = SimpleNamespace(entity=entity, field=field)
+            assert _result_column_label(
+                request, reference, ORACLE_SCHEMA_REGISTRY
+            ) == expected
+
+    clerk_request = SimpleNamespace(entity="court_clerk", title="Court Clerk Report")
+    for field, expected in (
+        ("user_name", "USER NAME"),
+        ("office_code", "OFFICE CODE"),
+        ("office_name", "OFFICE NAME"),
+        ("clerk_name", "COURT CLERK NAME"),
+        ("mobile_no", "MOBILE"),
+    ):
+        reference = SimpleNamespace(entity="court_clerk", field=field)
+        assert _result_column_label(
+            clerk_request, reference, ORACLE_SCHEMA_REGISTRY
+        ) == expected
+
 
 def test_cases_by_reference_labels_match_original_lms_headers():
     request = OracleQuery(
