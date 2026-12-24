@@ -308,6 +308,9 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
     )
     updated_tables = []
     for table in projected.result_tables:
+        if table.base_entity != "case":
+            updated_tables.append(table)
+            continue
         filters = list(table.filters)
         for required in (
             FilterCondition(
