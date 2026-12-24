@@ -77,6 +77,33 @@ def test_all_mapped_consumer_profile_fields_accept_typed_query_filters():
         )
 
 
+def test_every_mapped_physical_module_field_accepts_typed_query_filters():
+    from app.database.oracle_lms_schema import ORACLE_ENTITIES
+
+    adapter = _adapter()
+    for entity_name, entity in ORACLE_ENTITIES.items():
+        display_columns = tuple(
+            name for name, field in entity.fields.items()
+            if field.displayable and not field.virtual
+        )
+        assert display_columns, entity_name
+        for field_name, field in entity.fields.items():
+            if field.virtual or not field.filterable:
+                continue
+            value = (
+                1 if field.data_type == "numeric"
+                else "2025-01-01" if field.data_type == "date"
+                else "sample"
+            )
+            adapter._validate(
+                OracleQuery(
+                    entity=entity_name,
+                    columns=(display_columns[0],),
+                    filters=(OracleFilter(field_name, "equals", value),),
+                )
+            )
+
+
 def test_oracle_lob_values_are_read_before_display():
     class FakeLob:
         def read(self):
