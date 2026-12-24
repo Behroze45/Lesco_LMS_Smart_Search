@@ -1086,7 +1086,7 @@ def _apply_oracle_case_details_screen(
         ("advocate", "name"),
         ("case", "court_name"),
         ("case", "judge_name"),
-        ("proceeding_case_status", "case_status_name"),
+        ("case_status", "case_status_name"),
         ("case", "category_label"),
         ("case", "title"),
         ("case", "filing_date"),
