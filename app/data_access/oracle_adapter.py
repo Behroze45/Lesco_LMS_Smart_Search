@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy import (
     MetaData,
     Table,
+    inspect,
     and_,
     case,
     exists,
@@ -30,6 +31,7 @@ from app.database.oracle_lms_schema import ORACLE_ENTITIES
 from app.database.oracle_metadata import (
     enable_oracle_call_timeout,
     enable_read_only_transactions,
+    resolve_oracle_table_name,
 )
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
@@ -846,13 +848,33 @@ class OracleReadOnlyDataAccess:
         metadata = MetaData()
         with self._engine.connect() as connection, connection.begin():
             tables = {}
-            for entity_name in referenced_entities:
+            inspector = inspect(connection)
+            available_tables_by_schema = {}
+            for entity_name in sorted(referenced_entities):
                 mapping = ORACLE_ENTITIES[entity_name]
                 definition = self._registry.get_entity(entity_name)
-                tables[entity_name] = Table(
+                schema = mapping.schema or self._schema
+                if schema not in available_tables_by_schema:
+                    available_tables_by_schema[schema] = inspector.get_table_names(
+                        schema=schema
+                    )
+                reflected_name = resolve_oracle_table_name(
                     definition.physical_table,
+                    available_tables_by_schema[schema],
+                )
+                if reflected_name is None:
+                    qualified_name = (
+                        f"{schema}.{definition.physical_table}"
+                        if schema else definition.physical_table
+                    )
+                    raise ValueError(
+                        "Reviewed Oracle table could not be resolved unambiguously "
+                        f"through SQLAlchemy reflection: {qualified_name}"
+                    )
+                tables[entity_name] = Table(
+                    reflected_name,
                     metadata,
-                    schema=mapping.schema or self._schema,
+                    schema=schema,
                     autoload_with=connection,
                 )
             if len(referenced_entities) == 1:
