@@ -1039,7 +1039,7 @@ def _apply_oracle_case_details_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "court_name"),
         ("case", "judge_name"),
         ("proceeding_case_status", "case_status_name"),
-        ("case_status", "case_status_name"),
+        ("case", "category_label"),
         ("case", "title"),
         ("case", "filing_date"),
         ("case_proceeding", "hearing_date"),
