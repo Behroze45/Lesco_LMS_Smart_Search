@@ -207,3 +207,4 @@ def test_oracle_registry_allows_case_to_latest_proceeding_status_via_approved_pa
         "case_proceedings",
         "proceeding_case_status_lookup",
     ]
+    assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "office")
