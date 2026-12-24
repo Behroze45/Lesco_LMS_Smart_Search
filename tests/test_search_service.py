@@ -121,6 +121,54 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(table.filters[0].field, "plaintiff")
         self.assertEqual(table.filters[0].value, "Allah Ditta")
 
+    def test_case_details_intent_overrides_subdivision_lookup_result_base(self):
+        from app.search.service import (
+            _align_oracle_plan_base_entities,
+            _apply_oracle_case_details_screen,
+        )
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="TBL_SUBDIV_HIERARCHY",
+                    base_entity="subdivision_hierarchy",
+                    columns=[
+                        FieldReference(
+                            entity="subdivision_hierarchy",
+                            field="subdivision_name",
+                        )
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="plaintiff",
+                            operator="contains",
+                            value="Allah Ditta",
+                        )
+                    ],
+                )
+            ],
+            explanation="Planner selected a lookup as the report base.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(
+                plan,
+                {"case", "subdivision_hierarchy"},
+                user_query=(
+                    "show case details for plaintiff allah ditta "
+                    "in subdivision Lahore"
+                ),
+            )
+            projected = _apply_oracle_case_details_screen(aligned)
+
+        table = projected.result_tables[0]
+        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(table.title, "Case Details")
+        self.assertEqual(len(table.columns), 35)
+
     def test_pending_cases_uses_live_report_status_exclusions_not_pending_label(self):
         from app.search.service import _apply_oracle_pending_cases_screen
 
