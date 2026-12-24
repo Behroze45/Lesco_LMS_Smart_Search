@@ -520,7 +520,7 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         ("advocate", "advocate_type"),
         ("advocate", "contact_no"),
         ("advocate", "address"),
-        ("proceeding_case_status", "case_status_name"),
+        ("case_status", "case_status_name"),
         ("lms_user", "user_name"),
         ("case_proceeding", "hearing_date"),
         ("case_proceeding", "disputed_amount"),
