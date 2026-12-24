@@ -1040,19 +1040,40 @@ def _align_oracle_plan_base_entities(
 
     screen_entity = _screen_primary_entity(user_query)
     if screen_entity is not None:
-        if any(table.base_entity == screen_entity for table in plan.result_tables):
-            return plan
-        candidate_indexes = [
-            index
-            for index, table in enumerate(plan.result_tables)
-            if table.base_entity in explicit_entities
-        ]
-        target_index = candidate_indexes[0] if candidate_indexes else 0
-        result_tables = list(plan.result_tables)
-        result_tables[target_index] = result_tables[target_index].model_copy(
+        # Captured LMS report screens are single-grid datasets. Keep one
+        # result table only; lookup entities are joined for labels/filters and
+        # must never leak out as standalone result tables.
+        target_index = next(
+            (
+                index
+                for index, table in enumerate(plan.result_tables)
+                if table.base_entity == screen_entity
+            ),
+            None,
+        )
+        if target_index is None:
+            target_index = next(
+                (
+                    index
+                    for index, table in enumerate(plan.result_tables)
+                    if any(
+                        condition.entity == screen_entity
+                        for condition in table.filters
+                    )
+                ),
+                None,
+            )
+        if target_index is None:
+            candidate_indexes = [
+                index
+                for index, table in enumerate(plan.result_tables)
+                if table.base_entity in explicit_entities
+            ]
+            target_index = candidate_indexes[0] if candidate_indexes else 0
+        target = plan.result_tables[target_index].model_copy(
             update={"base_entity": screen_entity}
         )
-        return plan.model_copy(update={"result_tables": result_tables})
+        return plan.model_copy(update={"result_tables": [target]})
 
     if not explicit_entities:
         return plan
