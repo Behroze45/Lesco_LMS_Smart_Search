@@ -295,7 +295,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(len(_apply_oracle_decided_cases_screen(cases).result_tables[0].columns), 31)
         self.assertEqual(len(_apply_oracle_cases_by_reference_screen(cases).result_tables[0].columns), 41)
         self.assertEqual(len(_apply_oracle_reconcile_cases_screen(cases).result_tables[0].columns), 13)
-        self.assertEqual(len(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].columns), 11)
+        self.assertEqual(len(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].columns), 35)
         clerk = plan("court_clerk")
         self.assertEqual(len(_apply_oracle_court_clerk_report_screen(clerk).result_tables[0].columns), 6)
         advocate = plan("advocate")
