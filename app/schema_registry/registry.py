@@ -55,12 +55,14 @@ class SchemaRegistry:
         entities: Mapping[str, EntityDefinition],
         relationships: set[frozenset[str]],
         relationship_definitions: Mapping[str, RelationshipDefinition] | None = None,
+        transitive_relationships: set[frozenset[str]] | None = None,
     ) -> None:
         self._entities = MappingProxyType(dict(entities))
         self._relationships = frozenset(relationships)
         self._relationship_definitions = MappingProxyType(
             dict(relationship_definitions or {})
         )
+        self._transitive_relationships = frozenset(transitive_relationships or set())
 
     @property
     def entities(self) -> Mapping[str, EntityDefinition]:
@@ -102,6 +104,9 @@ class SchemaRegistry:
         self.get_entity(second)
         if first == second or frozenset({first, second}) in self._relationships:
             return True
+        pair = frozenset({first, second})
+        if pair not in self._transitive_relationships:
+            return False
         try:
             self.get_join_path(first, second)
         except ValueError:
