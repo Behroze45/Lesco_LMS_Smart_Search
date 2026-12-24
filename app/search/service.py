@@ -354,7 +354,7 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
             if required not in filters:
                 filters.append(required)
         updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters})
+            table.model_copy(update={"columns": columns, "filters": filters, "title": "Pending Cases"})
         )
     return plan.model_copy(update={"result_tables": updated_tables})
 
@@ -656,7 +656,7 @@ def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
         )
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Unattended Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -710,7 +710,7 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
         )
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Initiated Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -777,7 +777,7 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
         )
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Decided Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -860,7 +860,7 @@ def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
         )
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Court Clerk Report"})
         if table.base_entity == "court_clerk"
         else table
         for table in plan.result_tables
@@ -981,6 +981,7 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
             FieldReference(entity=table.base_entity, field=name)
             for name, definition in entity.fields.items()
             if definition.displayable
+            and not (table.base_entity == "advocate" and name == "name_contact")
         ]
         if table.base_entity == "court_clerk":
             columns.append(
