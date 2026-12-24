@@ -41,8 +41,8 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
         return (
             "Case detail retrieval: keep case as base_entity, preserve every "
             "user-specified filter, and return only case_number as a representative "
-            "column. Python expands all mapped displayable case fields after plan "
-            "validation; do not enumerate the full case schema in JSON."
+            "column. Python applies the captured 35-column Case Details grid "
+            "projection after validation; do not enumerate the full schema in JSON."
         )
     if "pending case" in lowered:
         return (
@@ -138,8 +138,8 @@ def build_prompt(
         module_guidance = _module_prompt_guidance(user_query, requested_entities)
         detail_guidance = (
             "For complete/full details, return one representative base-entity "
-            "column and preserve all filters; Python expands mapped displayable "
-            "fields after validation. Keep explicitly requested related-entity "
+            "column and preserve all filters; Python applies the approved detail "
+            "projection after validation. Keep explicitly requested related-entity "
             "columns. Never enumerate full schemas in JSON."
         )
         relationship_guidance = (
