@@ -167,7 +167,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         if not (
             entity_name == "case"
             and field_name in {
-                "case_type", "office_name", "court_name", "party_office_name",
+                "case_type", "category_label", "office_name", "court_name", "party_office_name",
                 "consumer_name", "last_deferred_by", "reconcile_ro",
                 "reconcile_orders", "first_deferred_date", "last_deferred_date",
                 "withdrawn_amount", "still_deferred_amount",
