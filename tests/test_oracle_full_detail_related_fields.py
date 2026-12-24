@@ -141,8 +141,11 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     proceeding = ORACLE_SCHEMA_REGISTRY.get_entity("case_proceeding")
     assert proceeding.fields["hearing_date"].filterable
 
-def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only():
-    from app.search.service import _apply_oracle_up_to_1_lac_screen
+def test_up_to_1_lac_screen_uses_full_case_details_grid_and_amount_filters():
+    from app.search.service import (
+        _apply_oracle_case_details_screen,
+        _apply_oracle_up_to_1_lac_screen,
+    )
 
     plan = SearchPlan(
         result_tables=[
@@ -161,19 +164,12 @@ def test_up_to_1_lac_screen_includes_verified_original_detail_grid_fields_only()
     table = expanded.result_tables[0]
     selected = {(column.entity, column.field) for column in table.columns}
 
+    expected = _apply_oracle_case_details_screen(plan)
     assert selected == {
-        ("case", "case_number"),
-        ("case", "title"),
-        ("case", "filing_date"),
-        ("case", "reference_number"),
-        ("case_status", "case_status_name"),
-        ("advocate", "name"),
-        ("case_proceeding", "hearing_date"),
-        ("case_proceeding", "disputed_amount"),
-        ("subdivision_hierarchy", "circle_name"),
-        ("subdivision_hierarchy", "division_name"),
-        ("subdivision_hierarchy", "subdivision_name"),
+        (column.entity, column.field)
+        for column in expected.result_tables[0].columns
     }
+    assert len(selected) == 35
     filters = {
         (item.entity, item.field, item.operator, item.value)
         for item in table.filters
