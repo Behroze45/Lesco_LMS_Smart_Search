@@ -121,6 +121,26 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(table.filters[0].field, "plaintiff")
         self.assertEqual(table.filters[0].value, "Allah Ditta")
 
+    def test_captured_report_names_supply_explicit_primary_entity_intent(self):
+        from app.search.service import _screen_primary_entity
+
+        self.assertEqual(
+            _screen_primary_entity("show civil and criminal by reference"),
+            "case",
+        )
+        self.assertEqual(
+            _screen_primary_entity("show cases upto 1 lac"),
+            "case",
+        )
+        self.assertEqual(
+            _screen_primary_entity("show daily diary for case number 123"),
+            "case_proceeding",
+        )
+        self.assertEqual(
+            _screen_primary_entity("show advocate efficiency report"),
+            "advocate",
+        )
+
     def test_case_details_intent_overrides_subdivision_lookup_result_base(self):
         from app.search.service import (
             _align_oracle_plan_base_entities,
