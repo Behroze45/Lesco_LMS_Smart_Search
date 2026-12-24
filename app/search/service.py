@@ -298,44 +298,15 @@ def _is_oracle_up_to_1_lac_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
-    """Apply the captured report's verified detail columns and amount boundary."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    # The original detail grid contains case number/title/reference/institution
-    # date, status label, advocate, next hearing and Circle/Division/Sub Division.
-    # Its serial number is UI-generated; LMS Number and Court are not safely
-    # mapped. Status uses the validated CaseStatus lookup label, not a raw ID.
-    screen_fields = (
-        ("case", "case_number"),
-        ("case", "title"),
-        ("case", "filing_date"),
-        ("case", "reference_number"),
-        ("case_status", "case_status_name"),
-        ("advocate", "name"),
-        ("case_proceeding", "hearing_date"),
-        ("case_proceeding", "disputed_amount"),
-        ("subdivision_hierarchy", "circle_name"),
-        ("subdivision_hierarchy", "division_name"),
-        ("subdivision_hierarchy", "subdivision_name"),
+    """Apply the full captured detail grid and its verified amount boundary."""
+    # /upto-1lac-cases is a full Case Details-style grid. The separate
+    # /upto-1lac summary route contains three aggregate tables and is not
+    # represented by this single-detail-grid projection.
+    projected = _apply_oracle_case_details_screen(
+        plan, title="Cases up to 1 Lac"
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
-
     updated_tables = []
-    for table in plan.result_tables:
-        if table.base_entity != "case":
-            updated_tables.append(table)
-            continue
+    for table in projected.result_tables:
         filters = list(table.filters)
         for required in (
             FilterCondition(
@@ -353,10 +324,9 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
         ):
             if required not in filters:
                 filters.append(required)
-        updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters, "title": "Cases up to 1 Lac"})
-        )
-    return plan.model_copy(update={"result_tables": updated_tables})
+        updated_tables.append(table.model_copy(update={"filters": filters}))
+    return projected.model_copy(update={"result_tables": updated_tables})
+
 
 
 def _is_pending_cases_request(user_query: str, plan: SearchPlan) -> bool:
