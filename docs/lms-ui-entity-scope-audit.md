@@ -51,14 +51,37 @@ This audit does not infer an unrecorded UI relationship from similar names. It a
 3. **Supporting mappings** such as designation, case status, nature lookups and Party Office instructions must remain supporting entities; they are not separate menu modules.
 4. **Do not promote unverified candidates to standalone Smart Search modules.** Current capture does not establish UI source parity for CaseApproval, CaseAttachments, Documents/DOCUMENTS/DOCUMENTSOLD, tariff, AreaOfPractice, or MultiOfcCases. CounselEngagements and DirectionCaseActions have related report/workflow evidence but remain candidates pending field-level confirmation.
 5. **No existing entity is deleted by this audit.** The evidence currently available is a route/label inventory, not the complete underlying UI JSON with every nested control, modal, tab, and field-to-source binding. Removing a mapping now could incorrectly discard a supporting source. The unverified entities must be excluded from any claim of completed UI scope until reconciled.
-6. **No joins are added by this audit.** Only relationships already marked production-ready in the registry may be traversed. In particular, no CaseApproval-to-Case, Decision-to-Case, Documents-to-Case, MultiOfcCases-to-office, or other relationship is inferred here.
+6. **No joins are inferred from this audit.** The current registry separately records 19 evidence-backed direct relationships. Only those explicit edges may be traversed: LEFT OUTER joins preserve their declared left side; INNER joins can be traversed in either direction. Unlisted multi-hop paths, including CaseApproval-to-Case, Decision-to-Case, and Documents-to-Case, remain blocked. MultiOfcCases-to-OfficeAddress is an explicitly reviewed direct edge, not an inferred join.
 7. **All mapped physical fields remain subject to field-coverage verification.** A field must not be omitted merely because it is audit metadata or the source table currently has zero rows. Where a source is confirmed as UI-backed, expose all of its original UI fields supported by the schema and record any technical restriction explicitly.
+
+## 2026-12-24 integrated projection audit
+
+Deterministic data-column projections are now defined for these captured grids:
+
+| LMS screen | Scalar data columns | UI-only columns excluded |
+|---|---:|---|
+| Case Details | 35 | #, Documents, Actions |
+| Archived Cases | 35 | #, Documents, Actions |
+| Cases by Reference | 41 | #, Action |
+| Pending Cases | 15 | # |
+| Unattended Cases | 34 | S.NO |
+| Initiated Cases | 18 | # |
+| Decided Cases | 31 | #, Action |
+| Cases up to 1 Lac | 11 | report controls |
+| Reconcile Cases | 13 | row/action controls |
+| Daily Diary | 10 | SR NO, ACTION |
+| Court Clerk Report | 6 | SR NO |
+| Advocate Efficiency Report | 15 | SR NO |
+
+The projection count is not proof of full report parity. Unverified labels are retained as NULL display placeholders rather than exposing numeric IDs or inventing joins. Current placeholders include Case Type, Court, Office, Party Office, Counsel Engaged, Decided Date, Daily Diary Next Date, Court Clerk User/Office details, and Advocate Efficiency Station/aggregate metrics. The Advocate Efficiency totals and percentages still need a verified aggregate source.
+
+The Case Details/Archived Case Status column uses the direct `Cases.CaseStatusId → CaseStatus` lookup. Pending Cases uses the count-reconciled predicate `Cases.CaseStatusId NOT IN (10, 11)` (LMS total 34,375), not a simple `Pending` label filter. A regression test now constructs the Case Details join tree including `TBL_SUBDIV_HIERARCHY`; it must be run locally before claiming runtime success.
 
 ## Remaining work order
 
-1. Reconcile the exact visible columns and filters for Case Details, Archived Cases, Cases up to 1 Lac, Daily Diary, Direction Cases, Party Offices and Court Clerk screens against the full field inventory.
-2. Complete the report screens in the supplied UI inventory using their captured headers and filters: Pending, Unattended, Initiated, Decided, Civil & Criminal by Reference, Color Wise, Advocate Efficiency, Office-wise, Stay Orders, Recovery, Theft Ageing, Theft Convictions & Recovery, Advocate Fees & Advances, Monthly Payments Due, Status-wise, Assistant Performance and Court Clerk Report.
-3. Close each screen field with an exact physical source column and datatype; do not infer report formulas from field names.
+1. Reconcile the full field-to-source binding and filters for Direction Cases and Party Offices against the complete UI JSON.
+2. Add explicit projections for remaining captured reports: Color Wise, Office-wise, Stay Orders, Recovery, Theft Ageing, Theft Convictions & Recovery, Advocate Fees & Advances, Monthly Payments Due, Status-wise and Assistant Performance.
+3. Verify business predicates, date boundaries, latest-hearing selection, aggregate formulas and result ordering for every existing projection; column parity alone is insufficient.
 4. Resolve the unverified candidate mappings above against the original UI JSON's full controls/columns before treating them as in-scope.
 5. Keep Add Case explicitly marked as a capture gap: the supplied capture contains the route but no form labels, inputs, selects or result headers.
 
