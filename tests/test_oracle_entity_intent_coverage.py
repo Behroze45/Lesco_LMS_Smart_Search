@@ -64,7 +64,7 @@ def test_oracle_prompt_scopes_named_entity_and_approved_neighbors():
 
     assert "- party_office_instruction:" in schema
     assert "office_address" in capabilities
-    assert "party_office" not in schema
+    assert "- party_office:" not in schema
     assert "consumer" not in schema
     assert "tariff" not in schema
     assert "Only these cross-entity relationships are approved" in prompt
