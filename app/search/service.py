@@ -803,26 +803,31 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "case_number"),
         ("case", "reference_number"),
         ("case", "title"),
+        ("case", "court_name"),
+        ("case_proceeding", "disputed_amount"),
         ("case_proceeding", "comments"),
+        ("case", "next_hearing_label"),
+        ("proceeding_case_status", "case_status_name"),
         ("case", "remarks"),
     )
     columns_by_entity = {
         entity_name: ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
         for entity_name, _ in screen_fields
     }
-    updated_tables = []
-    for table in plan.result_tables:
-        if table.base_entity != "case_proceeding":
-            updated_tables.append(table)
-            continue
-        columns = list(table.columns)
-        for entity_name, field_name in screen_fields:
-            entity = columns_by_entity[entity_name]
-            field = entity.fields.get(field_name)
-            reference = FieldReference(entity=entity_name, field=field_name)
-            if field is not None and field.displayable and reference not in columns:
-                columns.append(reference)
-        updated_tables.append(table.model_copy(update={"columns": columns}))
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in columns_by_entity[entity_name].fields
+            and columns_by_entity[entity_name].fields[field_name].displayable
+        )
+    ]
+    updated_tables = [
+        table.model_copy(update={"columns": columns, "title": "Daily Diary"})
+        if table.base_entity == "case_proceeding"
+        else table
+        for table in plan.result_tables
+    ]
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
