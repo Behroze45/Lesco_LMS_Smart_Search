@@ -78,6 +78,11 @@ class SchemaRegistry:
         """Return all documented relationships, including unapproved ones."""
         return self._relationship_definitions
 
+    @property
+    def transitive_relationships(self) -> frozenset[frozenset[str]]:
+        """Return explicitly approved entity pairs with reviewed multi-hop paths."""
+        return self._transitive_relationships
+
     def get_entity(self, entity: str) -> EntityDefinition:
         try:
             return self._entities[entity]
@@ -102,16 +107,22 @@ class SchemaRegistry:
     def are_related(self, first: str, second: str) -> bool:
         self.get_entity(first)
         self.get_entity(second)
-        if first == second or frozenset({first, second}) in self._relationships:
+        if first == second:
             return True
-        pair = frozenset({first, second})
-        if pair not in self._transitive_relationships:
-            return False
+        # Legacy registries have no directional relationship metadata; retain
+        # their explicit pair allowlist. Oracle registries must validate the
+        # executable left-to-right join direction instead of accepting a pair
+        # that the adapter would later reject.
+        if not self._relationship_definitions:
+            return frozenset({first, second}) in self._relationships
         try:
             self.get_join_path(first, second)
         except ValueError:
             return False
-        return True
+        return (
+            frozenset({first, second}) in self._relationships
+            or frozenset({first, second}) in self._transitive_relationships
+        )
 
     def get_join_path(
         self, first: str, second: str
@@ -128,11 +139,10 @@ class SchemaRegistry:
         for relationship in self._relationship_definitions.values():
             if not relationship.approved:
                 continue
+            # All enabled joins preserve the left entity. Reverse traversal
+            # would require a different join contract and is deliberately denied.
             adjacency[relationship.left_entity].append(
                 (relationship.right_entity, relationship)
-            )
-            adjacency[relationship.right_entity].append(
-                (relationship.left_entity, relationship)
             )
 
         queue = deque([(first, ())])
