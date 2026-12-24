@@ -196,3 +196,14 @@ def test_join_path_uses_only_approved_relationships_and_finds_shortest_path():
         assert "No approved join path" in str(error)
     else:
         raise AssertionError("Path through an unapproved edge was accepted")
+
+
+def test_oracle_registry_allows_case_to_latest_proceeding_status_via_approved_path():
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    assert ORACLE_SCHEMA_REGISTRY.are_related("case", "proceeding_case_status")
+    path = ORACLE_SCHEMA_REGISTRY.get_join_path("case", "proceeding_case_status")
+    assert [relationship.name for relationship in path] == [
+        "case_proceeding_case",
+        "proceeding_case_status_lookup",
+    ]
