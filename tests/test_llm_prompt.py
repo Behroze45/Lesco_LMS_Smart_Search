@@ -72,14 +72,14 @@ class TestScopedPlannerPrompt(unittest.TestCase):
 
     def test_direction_case_action_prompt_exposes_only_outbound_approved_neighbors(self):
         prompt = self._build_oracle_prompt("show direction case actions")
-        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
-            "Never invent fields or relationships.", 1
+        capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
+            "SEARCH PLAN", 1
         )[0]
 
-        self.assertIn("- direction_case_action:", schema)
-        self.assertIn("- direction_case:", schema)
-        self.assertIn("- office:", schema)
-        self.assertNotIn("- case:", schema)
+        self.assertIn("- direction_case_action:", capabilities)
+        self.assertIn("- direction_case:", capabilities)
+        self.assertIn("- office:", capabilities)
+        self.assertNotIn("- case:", capabilities)
         self.assertIn("direction_case_action.DirectionCaseId -> direction_case.DirectionCaseId", prompt)
         self.assertIn("base entity must be direction_case_action", prompt)
 
