@@ -1254,7 +1254,7 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
             OracleFieldReference("case", "case_number"),
             OracleFieldReference("case", "category_label"),
             OracleFieldReference("lms_user", "user_name"),
-            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_status", "case_status_name"),
             OracleFieldReference("case_proceeding", "hearing_date"),
         ),
     )
@@ -1265,7 +1265,7 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
             "case": cases,
             "case_proceeding": proceedings,
             "lms_user": users,
-            "proceeding_case_status": statuses,
+            "case_status": statuses,
         },
         request,
     )
@@ -1273,9 +1273,8 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
 
     assert '"latest_case_proceeding"."__latest_rank" = ' in sql
     assert '"Cases"."AddedBy" = "Users"."UserId"' in sql
-    assert "latest_proceeding_case_status" in sql
-    assert 'latest_proceeding_case_status."CaseStatusName"' in sql
-    assert 'latest_proceeding_case_status."CaseStatusId"' in sql
+    assert 'LEFT OUTER JOIN "CaseStatus"' in sql
+    assert '"CaseStatus"."CaseStatusName"' in sql
 
 
 def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status():
@@ -1355,7 +1354,7 @@ def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status()
             OracleFieldReference("nature_of_case", "nature_of_case_name"),
             OracleFieldReference("nature_of_dispute", "nature_of_dispute_name"),
             OracleFieldReference("advocate", "name"),
-            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_status", "case_status_name"),
             OracleFieldReference("case_proceeding", "hearing_date"),
             OracleFieldReference("case_proceeding", "disputed_amount"),
             OracleFieldReference("lms_user", "user_name"),
@@ -1372,7 +1371,7 @@ def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status()
             "case": cases,
             "case_proceeding": proceedings,
             "advocate": advocates,
-            "proceeding_case_status": case_statuses,
+            "case_status": case_statuses,
             "nature_of_case": nature_cases,
             "nature_of_dispute": nature_disputes,
             "lms_user": users,
@@ -1387,7 +1386,7 @@ def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status()
     assert 'LEFT OUTER JOIN "NatureOfCase"' in sql
     assert 'LEFT OUTER JOIN "NatureOfDispute"' in sql
     assert 'LEFT OUTER JOIN "Users"' in sql
-    assert "latest_proceeding_case_status" in sql
+    assert 'LEFT OUTER JOIN "CaseStatus"' in sql
     assert sql.count("NULL AS result_") == 5
     assert '"Cases"."CaseType"' not in sql
     assert '"Cases"."CourtId"' not in sql
@@ -1723,7 +1722,7 @@ def test_cases_by_reference_labels_match_original_lms_headers():
             OracleFieldReference("advocate", "address"),
             OracleFieldReference("case", "court_name"),
             OracleFieldReference("case", "judge_name"),
-            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_status", "case_status_name"),
             OracleFieldReference("case_proceeding", "recovered_amount"),
             OracleFieldReference("lms_user", "user_name"),
         ),
@@ -1835,7 +1834,7 @@ def test_case_details_labels_match_original_lms_grid():
         ("case", "case_type"): "Case Type",
         ("nature_of_case", "nature_of_case_name"): "Nature of Case",
         ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
-        ("proceeding_case_status", "case_status_name"): "Case Status",
+        ("case_status", "case_status_name"): "Case Status",
         ("case", "category_label"): "Category",
         ("case_proceeding", "hearing_date"): "Next Hearing",
         ("lms_user", "user_name"): "Entered By",
