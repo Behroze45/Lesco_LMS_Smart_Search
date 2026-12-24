@@ -160,10 +160,10 @@ def build_prompt(
                 for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values()
                 if relationship.approved
                 and (
-                    relationship.left_entity in requested_entities
+                    relationship.left_entity in requested
                     or (
                         relationship.join_type == "inner"
-                        and relationship.right_entity in requested_entities
+                        and relationship.right_entity in requested
                     )
                 )
             ),
