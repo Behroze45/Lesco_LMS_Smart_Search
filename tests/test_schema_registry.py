@@ -198,15 +198,16 @@ def test_join_path_uses_only_approved_relationships_and_finds_shortest_path():
         raise AssertionError("Path through an unapproved edge was accepted")
 
 
-def test_oracle_registry_allows_case_to_latest_proceeding_status_via_approved_path():
+def test_oracle_registry_blocks_unapproved_case_to_proceeding_status_multi_hop():
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
-    assert ORACLE_SCHEMA_REGISTRY.are_related("case", "proceeding_case_status")
-    path = ORACLE_SCHEMA_REGISTRY.get_join_path("case", "proceeding_case_status")
-    assert [relationship.name for relationship in path] == [
-        "case_proceedings",
-        "proceeding_case_status_lookup",
-    ]
+    assert not ORACLE_SCHEMA_REGISTRY.are_related("case", "proceeding_case_status")
+    try:
+        ORACLE_SCHEMA_REGISTRY.get_join_path("case", "proceeding_case_status")
+    except ValueError as error:
+        assert "No approved join path" in str(error)
+    else:
+        raise AssertionError("Unallowlisted multi-hop status path was accepted")
     assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "office")
     # A LEFT OUTER relationship preserves its declared left/base entity.
     assert ORACLE_SCHEMA_REGISTRY.are_related("case", "advocate")
