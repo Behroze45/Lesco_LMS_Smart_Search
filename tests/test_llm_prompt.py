@@ -68,7 +68,7 @@ class TestScopedPlannerPrompt(unittest.TestCase):
             "show case details for plaintiff allah ditta"
         )
         self.assertIn("return only case_number as a representative column", prompt)
-        self.assertIn("Python expands all mapped displayable case fields", prompt)
+        self.assertIn("Python applies the captured 35-column Case Details grid", prompt)
 
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
