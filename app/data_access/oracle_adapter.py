@@ -83,6 +83,7 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("case", "plaintiff"): "Plaintiff",
             ("case", "defendant"): "Defendant",
             ("case", "case_type"): "Case Type",
+            ("case", "category_label"): "Category",
             ("case", "case_number"): "Case No / Case ID",
             ("case", "fir_number"): "FIR No",
             ("case", "fir_date"): "FIR Date",
@@ -437,6 +438,7 @@ class OracleReadOnlyDataAccess:
                 request.entity == "case"
                 and field.name in {
                     "case_type",
+                    "category_label",
                     "office_name",
                     "court_name",
                     "party_office_name",
