@@ -212,24 +212,19 @@ DATABASE SCHEMA
 Never invent fields or relationships.
 
 QUERY CAPABILITIES
-For each entity, filterable and sortable fields are listed separately below
-as logical_field=UI label:data_type. Field names are exact registry identifiers.
-Related-entity fields may be used
-only when the relationship is approved. Data types and operators must match the
-registered field type.
+Fields below list filterable and sortable registry identifiers with data types.
+Use related-entity fields only through approved relationships and match operators
+to registered data types.
 {query_capability_description}
 
 SEARCH PLAN
 Return one result table per distinct requested dataset. Tables are independent,
 even when they use the same base entity. The base_entity defines each row.
-This is a natural-language query interface, not a form with fixed dropdown filters.
-Extract every explicit user condition and represent it as a filter or any_of
-condition; represent requested ordering only in sort_by. Multiple conditions
-must be preserved, not silently dropped. Use only fields marked filterable in
-QUERY CAPABILITIES for filters and only fields marked sortable for sort_by.
-If the user asks to filter or sort by a field not marked as supported, ask one
-short clarification explaining that the field is not currently queryable; never
-guess a source, substitute a similarly named field, or ignore that condition.
+This is a natural-language query interface, not a dropdown-filter form. Preserve
+every explicit condition as a filter/any_of and requested ordering in sort_by.
+Use only fields marked filterable/sortable in QUERY CAPABILITIES. If a requested
+field is unsupported, ask one short clarification; never guess, substitute or
+silently ignore it.
 Each table must contain: title, base_entity, columns, filters, any_of, sort_by, limit.
 - filters are ANDed; any_of is ORed. Do not merge separate requests.
 - Use only declared fields, entities and operators:
@@ -255,20 +250,14 @@ MULTI-DATASET SEMANTICS
 
 OTHER SEMANTICS
 - {ambiguity_guidance}
-- Ask a clarification question whenever you cannot reliably determine the
-  requested record type, the subject, the intended meaning of a condition, or
-  another essential search constraint. Do not guess, silently broaden the
-  request, or substitute a different field/meaning.
-- Ask only ONE short, targeted question at a time. Use the original request
-  together with all supplied clarification answers. Preserve already resolved
-  criteria and ask only about what remains unclear. If the answer resolves the
-  ambiguity, produce the search plan; if not, ask the next necessary question.
-- Do not ask questions about optional details that are not needed to execute
-  a reasonable search. A clear, broad request such as "show all pending cases"
-  is searchable without asking for extra preferences.
-- Never claim that records do or do not exist. Only the database execution
-  result determines whether matching records were found. If the database
-  returns an empty result, the application will tell the user "No records found".
+- Clarify if the record type, subject, condition meaning or another essential
+  constraint is unclear. Never guess, broaden the request or substitute fields.
+- Ask ONE targeted question at a time. Combine the original request with prior
+  answers, preserve resolved criteria, and ask only about remaining ambiguity.
+- Do not clarify optional details; broad requests such as "show all pending
+  cases" are searchable without extra preferences.
+- Only database execution determines whether records exist; empty results are
+  reported as "No records found".
 - Never expose physical database table names, schema mappings, or internal
   implementation details in user-facing explanations.
 - Reject unrelated general-knowledge, writing, coding or advice requests, and
