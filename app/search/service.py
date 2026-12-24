@@ -1030,8 +1030,14 @@ def _screen_primary_entity(user_query: str) -> str | None:
     if re.search(
         r"\b(case\s+details?|archived\s+cases?|pending\s+cases?|"
         r"unattended\s+cases?|initiated\s+cases?|decided\s+cases?|"
-        r"cases?\s+by\s+reference|reconcile\s+cases?|up\s+to\s+1\s+lac)\b",
+        r"reconcile\s+cases?)\b",
         query,
+    ) or re.search(
+        r"\b(?:(?:civil\s*(?:&|and)\s*criminal\s+(?:cases?\s+)?)|cases?\s+)by\s+reference\b",
+        query,
+    ) or (
+        any(pattern.search(user_query) for pattern in _UP_TO_1_LAC_PATTERNS)
+        and bool(re.search(r"\b(cases?|case\s+records?)\b", query))
     ):
         return "case"
     if re.search(r"\bdaily\s+diary\b", query):
