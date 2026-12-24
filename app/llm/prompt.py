@@ -74,11 +74,13 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
         )
     if "consumer" in entity_scope:
         return (
-            "Consumer Profile is a captured screen. Use consumer as base_entity; "
-            "only customer_id and reference_number support exact equals/in filters. "
-            "Never run an unfiltered consumer scan or infer a consumer-to-case join. "
-            "All mapped profile fields may be displayed; sensitive values are not "
-            "included in this prompt."
+            "Consumer Profile is a captured screen. Use consumer as base_entity. "
+            "Every mapped Consumer UI field is filterable; identify the field named "
+            "by the user and apply its typed filter. Prefer equals/in unless the "
+            "user explicitly asks for partial matching; use contains or starts_with "
+            "only when requested. Never run an unfiltered consumer scan or infer "
+            "a consumer-to-case join. All mapped profile fields may be displayed; "
+            "database values are never included in this prompt."
         )
     if "advocate" in entity_scope and "case" not in entity_scope:
         return (
