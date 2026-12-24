@@ -993,7 +993,7 @@ class OracleReadOnlyDataAccess:
             target = item.entity or request.entity
             field = self._registry.get_field(target, item.field)
             table = tables[target]
-            return self._field_filter_expression(table, entity, field, item)
+            return self._field_filter_expression(table, target, field, item)
 
         parent_filters = [
             condition(item)
