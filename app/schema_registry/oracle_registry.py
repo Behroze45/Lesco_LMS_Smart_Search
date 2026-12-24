@@ -104,11 +104,6 @@ def build_oracle_schema_registry() -> SchemaRegistry:
         entities=entities,
         relationships=relationships,
         relationship_definitions=relationship_definitions,
-        # Only this screen projection has an explicitly reviewed two-hop
-        # relationship requirement. Other multi-hop paths remain denied.
-        transitive_relationships={
-            frozenset({"case", "proceeding_case_status"})
-        },
     )
 
 
