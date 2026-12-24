@@ -405,6 +405,10 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
         if table.base_entity != "case":
             updated_tables.append(table)
             continue
+        # Live LMS count reconciliation established the report predicate as
+        # Cases.CaseStatusId NOT IN (10, 11), not the lookup label "Pending".
+        # Keep these as ANDed numeric exclusions; the label lookup is only for
+        # displaying the row's status.
         filters = [
             item
             for item in table.filters
@@ -416,13 +420,23 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
                 )
             )
         ]
-        filters.append(
-            FilterCondition(
-                entity="case_status",
-                field="case_status_name",
-                operator="equals",
-                value="Pending",
+        filters.extend(
+            condition
+            for condition in (
+                FilterCondition(
+                    entity="case",
+                    field="case_status_id",
+                    operator="not_equals",
+                    value=10,
+                ),
+                FilterCondition(
+                    entity="case",
+                    field="case_status_id",
+                    operator="not_equals",
+                    value=11,
+                ),
             )
+            if condition not in filters
         )
         updated_tables.append(
             table.model_copy(update={"columns": columns, "filters": filters})
