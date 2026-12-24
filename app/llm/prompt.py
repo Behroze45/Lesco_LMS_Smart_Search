@@ -254,8 +254,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - SQL NULL uses is_null/is_not_null with value null. Empty text is is_empty.
 - {value_guidance}
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
-- Return only requested columns. For "complete/full details", include every
-  {detail_guidance} Technical identifiers may be shown when explicitly requested.
+- Return only requested columns. {detail_guidance} Technical identifiers may be shown when explicitly requested.
 - {module_guidance}
 - {relationship_guidance}
 - Sort only when requested.
