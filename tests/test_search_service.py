@@ -1182,7 +1182,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
             ("advocate", "advocate_type"),
             ("advocate", "contact_no"),
             ("advocate", "address"),
-            ("proceeding_case_status", "case_status_name"),
+            ("case_status", "case_status_name"),
             ("case_proceeding", "hearing_date"),
             ("case_proceeding", "disputed_amount"),
             ("case_proceeding", "deferred_amount"),
