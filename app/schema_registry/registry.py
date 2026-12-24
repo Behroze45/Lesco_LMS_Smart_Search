@@ -100,7 +100,13 @@ class SchemaRegistry:
     def are_related(self, first: str, second: str) -> bool:
         self.get_entity(first)
         self.get_entity(second)
-        return first == second or frozenset({first, second}) in self._relationships
+        if first == second or frozenset({first, second}) in self._relationships:
+            return True
+        try:
+            self.get_join_path(first, second)
+        except ValueError:
+            return False
+        return True
 
     def get_join_path(
         self, first: str, second: str
