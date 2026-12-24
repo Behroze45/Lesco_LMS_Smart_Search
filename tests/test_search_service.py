@@ -365,6 +365,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             _apply_oracle_direction_cases_screen,
             _apply_oracle_initiated_cases_screen,
             _apply_oracle_pending_cases_screen,
+            _apply_oracle_party_offices_screen,
             _apply_oracle_reconcile_cases_screen,
             _apply_oracle_unattended_cases_screen,
             _apply_oracle_up_to_1_lac_screen,
@@ -385,6 +386,9 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             )
 
         cases = plan("case")
+        party_offices = _apply_oracle_party_offices_screen(plan("party_office")).result_tables[0]
+        self.assertEqual(party_offices.title, "Party Offices")
+        self.assertEqual(len(party_offices.columns), 3)
         self.assertEqual(len(_apply_oracle_case_details_screen(cases).result_tables[0].columns), 35)
         self.assertEqual(len(_apply_oracle_archived_cases_screen(cases).result_tables[0].columns), 35)
         self.assertEqual(len(_apply_oracle_pending_cases_screen(cases).result_tables[0].columns), 15)
