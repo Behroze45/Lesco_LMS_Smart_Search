@@ -272,6 +272,54 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             ("case", "plaintiff", "Allah Ditta"),
         )
 
+    def test_case_details_screen_discards_lookup_as_separate_result_dataset(self):
+        from app.search.service import _align_oracle_plan_base_entities
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="plaintiff",
+                            operator="contains",
+                            value="Allah Ditta",
+                        )
+                    ],
+                ),
+                ResultTablePlan(
+                    title="TBL_SUBDIV_HIERARCHY",
+                    base_entity="subdivision_hierarchy",
+                    columns=[
+                        FieldReference(
+                            entity="subdivision_hierarchy",
+                            field="subdivision_name",
+                        )
+                    ],
+                ),
+            ],
+            explanation="Planner emitted the lookup as a second dataset.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(
+                plan,
+                {"case", "subdivision_hierarchy"},
+                user_query="show case details for plaintiff allah ditta",
+            )
+
+        self.assertEqual(len(aligned.result_tables), 1)
+        self.assertEqual(aligned.result_tables[0].base_entity, "case")
+        self.assertEqual(
+            (aligned.result_tables[0].filters[0].field, aligned.result_tables[0].filters[0].value),
+            ("plaintiff", "Allah Ditta"),
+        )
+
     def test_daily_diary_intent_anchors_to_case_proceeding_records(self):
         from app.search.service import (
             _align_oracle_plan_base_entities,
