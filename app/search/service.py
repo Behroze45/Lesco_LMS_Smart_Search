@@ -1017,7 +1017,7 @@ def _is_oracle_case_details_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured 38-column Case Details grid."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\bcase\\s+details?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\bcase\s+details?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "case" for table in plan.result_tables)
     )
 
