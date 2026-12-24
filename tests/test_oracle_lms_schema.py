@@ -153,6 +153,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         "category", "status", "case_status_id", "nature_of_case_id",
         "nature_of_dispute_id", "subdivision_code", "circle_code",
         "advocate_id", "office_id", "court_id", "party_office_id", "added_by",
+        "entered_by_user_id",
     }
     assert all(
         not ORACLE_ENTITIES["case"].fields[name].displayable
@@ -558,7 +559,7 @@ def test_validate_oracle_mappings_rejects_physical_type_mismatch():
     errors = validate_oracle_mappings(tables)
 
     assert any(
-        "Data-type mismatch for Cases.CaseType" in item for item in errors
+        "Data-type mismatch for Cases.CaseNo" in item for item in errors
     )
 
 
