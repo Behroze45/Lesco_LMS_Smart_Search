@@ -25,6 +25,35 @@ class OracleTable:
     foreign_keys: tuple[tuple[str, str, tuple[str, ...], tuple[str, ...]], ...]
 
 
+def resolve_oracle_table_name(
+    requested_name: str, available_names: tuple[str, ...] | list[str]
+) -> str | None:
+    """Resolve a registry table name to SQLAlchemy's reflected Oracle name.
+
+    Oracle's dialect lowercases unquoted identifiers during reflection.
+    Exact names take precedence; ambiguous case-folded matches fail closed.
+    """
+    exact = [name for name in available_names if name == requested_name]
+    if exact:
+        return exact[0]
+
+    normalized = [
+        name for name in available_names
+        if name == name.lower()
+        and name.casefold() == requested_name.casefold()
+    ]
+    if requested_name == requested_name.upper():
+        return normalized[0] if len(normalized) == 1 else None
+
+    folded = [
+        name for name in available_names
+        if name.casefold() == requested_name.casefold()
+    ]
+    if len(folded) == 1 and len(normalized) == 1:
+        return normalized[0]
+    return None
+
+
 def enable_read_only_transactions(engine: Engine) -> None:
     """Make every Oracle transaction read-only before its first statement.
 
@@ -89,36 +118,15 @@ def inspect_oracle_schema(
     if table_names is None:
         selected_names = sorted(available_names)
     else:
-        selected_names = []
-        for requested_name in table_names:
-            # Quoted mixed-case Oracle objects must win on an exact match.
-            # Unquoted all-uppercase objects are exposed by SQLAlchemy's
-            # Oracle dialect as lowercase names, even when a quoted object
-            # with the same case-folded spelling also exists.
-            exact = [name for name in available_names if name == requested_name]
-            if exact:
-                selected_names.extend(exact)
-                continue
-
-            normalized = [
-                name
-                for name in available_names
-                if name == name.lower()
-                and name.casefold() == requested_name.casefold()
-            ]
-            if requested_name == requested_name.upper():
-                if len(normalized) == 1:
-                    selected_names.extend(normalized)
-                continue
-
-            folded = [
-                name for name in available_names
-                if name.casefold() == requested_name.casefold()
-            ]
-            if len(folded) == 1 and len(normalized) == 1:
-                selected_names.extend(normalized)
-
-        selected_names = sorted(set(selected_names))
+        selected_names = sorted({
+            resolved
+            for requested_name in table_names
+            if (
+                resolved := resolve_oracle_table_name(
+                    requested_name, available_names
+                )
+            ) is not None
+        })
     discovered: list[OracleTable] = []
 
     for table_name in selected_names:
@@ -162,4 +170,5 @@ __all__ = [
     "enable_oracle_call_timeout",
     "enable_read_only_transactions",
     "inspect_oracle_schema",
+    "resolve_oracle_table_name",
 ]
