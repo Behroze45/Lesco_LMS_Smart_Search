@@ -259,7 +259,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date", sortable=True),
             advocate_file_number=OracleFieldMapping("AdvocateFileNo", "Advocate File Number", "text"),
-            name_contact=OracleFieldMapping("AdvocateName", "Advocate Name / Contact No", "text", filterable=False, sortable=False),
+            name_contact=OracleFieldMapping("AdvocateName", "Advocate Name / Contact No", "text", sortable=False),
             station_label=OracleFieldMapping("CityCode", "Station", "text", filterable=False, sortable=False, virtual=True),
             total_cases_label=OracleFieldMapping("AdvocateId", "Total", "numeric", filterable=False, sortable=False, virtual=True),
             win_count_label=OracleFieldMapping("AdvocateId", "Win", "numeric", filterable=False, sortable=False, virtual=True),
