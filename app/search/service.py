@@ -1132,6 +1132,14 @@ def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
             FieldReference(entity=table.base_entity, field=name)
             for name, definition in entity.fields.items()
             if definition.displayable
+            and not (
+                table.base_entity == "advocate"
+                and name in {
+                    "name_contact", "station_label", "total_cases_label",
+                    "win_count_label", "loss_count_label", "win_percentage_label",
+                    "assigned_in_year_label", "activity_label",
+                }
+            )
         ]
         # Full detail expands the base entity without discarding explicitly
         # requested fields from approved related entities. This is essential
