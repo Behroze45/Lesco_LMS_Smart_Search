@@ -657,7 +657,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertFalse(table.filters)
         self.assertNotIn(("case", "status"), selected)
         self.assertNotIn(("case", "court_id"), selected)
-        self.assertNotIn(("case", "file_number"), selected)
+        self.assertIn(("case", "file_number"), selected)
         fake_db.execute_search.assert_called_once()
 
     def test_court_clerk_directory_includes_approved_designation_name(self):
@@ -848,10 +848,14 @@ class TestEntityIntent(unittest.TestCase):
             (item.entity, item.field, item.operator, item.value)
             for item in table.filters
         }
-        self.assertIn(
-            ("case_status", "case_status_name", "equals", "Pending"),
+        self.assertEqual(
             filters,
+            {
+                ("case", "case_status_id", "not_equals", 10),
+                ("case", "case_status_id", "not_equals", 11),
+            },
         )
+        self.assertNotIn(("case_status", "case_status_name", "equals", "Pending"), filters)
         self.assertNotIn(("case", "status", "equals", "Pending"), filters)
         self.assertNotIn(("case", "case_status_id", "equals", 13), filters)
         fake_db.execute_search.assert_called_once()
