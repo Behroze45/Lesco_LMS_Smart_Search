@@ -149,6 +149,37 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             },
         )
 
+    def test_integrated_report_projections_retain_every_captured_data_column(self):
+        from app.search.service import (
+            _apply_oracle_court_clerk_report_screen,
+            _apply_oracle_decided_cases_screen,
+            _apply_oracle_initiated_cases_screen,
+            _apply_oracle_pending_cases_screen,
+            _apply_oracle_unattended_cases_screen,
+        )
+
+        def plan(entity):
+            return SearchPlan(
+                result_tables=[
+                    ResultTablePlan(
+                        title="Report",
+                        base_entity=entity,
+                        columns=[FieldReference(entity=entity, field=next(iter(
+                            ORACLE_SCHEMA_REGISTRY.get_entity(entity).fields
+                        )))],
+                    )
+                ],
+                explanation="Captured report field coverage.",
+            )
+
+        cases = plan("case")
+        self.assertEqual(len(_apply_oracle_pending_cases_screen(cases).result_tables[0].columns), 15)
+        self.assertEqual(len(_apply_oracle_unattended_cases_screen(cases).result_tables[0].columns), 34)
+        self.assertEqual(len(_apply_oracle_initiated_cases_screen(cases).result_tables[0].columns), 18)
+        self.assertEqual(len(_apply_oracle_decided_cases_screen(cases).result_tables[0].columns), 31)
+        clerk = plan("court_clerk")
+        self.assertEqual(len(_apply_oracle_court_clerk_report_screen(clerk).result_tables[0].columns), 6)
+
     def test_archived_cases_uses_same_original_lms_grid_projection(self):
         from app.search.service import _apply_oracle_archived_cases_screen
 
