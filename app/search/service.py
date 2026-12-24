@@ -1024,8 +1024,29 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _screen_primary_entity(user_query: str) -> str | None:
+    """Return the record type that owns a captured single-grid LMS report."""
+    query = user_query.casefold()
+    if re.search(
+        r"\\b(case\\s+details?|archived\\s+cases?|pending\\s+cases?|"
+        r"unattended\\s+cases?|initiated\\s+cases?|decided\\s+cases?|"
+        r"cases?\\s+by\\s+reference|reconcile\\s+cases?|up\\s+to\\s+1\\s+lac)\\b",
+        query,
+    ):
+        return "case"
+    if re.search(r"\\bdaily\\s+diary\\b", query):
+        return "case_proceeding"
+    if re.search(r"\\bcourt\\s+clerk\\s+report\\b", query):
+        return "court_clerk"
+    if re.search(r"\\badvocate\\s+efficiency\\s+report\\b", query):
+        return "advocate"
+    return None
+
+
 def _align_oracle_plan_base_entities(
-    plan: SearchPlan, explicit_entities: set[str]
+    plan: SearchPlan,
+    explicit_entities: set[str],
+    user_query: str = "",
 ) -> SearchPlan:
     """Keep planner result datasets anchored to record types named by the user.
 
@@ -1034,7 +1055,26 @@ def _align_oracle_plan_base_entities(
     entity is authoritative; with multiple explicit entities, reject any
     unrequested helper entity as a standalone dataset.
     """
-    if settings.database_type != "oracle" or not explicit_entities:
+    if settings.database_type != "oracle" or not plan.result_tables:
+        return plan
+
+    screen_entity = _screen_primary_entity(user_query)
+    if screen_entity is not None:
+        if any(table.base_entity == screen_entity for table in plan.result_tables):
+            return plan
+        candidate_indexes = [
+            index
+            for index, table in enumerate(plan.result_tables)
+            if table.base_entity in explicit_entities
+        ]
+        target_index = candidate_indexes[0] if candidate_indexes else 0
+        result_tables = list(plan.result_tables)
+        result_tables[target_index] = result_tables[target_index].model_copy(
+            update={"base_entity": screen_entity}
+        )
+        return plan.model_copy(update={"result_tables": result_tables})
+
+    if not explicit_entities:
         return plan
 
     if len(explicit_entities) == 1:
@@ -1331,7 +1371,9 @@ def run_search(
         raise ValueError("The search planner did not provide a search plan.")
 
     if settings.database_type == "oracle":
-        plan = _align_oracle_plan_base_entities(plan, explicit_entities)
+        plan = _align_oracle_plan_base_entities(
+            plan, explicit_entities, user_query=user_query
+        )
 
     if (
         settings.database_type == "oracle"
