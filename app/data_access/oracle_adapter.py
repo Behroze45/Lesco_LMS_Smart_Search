@@ -123,6 +123,140 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "case" and "pending cases" in request.title.casefold():
+        labels = {
+            ("case", "case_number"): "CASE NO / CASE ID",
+            ("case", "fir_number"): "FIR NO",
+            ("case", "fir_date"): "FIR DATE",
+            ("case", "police_station"): "POLICE STATION",
+            ("case", "title"): "CASE TITLE",
+            ("case", "plaintiff"): "PLAINTIFF",
+            ("case", "defendant"): "DEFENDANT",
+            ("advocate", "name"): "ADVOCATE",
+            ("case", "court_name"): "COURT",
+            ("case", "filing_date"): "INST. DATE",
+            ("case_status", "case_status_name"): "STATUS",
+            ("subdivision_hierarchy", "subdivision_name"): "SUBDIVISION",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "region_name"): "REGION",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
+    if request.entity == "case" and "unattended cases" in request.title.casefold():
+        labels = {
+            ("case", "office_name"): "OFFICE",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "subdivision_name"): "SUB DIVISION",
+            ("case", "party_office_name"): "PARTY OFFICE",
+            ("case", "plaintiff"): "PLAINTIFF",
+            ("case", "defendant"): "DEFENDANT",
+            ("case", "case_type"): "CASE TYPE",
+            ("case", "case_number"): "CASE NO / CASE ID",
+            ("case", "fir_number"): "FIR NO",
+            ("case", "fir_date"): "FIR DATE",
+            ("case", "police_station"): "POLICE STATION",
+            ("case", "title"): "CASE TITLE",
+            ("nature_of_case", "nature_of_case_name"): "NATURE OF CASE",
+            ("nature_of_dispute", "nature_of_dispute_name"): "NATURE OF DISPUTE",
+            ("advocate", "name_contact"): "ADVOCATE NAME / CONTACT NO",
+            ("case", "court_name"): "COURT",
+            ("case", "judge_name"): "JUDGE",
+            ("case_status", "case_status_name"): "CASE STATUS",
+            ("case", "filing_date"): "INSTITUTION DATE",
+            ("case_proceeding", "hearing_date"): "NEXT HEARING DATE",
+            ("case_proceeding", "disputed_amount"): "DISPUTED AMOUNT",
+            ("case_proceeding", "deferred_amount"): "DEFERRED AMOUNT",
+            ("case_proceeding", "recovered_amount"): "RECOVERABLE AMOUNT",
+            ("case", "reference_number"): "REFERENCE NO",
+            ("case", "file_number"): "FILE NO",
+            ("case", "computer_number"): "COMPUTER NO",
+            ("case", "computer_date"): "COMPUTER DATE",
+            ("case", "diary_number"): "DIARY NO",
+            ("case", "diary_date"): "DIARY DATE",
+            ("case", "printing_date"): "PRINTING DATE",
+            ("case", "remarks"): "REMARKS",
+            ("lms_user", "user_name"): "ENTERED BY",
+            ("case", "document_name"): "ATTACHED DOCUMENT",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
+    if request.entity == "case" and "initiated cases" in request.title.casefold():
+        labels = {
+            ("case", "file_number"): "FILE NO",
+            ("case", "case_number"): "CASE NO / CASE ID",
+            ("case", "fir_number"): "FIR NO",
+            ("case", "fir_date"): "FIR DATE",
+            ("case", "police_station"): "POLICE STATION",
+            ("case", "title"): "CASE TITLE",
+            ("case", "plaintiff"): "PLAINTIFF",
+            ("case", "defendant"): "DEFENDANT",
+            ("advocate", "name"): "ADVOCATE",
+            ("case", "court_name"): "COURT",
+            ("case", "filing_date"): "INST. DATE",
+            ("case", "added_datetime"): "ENTRY DATE",
+            ("case", "counsel_engaged_label"): "COUNSEL ENGAGED",
+            ("case_status", "case_status_name"): "STATUS",
+            ("subdivision_hierarchy", "subdivision_name"): "SUBDIVISION",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "region_name"): "REGION",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
+    if request.entity == "case" and "decided cases" in request.title.casefold():
+        labels = {
+            ("case", "office_name"): "OFFICE",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "subdivision_name"): "SUB DIVISION",
+            ("case", "party_office_name"): "PARTY OFFICE",
+            ("case", "plaintiff"): "PLAINTIFF",
+            ("case", "defendant"): "DEFENDANT",
+            ("case", "case_type"): "CASE TYPE",
+            ("case", "case_number"): "CASE NO",
+            ("case", "title"): "CASE TITLE",
+            ("nature_of_case", "nature_of_case_name"): "NATURE OF CASE",
+            ("nature_of_dispute", "nature_of_dispute_name"): "NATURE OF DISPUTE",
+            ("advocate", "name"): "ADVOCATE",
+            ("case", "court_name"): "COURT NAME",
+            ("case", "judge_name"): "JUDGE NAME",
+            ("case_status", "case_status_name"): "CASE STATUS",
+            ("case", "filing_date"): "INSTITUTION DATE",
+            ("case", "decided_date_label"): "DECIDED DATE",
+            ("case_proceeding", "hearing_date"): "NEXT HEARING",
+            ("case", "reference_number"): "REFERENCE NO",
+            ("case", "file_number"): "FILE NO",
+            ("case", "computer_number"): "COMPUTER NO",
+            ("case", "computer_date"): "COMPUTER DATE",
+            ("case", "diary_number"): "DIARY NO",
+            ("case", "diary_date"): "DIARY DATE",
+            ("case", "printing_date"): "PRINTING DATE",
+            ("case", "remarks"): "REMARKS",
+            ("case", "advance_fee"): "ADVANCE FEE",
+            ("case", "total_fee"): "TOTAL FEE",
+            ("case", "full_fee"): "FULL FEE",
+            ("case", "remaining_fee"): "REMAINING FEE",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
+    if request.entity == "court_clerk" and "court clerk report" in request.title.casefold():
+        labels = {
+            ("court_clerk", "user_name"): "USER NAME",
+            ("court_clerk", "office_code"): "OFFICE CODE",
+            ("court_clerk", "office_name"): "OFFICE NAME",
+            ("court_clerk_designation", "designation_name"): "DESIGNATION",
+            ("court_clerk", "clerk_name"): "COURT CLERK NAME",
+            ("court_clerk", "mobile_no"): "MOBILE",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and "reconcile cases" in request.title.casefold():
         labels = {
             ("case", "reference_number"): "REFERENCE NO",
