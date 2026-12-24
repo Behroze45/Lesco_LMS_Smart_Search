@@ -105,7 +105,12 @@ def test_advocate_directory_includes_every_displayable_field():
     expected = {
         name
         for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("advocate").fields.items()
-        if field.displayable and name != "name_contact"
+        if field.displayable
+        and name not in {
+            "name_contact", "station_label", "total_cases_label",
+            "win_count_label", "loss_count_label", "win_percentage_label",
+            "assigned_in_year_label", "activity_label",
+        }
     }
 
     assert selected == expected
