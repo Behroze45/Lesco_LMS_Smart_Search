@@ -204,6 +204,6 @@ def test_oracle_registry_allows_case_to_latest_proceeding_status_via_approved_pa
     assert ORACLE_SCHEMA_REGISTRY.are_related("case", "proceeding_case_status")
     path = ORACLE_SCHEMA_REGISTRY.get_join_path("case", "proceeding_case_status")
     assert [relationship.name for relationship in path] == [
-        "case_proceeding_case",
+        "case_proceedings",
         "proceeding_case_status_lookup",
     ]
