@@ -73,7 +73,7 @@ def build_oracle_schema_registry() -> SchemaRegistry:
         for field_name, (label, data_type) in cibs_fields.items():
             case_fields[field_name] = FieldDefinition(
                 name=field_name, label=label, data_type=data_type,
-                displayable=False, filterable=True, sortable=True,
+                displayable=False, filterable=True, sortable=True, virtual=True,
             )
         entities["case"] = EntityDefinition(
             name="case", fields=MappingProxyType(case_fields),
