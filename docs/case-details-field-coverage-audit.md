@@ -129,3 +129,86 @@ This does **not** establish a relationship between either lookup's
 `CaseTypeId` and `Cases.CaseType`. No Civil/Criminal translation or
 CaseType label is inferred. The separate CaseType master/source remains an
 open item.
+
+## Smart Search projection alignment — 2026-12-24
+
+The Oracle Case Details request now has a dedicated screen projection instead of
+using the generic all-displayable-registry-fields expansion. It selects the
+35 data-backed column slots in the original grid order:
+
+1. Case Id
+2. Plaintiff
+3. Defendant
+4. Case Type
+5. Case No / Case ID
+6. FIR No
+7. FIR Date
+8. Police Station
+9. Nature of Case
+10. Nature of Dispute
+11. Advocate Name
+12. Court Name
+13. Judge Name
+14. Case Status
+15. Category
+16. Case Title
+17. Institution Date
+18. Next Hearing
+19. Disputed Amt
+20. Reference No
+21. File No
+22. Entry No
+23. Diary No
+24. Diary Date
+25. Computer No
+26. Computer Date
+27. Printing Date
+28. Entered By
+29. Remarks
+30. Deferred Amt
+31. Recovered Amt
+32. Circle
+33. Division
+34. Sub Division
+35. Party Office
+
+The original grid's row number is presentation-generated. Documents and Actions
+are controls rather than scalar fields; they are not fabricated as database
+values. Document rendering still requires a separately validated case-document
+relationship and safe View behavior. Actions remain unavailable in this
+read-only search application.
+
+Verified lookup labels are selected for Nature of Case, Nature of Dispute,
+Category (case-level CaseStatus), and Case Status (latest-proceeding
+CaseStatus). Advocate Name, Entered By, and subdivision hierarchy use the
+existing approved LEFT OUTER relationships. Latest proceeding values are
+currently selected by descending CaseProceedingId; parity with the LMS
+Next Hearing and amount rules is not yet proven.
+
+**Still unresolved and deliberately not translated from numeric IDs:**
+
+- Case Type: Cases.CaseType is numeric, but its exact Civil/Criminal lookup
+  master and key/label relationship have not been verified. The screen
+  projection must not display raw values such as 11 as if they were labels.
+- Court Name: the Cases-to-Courts key match was inadequate; output remains
+  NULL rather than an unverified court label.
+- Party Office: Cases PartyOfficeId references were not populated in the
+  recorded live validation; no case-to-party-office relationship is approved.
+- Documents: the exact case/document join and document-selection behavior have
+  not passed relationship validation.
+
+The captured Case Details grid has 38 headers: 35 data-backed slots above plus
+the UI row ordinal, Documents control, and Actions control. The 35-slot
+projection is therefore not a claim that all 38 headers are implemented.
+
+## LMS-wide module alignment status
+
+The authenticated inventory contains 35 unique LMS routes, 500 result-column
+labels, 279 form labels, 94 select controls, and 182 input controls. The
+current repository audit explicitly marks several report predicates,
+relationships, filters, and output derivations unresolved. The module suite
+must not be described as fully aligned until every route has a per-screen
+column/filter mapping, approved Oracle source, and representative row-level
+parity evidence. In particular, the existing reports-first reconciliation
+documents known gaps in Pending, Unattended, Initiated, Decided, Civil &
+Criminal by Reference, and other report families.
