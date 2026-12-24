@@ -134,7 +134,7 @@ open item.
 
 The Oracle Case Details request now has a dedicated screen projection instead of
 using the generic all-displayable-registry-fields expansion. It selects the
-35 data-backed column slots in the original grid order:
+35 non-UI display-column slots in the original grid order:
 
 1. Case Id
 2. Plaintiff
@@ -199,7 +199,7 @@ Next Hearing and amount rules is not yet proven.
 - Documents: the exact case/document join and document-selection behavior have
   not passed relationship validation.
 
-The captured Case Details grid has 38 headers: 35 data-backed slots above plus
+The captured Case Details grid has 38 headers: 35 non-UI display slots above plus
 the UI row ordinal, Documents control, and Actions control. The 35-slot
 projection is therefore not a claim that all 38 headers are implemented.
 
