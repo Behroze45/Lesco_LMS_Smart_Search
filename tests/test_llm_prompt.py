@@ -28,14 +28,13 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         )[0]
 
         self.assertIn("- case:", schema)
-        self.assertNotIn("- advocate:", schema)
-        self.assertNotIn("- case_status:", schema)
-        self.assertNotIn("- subdivision_hierarchy:", schema)
         self.assertNotIn("- consumer:", schema)
         self.assertNotIn("- tariff:", schema)
         self.assertIn("advocate", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("case_status", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("subdivision_hierarchy", prompt.split("QUERY CAPABILITIES", 1)[1])
+        self.assertIn("displayable=[", prompt.split("QUERY CAPABILITIES", 1)[1])
+        self.assertIn("case -> case_proceeding -> proceeding_case_status", prompt)
         self.assertIn("verified CaseStatus label 'Pending'", prompt)
         self.assertLess(len(prompt), 18000)
 
@@ -69,6 +68,20 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         )
         self.assertIn("return only case_number as a representative column", prompt)
         self.assertIn("Python applies the captured 35-column Case Details grid", prompt)
+        self.assertIn("proceeding_case_status", prompt)
+
+    def test_direction_case_action_prompt_exposes_only_outbound_approved_neighbors(self):
+        prompt = self._build_oracle_prompt("show direction case actions")
+        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
+            "Never invent fields or relationships.", 1
+        )[0]
+
+        self.assertIn("- direction_case_action:", schema)
+        self.assertIn("- direction_case:", schema)
+        self.assertIn("- office:", schema)
+        self.assertNotIn("- case:", schema)
+        self.assertIn("direction_case_action.DirectionCaseId -> direction_case.DirectionCaseId", prompt)
+        self.assertIn("base entity must be direction_case_action", prompt)
 
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
