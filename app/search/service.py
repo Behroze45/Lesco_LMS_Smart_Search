@@ -381,6 +381,7 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "plaintiff"),
         ("case", "defendant"),
         ("advocate", "name"),
+        ("case", "court_name"),
         ("case", "filing_date"),
         ("case_status", "case_status_name"),
         ("subdivision_hierarchy", "subdivision_name"),
@@ -607,23 +608,40 @@ def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
+        ("case", "office_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+        ("case", "party_office_name"),
         ("case", "plaintiff"),
         ("case", "defendant"),
+        ("case", "case_type"),
         ("case", "case_number"),
         ("case", "fir_number"),
         ("case", "fir_date"),
         ("case", "police_station"),
         ("case", "title"),
+        ("nature_of_case", "nature_of_case_name"),
+        ("nature_of_dispute", "nature_of_dispute_name"),
+        ("advocate", "name_contact"),
+        ("case", "court_name"),
+        ("case", "judge_name"),
+        ("case_status", "case_status_name"),
         ("case", "filing_date"),
+        ("case_proceeding", "hearing_date"),
+        ("case_proceeding", "disputed_amount"),
+        ("case_proceeding", "deferred_amount"),
+        ("case_proceeding", "recovered_amount"),
         ("case", "reference_number"),
+        ("case", "file_number"),
         ("case", "computer_number"),
         ("case", "computer_date"),
         ("case", "diary_number"),
         ("case", "diary_date"),
         ("case", "printing_date"),
         ("case", "remarks"),
-        ("advocate", "name"),
-        ("case_proceeding", "hearing_date"),
+        ("lms_user", "user_name"),
+        ("case", "document_name"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
@@ -669,10 +687,15 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "plaintiff"),
         ("case", "defendant"),
         ("advocate", "name"),
+        ("case", "court_name"),
         ("case", "filing_date"),
         ("case", "added_datetime"),
+        ("case", "counsel_engaged_label"),
         ("case_status", "case_status_name"),
-        ("case", "subdivision_code"),
+        ("subdivision_hierarchy", "subdivision_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "region_name"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
@@ -709,13 +732,27 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
+        ("case", "office_name"),
+        ("subdivision_hierarchy", "circle_name"),
+        ("subdivision_hierarchy", "division_name"),
+        ("subdivision_hierarchy", "subdivision_name"),
+        ("case", "party_office_name"),
         ("case", "plaintiff"),
         ("case", "defendant"),
+        ("case", "case_type"),
         ("case", "case_number"),
         ("case", "title"),
+        ("nature_of_case", "nature_of_case_name"),
+        ("nature_of_dispute", "nature_of_dispute_name"),
+        ("advocate", "name"),
+        ("case", "court_name"),
         ("case", "judge_name"),
+        ("case_status", "case_status_name"),
         ("case", "filing_date"),
+        ("case", "decided_date_label"),
+        ("case_proceeding", "hearing_date"),
         ("case", "reference_number"),
+        ("case", "file_number"),
         ("case", "computer_number"),
         ("case", "computer_date"),
         ("case", "diary_number"),
@@ -726,8 +763,6 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "total_fee"),
         ("case", "full_fee"),
         ("case", "remaining_fee"),
-        ("advocate", "name"),
-        ("case_proceeding", "hearing_date"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
@@ -805,9 +840,12 @@ def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
+        ("court_clerk", "user_name"),
+        ("court_clerk", "office_code"),
+        ("court_clerk", "office_name"),
+        ("court_clerk_designation", "designation_name"),
         ("court_clerk", "clerk_name"),
         ("court_clerk", "mobile_no"),
-        ("court_clerk_designation", "designation_name"),
     )
     entities = {
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
