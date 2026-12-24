@@ -1047,6 +1047,50 @@ def _apply_oracle_court_clerk_info_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_non_panel_advances_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Advocate Fees & Advances report."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(
+                r"\\badvocate\\s+fees?\\s*(?:&|and)\\s*advances?\\b",
+                user_query,
+                re.IGNORECASE,
+            )
+        )
+        and any(table.base_entity == "advocate" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_non_panel_advances_screen(plan: SearchPlan) -> SearchPlan:
+    """Project the Advocate Fees & Advances grid with its unverified count retained."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        "name",
+        "advocate_type",
+        "total_cases_label",
+        "total_fee",
+        "advance_fee",
+        "remaining_fee",
+    )
+    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+    columns = [
+        FieldReference(entity="advocate", field=name)
+        for name in screen_fields
+        if name in advocate.fields and advocate.fields[name].displayable
+    ]
+    updated_tables = [
+        table.model_copy(
+            update={"columns": columns, "title": "Advocate Fees & Advances"}
+        )
+        if table.base_entity == "advocate"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Advocate Efficiency Report on advocate records."""
     return (
@@ -1662,6 +1706,8 @@ def run_search(
         plan = _apply_oracle_party_offices_screen(plan)
     elif _is_color_wise_report_request(cleaned_query, plan):
         plan = _apply_oracle_color_wise_report_screen(plan)
+    elif _is_non_panel_advances_request(cleaned_query, plan):
+        plan = _apply_oracle_non_panel_advances_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_efficiency_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
