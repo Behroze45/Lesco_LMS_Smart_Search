@@ -1501,6 +1501,22 @@ def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
 def test_integrated_report_labels_match_original_lms_headers():
     from types import SimpleNamespace
 
+    diary_request = SimpleNamespace(
+        entity="case_proceeding", title="Daily Diary"
+    )
+    for (entity, field), expected in (
+        (("case_proceeding", "hearing_date"), "LAST DATE OF HEARING"),
+        (("case", "court_name"), "COURT"),
+        (("case_proceeding", "disputed_amount"), "AMOUNT INVOLVED"),
+        (("case_proceeding", "comments"), "PROCEEDINGS / ORDERS"),
+        (("case", "next_hearing_label"), "NEXT DATE"),
+        (("proceeding_case_status", "case_status_name"), "STATUS"),
+    ):
+        reference = SimpleNamespace(entity=entity, field=field)
+        assert _result_column_label(
+            diary_request, reference, ORACLE_SCHEMA_REGISTRY
+        ) == expected
+
     cases = {
         "Pending Cases": {
             ("case", "court_name"): "COURT",
