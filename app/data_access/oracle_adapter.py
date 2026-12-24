@@ -14,6 +14,7 @@ from sqlalchemy import (
     MetaData,
     Table,
     and_,
+    case,
     exists,
     func,
     literal_column,
@@ -431,36 +432,30 @@ class OracleReadOnlyDataAccess:
             f"in reflected table {table.name!r}."
         )
 
+    def _selected_expression(self, table: Table, entity_name: str, field):
+        """Build a selected value without exposing unresolved physical IDs."""
+        if entity_name == "advocate" and field.name == "name_contact":
+            name = self._column(table, "AdvocateName")
+            contact = self._column(table, "ContactNo")
+            return case(
+                (contact.is_not(None), name.concat(" / ").concat(contact)),
+                else_=name,
+            )
+        if field.virtual:
+            return literal_column("NULL")
+        return self._column(table, field.physical_column)
+
     def _build_statement(self, table: Table, request: OracleQuery):
         selected = []
         for index, item in enumerate(request.columns):
             field = self._registry.get_field(
                 request.entity, self._column_reference(request.entity, item).field
             )
-            if (
-                request.entity == "case"
-                and field.name in {
-                    "case_type",
-                    "category_label",
-                    "office_name",
-                    "court_name",
-                    "party_office_name",
-                    "consumer_name",
-                    "last_deferred_by",
-                    "reconcile_ro",
-                    "reconcile_orders",
-                    "first_deferred_date",
-                    "last_deferred_date",
-                    "withdrawn_amount",
-                    "still_deferred_amount",
-                    "reconcile_deferred_amount",
-                }
-            ):
-                selected.append(literal_column("NULL").label(f"result_{index}"))
-            else:
-                selected.append(
-                    self._column(table, field.physical_column).label(f"result_{index}")
+            selected.append(
+                self._selected_expression(table, request.entity, field).label(
+                    f"result_{index}"
                 )
+            )
         statement = select(*selected).select_from(table)
         conditions = [
             self._filter_expression(
@@ -1053,33 +1048,11 @@ class OracleReadOnlyDataAccess:
         for index, ref in enumerate(refs):
             target = ranked if ref.entity == "case_proceeding" else join_targets[ref.entity]
             field = self._registry.get_field(ref.entity, ref.field)
-            if (
-                ref.entity == "case"
-                and ref.field in {
-                    "case_type",
-                    "category_label",
-                    "office_name",
-                    "court_name",
-                    "party_office_name",
-                    "consumer_name",
-                    "last_deferred_by",
-                    "reconcile_ro",
-                    "reconcile_orders",
-                    "first_deferred_date",
-                    "last_deferred_date",
-                    "withdrawn_amount",
-                    "still_deferred_amount",
-                    "reconcile_deferred_amount",
-                }
-            ):
-                # The original LMS exposes Civil/Criminal labels, but Oracle's
-                # Cases.CaseType numeric codes have no verified label lookup yet.
-                # Preserve the UI column as NULL rather than leak an internal ID.
-                selected.append(literal_column("NULL").label(f"result_{index}"))
-            else:
-                selected.append(
-                    self._column(target, field.physical_column).label(f"result_{index}")
+            selected.append(
+                self._selected_expression(target, ref.entity, field).label(
+                    f"result_{index}"
                 )
+            )
         statement = (
             select(*selected)
             .select_from(
