@@ -805,6 +805,37 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_court_directory_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Add Court list."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(r"\\b(?:add\\s+court|court\\s+(?:list|details))\\b", user_query, re.IGNORECASE)
+        )
+        and any(table.base_entity == "court" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_court_directory_screen(plan: SearchPlan) -> SearchPlan:
+    """Project Court Name and preserve unresolved Category as a NULL column."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    court = ORACLE_SCHEMA_REGISTRY.get_entity("court")
+    screen_fields = ("category_label", "court_name")
+    columns = [
+        FieldReference(entity="court", field=name)
+        for name in screen_fields
+        if name in court.fields and court.fields[name].displayable
+    ]
+    updated_tables = [
+        table.model_copy(update={"columns": columns, "title": "Add Court"})
+        if table.base_entity == "court"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_direction_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Direction Cases report on direction-case records."""
     return (
@@ -1621,6 +1652,8 @@ def run_search(
         plan = _apply_oracle_daily_diary_screen(plan)
     elif _is_court_clerk_report_request(cleaned_query, plan):
         plan = _apply_oracle_court_clerk_report_screen(plan)
+    elif _is_court_directory_request(cleaned_query, plan):
+        plan = _apply_oracle_court_directory_screen(plan)
     elif _is_direction_cases_request(cleaned_query, plan):
         plan = _apply_oracle_direction_cases_screen(plan)
     elif _is_court_clerk_info_request(cleaned_query, plan):
