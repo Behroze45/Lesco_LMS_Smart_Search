@@ -261,6 +261,27 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "advocate" and "advocate efficiency report" in request.title.casefold():
+        labels = {
+            ("advocate", "advocate_type"): "ADVOCATE TYPE",
+            ("advocate", "name"): "ADVOCATE NAME",
+            ("advocate", "father_name"): "FATHER NAME",
+            ("advocate", "contact_no"): "CONTACT NO",
+            ("advocate", "station_label"): "STATION",
+            ("advocate", "appointment_type"): "APPOINTMENT TYPE",
+            ("advocate", "appointment_date"): "APPOINTMENT DATE",
+            ("advocate", "expiry_date"): "EXPIRY DATE",
+            ("advocate", "status"): "STATUS",
+            ("advocate", "total_cases_label"): "TOTAL",
+            ("advocate", "win_count_label"): "WIN",
+            ("advocate", "loss_count_label"): "LOSS",
+            ("advocate", "win_percentage_label"): "WIN %",
+            ("advocate", "assigned_in_year_label"): "ASSIGNED IN 2026",
+            ("advocate", "activity_label"): "ACTIVITY",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "court_clerk" and "court clerk report" in request.title.casefold():
         labels = {
             ("court_clerk", "user_name"): "USER NAME",
