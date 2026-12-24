@@ -262,6 +262,21 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "case" and "color wise cases report" in request.title.casefold():
+        labels = {
+            ("case", "case_number"): "CASE NO",
+            ("case", "title"): "CASE TITLE",
+            ("case", "filing_date"): "INSTITUTION DATE",
+            ("case", "reference_number"): "REFERENCE NO",
+            ("case", "plaintiff"): "PLAINTIFF",
+            ("case", "defendant"): "DEFENDANT",
+            ("case", "diary_number"): "DIARY NO",
+            ("case", "color_code_label"): "COLOR CODE",
+            ("case_proceeding", "disputed_amount"): "DISPUTED AMOUNT",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "party_office" and "party offices" in request.title.casefold():
         labels = {
             ("party_office", "party_office_name"): "PARTY OFFICE",
