@@ -1530,6 +1530,23 @@ def test_integrated_report_labels_match_original_lms_headers():
                 request, reference, ORACLE_SCHEMA_REGISTRY
             ) == expected
 
+    efficiency_request = SimpleNamespace(
+        entity="advocate", title="Advocate Efficiency Report"
+    )
+    for field, expected in (
+        ("station_label", "STATION"),
+        ("total_cases_label", "TOTAL"),
+        ("win_count_label", "WIN"),
+        ("loss_count_label", "LOSS"),
+        ("win_percentage_label", "WIN %"),
+        ("assigned_in_year_label", "ASSIGNED IN 2026"),
+        ("activity_label", "ACTIVITY"),
+    ):
+        reference = SimpleNamespace(entity="advocate", field=field)
+        assert _result_column_label(
+            efficiency_request, reference, ORACLE_SCHEMA_REGISTRY
+        ) == expected
+
     clerk_request = SimpleNamespace(entity="court_clerk", title="Court Clerk Report")
     for field, expected in (
         ("user_name", "USER NAME"),
