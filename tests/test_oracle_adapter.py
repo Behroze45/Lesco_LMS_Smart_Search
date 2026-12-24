@@ -104,6 +104,31 @@ def test_every_mapped_physical_module_field_accepts_typed_query_filters():
             )
 
 
+def test_advocate_name_contact_filter_matches_name_or_contact():
+    adapter = _adapter()
+    metadata = MetaData()
+    advocate_table = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric, primary_key=True),
+        Column("AdvocateName", String(200)),
+        Column("ContactNo", String(40)),
+    )
+    query = OracleQuery(
+        entity="advocate",
+        columns=("name_contact",),
+        filters=(OracleFilter("name_contact", "contains", "03001234567"),),
+    )
+    adapter._validate(query)
+    statement = adapter._build_statement(advocate_table, query)
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+    assert '"AdvocateInformation"."AdvocateName"' in sql
+    assert '"AdvocateInformation"."ContactNo"' in sql
+    assert " OR " in sql
+    assert "03001234567" in compiled.params.values()
+
+
 def test_oracle_lob_values_are_read_before_display():
     class FakeLob:
         def read(self):
