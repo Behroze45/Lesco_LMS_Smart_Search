@@ -897,10 +897,17 @@ def _apply_oracle_advocate_efficiency_screen(plan: SearchPlan) -> SearchPlan:
         "name",
         "father_name",
         "contact_no",
+        "station_label",
         "appointment_type",
         "appointment_date",
         "expiry_date",
         "status",
+        "total_cases_label",
+        "win_count_label",
+        "loss_count_label",
+        "win_percentage_label",
+        "assigned_in_year_label",
+        "activity_label",
     )
     advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
     columns = [
@@ -909,7 +916,7 @@ def _apply_oracle_advocate_efficiency_screen(plan: SearchPlan) -> SearchPlan:
         if name in advocate.fields and advocate.fields[name].displayable
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Advocate Efficiency Report"})
         if table.base_entity == "advocate"
         else table
         for table in plan.result_tables
@@ -943,7 +950,12 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
     columns = [
         FieldReference(entity="advocate", field=name)
         for name, definition in entity.fields.items()
-        if definition.displayable and name != "name_contact"
+        if definition.displayable
+        and name not in {
+            "name_contact", "station_label", "total_cases_label",
+            "win_count_label", "loss_count_label", "win_percentage_label",
+            "assigned_in_year_label", "activity_label",
+        }
     ]
     return plan.model_copy(update={
         "result_tables": [
@@ -986,7 +998,14 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
             FieldReference(entity=table.base_entity, field=name)
             for name, definition in entity.fields.items()
             if definition.displayable
-            and not (table.base_entity == "advocate" and name == "name_contact")
+            and not (
+                table.base_entity == "advocate"
+                and name in {
+                    "name_contact", "station_label", "total_cases_label",
+                    "win_count_label", "loss_count_label", "win_percentage_label",
+                    "assigned_in_year_label", "activity_label",
+                }
+            )
         ]
         if table.base_entity == "court_clerk":
             columns.append(
