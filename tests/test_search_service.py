@@ -356,6 +356,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
 
     def test_integrated_report_projections_retain_every_captured_data_column(self):
         from app.search.service import (
+            _apply_oracle_non_panel_advances_screen,
             _apply_oracle_advocate_efficiency_screen,
             _apply_oracle_archived_cases_screen,
             _apply_oracle_case_details_screen,
@@ -415,6 +416,11 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         clerk_info = _apply_oracle_court_clerk_info_screen(clerk).result_tables[0]
         self.assertEqual(clerk_info.title, "Court Clerk Info")
         self.assertEqual(len(clerk_info.columns), 4)
+        non_panel = _apply_oracle_non_panel_advances_screen(
+            plan("advocate")
+        ).result_tables[0]
+        self.assertEqual(non_panel.title, "Advocate Fees & Advances")
+        self.assertEqual(len(non_panel.columns), 6)
         advocate = plan("advocate")
         self.assertEqual(len(_apply_oracle_advocate_efficiency_screen(advocate).result_tables[0].columns), 15)
         proceedings = plan("case_proceeding")
