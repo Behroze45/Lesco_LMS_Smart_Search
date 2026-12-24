@@ -60,7 +60,7 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
             "All mapped profile fields may be displayed; sensitive values are not "
             "included in this prompt."
         )
-    if "advocate" in entity_scope:
+    if "advocate" in entity_scope and "case" not in entity_scope:
         return (
             "For standalone Advocate searches use advocate as base_entity. Include "
             "all mapped displayable Advocate UI fields when full details are asked. "
@@ -80,9 +80,6 @@ def build_prompt(
     response_language: str | None = None,
 ) -> str:
     user_request_json = json.dumps(user_query, ensure_ascii=False)
-    advocate_panel_guidance = (
-        "Use only advocate fields and relationships defined by the active database schema."
-    )
     query_capability_description = ""
     if getattr(settings, "database_type", "sqlite") == "oracle":
         prompt_entities = _prompt_entity_scope(user_query, clarified_entity)
