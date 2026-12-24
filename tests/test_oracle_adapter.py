@@ -62,6 +62,21 @@ def test_consumer_profile_query_uses_indexed_reference_number_and_exact_table_co
     assert "01-11561-0126100" in compiled.params.values()
 
 
+def test_all_mapped_consumer_profile_fields_accept_typed_query_filters():
+    adapter = _adapter()
+    fields = ORACLE_SCHEMA_REGISTRY.get_entity("consumer").fields
+
+    for field_name, field in fields.items():
+        value = 1 if field.data_type == "numeric" else "sample"
+        adapter._validate(
+            OracleQuery(
+                entity="consumer",
+                columns=("customer_id",),
+                filters=(OracleFilter(field_name, "equals", value),),
+            )
+        )
+
+
 def test_oracle_lob_values_are_read_before_display():
     class FakeLob:
         def read(self):
