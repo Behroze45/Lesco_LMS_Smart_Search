@@ -1628,7 +1628,7 @@ def test_case_details_labels_match_original_lms_grid():
         ("nature_of_case", "nature_of_case_name"): "Nature of Case",
         ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
         ("proceeding_case_status", "case_status_name"): "Case Status",
-        ("case_status", "case_status_name"): "Category",
+        ("case", "category_label"): "Category",
         ("case_proceeding", "hearing_date"): "Next Hearing",
         ("lms_user", "user_name"): "Entered By",
         ("subdivision_hierarchy", "circle_name"): "Circle",
