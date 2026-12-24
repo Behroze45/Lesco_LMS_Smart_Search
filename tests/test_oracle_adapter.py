@@ -1278,6 +1278,123 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
     assert 'latest_proceeding_case_status."CaseStatusId"' in sql
 
 
+def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("Plaintiff", String(100)),
+        Column("Defendant", String(100)),
+        Column("CaseName", String(200)),
+        Column("CaseStatusId", Numeric),
+        Column("NatureOfCaseId", Numeric),
+        Column("NatureOfDisputeId", Numeric),
+        Column("AdvocateId", Numeric),
+        Column("AddedBy", Numeric),
+        Column("SubdivisionCode", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("CaseStatusId", Numeric),
+        Column("DateOfHearing", Date),
+        Column("DisputedAmount", Numeric),
+    )
+    advocates = Table(
+        "AdvocateInformation",
+        metadata,
+        Column("AdvocateId", Numeric, primary_key=True),
+        Column("AdvocateName", String(100)),
+    )
+    case_statuses = Table(
+        "CaseStatus",
+        metadata,
+        Column("CaseStatusId", Numeric, primary_key=True),
+        Column("CaseStatusName", String(100)),
+    )
+    nature_cases = Table(
+        "NatureOfCase",
+        metadata,
+        Column("NatureOfCaseId", Numeric, primary_key=True),
+        Column("NatureOfCaseName", String(100)),
+    )
+    nature_disputes = Table(
+        "NatureOfDispute",
+        metadata,
+        Column("NatureOfDisputeId", Numeric, primary_key=True),
+        Column("NatureOfDisputeName", String(100)),
+    )
+    users = Table(
+        "Users",
+        metadata,
+        Column("UserId", Numeric, primary_key=True),
+        Column("UserName", String(100)),
+    )
+    hierarchy = Table(
+        "TBL_SUBDIV_HIERARCHY",
+        metadata,
+        Column("SUBDIV_CODE", String(20)),
+        Column("SUBDIV_NAME", String(100)),
+        Column("DIV_NAME", String(100)),
+        Column("CIR_NAME", String(100)),
+    )
+    request = OracleQuery(
+        entity="case",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case", "case_type"),
+            OracleFieldReference("case", "category_label"),
+            OracleFieldReference("case", "office_name"),
+            OracleFieldReference("case", "court_name"),
+            OracleFieldReference("case", "party_office_name"),
+            OracleFieldReference("nature_of_case", "nature_of_case_name"),
+            OracleFieldReference("nature_of_dispute", "nature_of_dispute_name"),
+            OracleFieldReference("advocate", "name"),
+            OracleFieldReference("proceeding_case_status", "case_status_name"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+            OracleFieldReference("case_proceeding", "disputed_amount"),
+            OracleFieldReference("lms_user", "user_name"),
+            OracleFieldReference("subdivision_hierarchy", "circle_name"),
+            OracleFieldReference("subdivision_hierarchy", "division_name"),
+            OracleFieldReference("subdivision_hierarchy", "subdivision_name"),
+        ),
+        filters=(OracleFilter("plaintiff", "contains", "Allah Ditta"),),
+        limit=100,
+    )
+    adapter._validate(request)
+    statement = adapter._build_latest_proceeding_statement(
+        {
+            "case": cases,
+            "case_proceeding": proceedings,
+            "advocate": advocates,
+            "proceeding_case_status": case_statuses,
+            "nature_of_case": nature_cases,
+            "nature_of_dispute": nature_disputes,
+            "lms_user": users,
+            "subdivision_hierarchy": hierarchy,
+        },
+        request,
+    )
+    sql = str(statement.compile(dialect=oracle.dialect()))
+
+    assert '"TBL_SUBDIV_HIERARCHY"' in sql
+    assert 'LEFT OUTER JOIN "AdvocateInformation"' in sql
+    assert 'LEFT OUTER JOIN "NatureOfCase"' in sql
+    assert 'LEFT OUTER JOIN "NatureOfDispute"' in sql
+    assert 'LEFT OUTER JOIN "Users"' in sql
+    assert "latest_proceeding_case_status" in sql
+    assert sql.count("NULL AS result_") == 6
+    assert '"Cases"."CaseType"' not in sql
+    assert '"Cases"."CourtId"' not in sql
+    assert '"Cases"."OfficeId"' not in sql
+    assert '"Cases"."PartyOfficeId"' not in sql
+
+
 def test_case_subdivision_hierarchy_join_explicitly_converts_lookup_code_to_number():
     adapter = _adapter()
     metadata = MetaData()
