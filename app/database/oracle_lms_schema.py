@@ -117,7 +117,10 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
-            color_code_label=OracleFieldMapping("CaseId", "Color Code", "text", filterable=False, sortable=False, virtual=True),
+            color_code_label=OracleFieldMapping(
+                "CaseId", "Color Code", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
             category=OracleFieldMapping("CaseStatusId", "Category", "numeric", displayable=False, filterable=False, sortable=False),
             category_label=OracleFieldMapping(
                 "Status", "Category", "text", filterable=False, sortable=False,
@@ -334,9 +337,18 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
             updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
-            nature_of_case_label=OracleFieldMapping("DirectionCaseId", "Nature of Case", "text", filterable=False, sortable=False, virtual=True),
-            forwarded_on_label=OracleFieldMapping("DirectionCaseId", "Court Order Forwarded By Manager Legal On", "date", filterable=False, sortable=False, virtual=True),
-            remarks_label=OracleFieldMapping("DirectionCaseId", "Remarks", "text", filterable=False, sortable=False, virtual=True),
+            nature_of_case_label=OracleFieldMapping(
+                "DirectionCaseId", "Nature of Case", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            forwarded_on_label=OracleFieldMapping(
+                "DirectionCaseId", "Court Order Forwarded By Manager Legal On", "date",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            remarks_label=OracleFieldMapping(
+                "DirectionCaseId", "Remarks", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
         ),
     ),
     "advocate_payment": OracleEntityMapping(
@@ -501,7 +513,10 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
             court_id=OracleFieldMapping("CourtId", "Court ID", "numeric"),
-            category_label=OracleFieldMapping("CourtId", "Category", "text", filterable=False, sortable=False, virtual=True),
+            category_label=OracleFieldMapping(
+                "CourtId", "Category", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
             court_name=OracleFieldMapping(
                 "CourtName", "Court Name", "text", sortable=True
             ),
@@ -635,8 +650,14 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text", sortable=True),
             division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text", sortable=True),
             subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text", sortable=True),
-            hierarchy_label=OracleFieldMapping("PARTYOFFICEID", "Circle / Division / Subdivision", "text", filterable=False, sortable=False, virtual=True),
-            instructions_label=OracleFieldMapping("PARTYOFFICEID", "Instructions", "text", filterable=False, sortable=False, virtual=True),
+            hierarchy_label=OracleFieldMapping(
+                "PARTYOFFICEID", "Circle / Division / Subdivision", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            instructions_label=OracleFieldMapping(
+                "PARTYOFFICEID", "Instructions", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
         ),
     ),
     "party_office_instruction": OracleEntityMapping(
