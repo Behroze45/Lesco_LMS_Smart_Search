@@ -134,7 +134,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         },
         "court_clerk": {"court_clerk_id", "clerk_name", "subdivision_code", "designation_id", "mobile_no", "office_address_id", "user_id_ref"},
         "court_clerk_designation": {"court_clerk_designation_id", "designation_name"},
-        "court": {"court_id", "court_name", "district_id", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"},
+        "court": {"court_id", "category_label", "court_name", "district_id", "status", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office": {"office_id", "office_name", "status", "subdivision_code", "added_by", "added_datetime", "updated_by", "updated_datetime"},
         "office_address": {"office_address_id", "office_name", "office_code", "office_address", "office_phone"},
         "area_of_practice": {"area_of_practice_id", "name", "status"},
