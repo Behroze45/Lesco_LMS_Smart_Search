@@ -262,6 +262,16 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "court_clerk" and "court clerk info" in request.title.casefold():
+        labels = {
+            ("court_clerk", "clerk_name"): "COURT CLERK",
+            ("court_clerk", "user_name"): "USER NAME",
+            ("court_clerk_designation", "designation_name"): "DESIGNATION",
+            ("court_clerk", "mobile_no"): "MOBILE NO",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "direction_case" and "direction cases" in request.title.casefold():
         labels = {
             ("direction_case", "file_number"): "FILE NO",
