@@ -166,6 +166,18 @@ class SchemaRegistry:
                     continue
                 visited.add(neighbor)
                 queue.append((neighbor, next_path))
+        for relationship in self._relationship_definitions.values():
+            if (
+                relationship.approved
+                and relationship.join_type == "left_outer"
+                and relationship.left_entity == second
+                and relationship.right_entity == first
+            ):
+                raise ValueError(
+                    "Cannot traverse this LEFT OUTER relationship from the "
+                    f"non-preserved side: {relationship.left_entity} is the "
+                    "preserved left entity."
+                )
         raise ValueError(f"No approved join path between {first} and {second}")
 
 
