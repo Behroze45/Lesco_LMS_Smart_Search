@@ -13,11 +13,11 @@ from typing import Any
 from sqlalchemy import (
     MetaData,
     Table,
-    inspect,
     and_,
     case,
     exists,
     func,
+    inspect,
     literal_column,
     or_,
     select,
