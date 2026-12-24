@@ -186,13 +186,13 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         if not field.virtual
         and not (
             (entity_name == "case" and field_name == "category")
-            or (entity_name == "advocate" and field_name == "name_contact")
         )
     )
     assert {
         name for name, field in ORACLE_ENTITIES["consumer"].fields.items()
         if field.filterable
-} == set(ORACLE_ENTITIES["consumer"].fields)
+    } == set(ORACLE_ENTITIES["consumer"].fields)
+    assert not ORACLE_ENTITIES["case"].fields["category"].filterable
     assert ORACLE_ENTITIES["case"].fields["document_path"].displayable
     assert ORACLE_ENTITIES["case"].fields["parties_info"].displayable
     assert ORACLE_ENTITIES["court_clerk"].fields["mobile_no"].displayable
@@ -215,7 +215,7 @@ def test_consumer_profile_mapping_covers_exact_customer_table_columns():
     assert all(field.displayable for field in entity.fields.values())
     assert {
         name for name, field in entity.fields.items() if field.filterable
-} == set(ORACLE_ENTITIES["consumer"].fields)
+    } == set(ORACLE_ENTITIES["consumer"].fields)
     assert not any(
         item.left_entity == "consumer" or item.right_entity == "consumer"
         for item in ORACLE_RELATIONSHIPS
