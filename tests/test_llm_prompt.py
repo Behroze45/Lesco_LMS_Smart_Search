@@ -34,7 +34,8 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("case_status", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("subdivision_hierarchy", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("case -> case_proceeding -> proceeding_case_status", prompt)
-        self.assertIn("verified CaseStatus label 'Pending'", prompt)
+        self.assertIn("Cases.CaseStatusId NOT IN (10, 11)", prompt)
+        self.assertIn("do not replace it with the lookup label 'Pending'", prompt)
         self.assertLess(len(prompt), 18000)
 
     def test_scoped_schema_retains_every_displayable_field_for_requested_entity(self):
