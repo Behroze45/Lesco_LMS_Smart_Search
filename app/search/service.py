@@ -440,74 +440,8 @@ def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
-    """Select Archived Cases columns and the verified case-level Category label."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    # UI-only controls (row number, documents, actions) are not database fields.
-    # Never display foreign-key values as if they were user-facing labels.
-    # UI Category is Cases.CaseStatusId; Case Type is a separate numeric code.
-    # Case Status is sourced from the latest CaseProceeding.CaseStatusId lookup.
-    case_fields = (
-        "case_id",
-        "plaintiff",
-        "defendant",
-        "case_number",
-        "category",
-        "case_type",
-        "court_name",
-        "party_office_name",
-        "fir_number",
-        "fir_date",
-        "police_station",
-        "judge_name",
-        "title",
-        "filing_date",
-        "reference_number",
-        "file_number",
-        "entry_number",
-        "diary_number",
-        "diary_date",
-        "computer_number",
-        "computer_date",
-        "printing_date",
-        "remarks",
-    )
-    related_fields = (
-        ("advocate", "name"),
-        ("lms_user", "user_name"),
-        ("case_status", "case_status_name"),
-        ("proceeding_case_status", "case_status_name"),
-        ("nature_of_case", "nature_of_case_name"),
-        ("nature_of_dispute", "nature_of_dispute_name"),
-        ("subdivision_hierarchy", "subdivision_name"),
-        ("subdivision_hierarchy", "division_name"),
-        ("subdivision_hierarchy", "circle_name"),
-        ("case_proceeding", "hearing_date"),
-        ("case_proceeding", "disputed_amount"),
-        ("case_proceeding", "deferred_amount"),
-        ("case_proceeding", "recovered_amount"),
-    )
-    case_entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
-    columns = [
-        FieldReference(entity="case", field=name)
-        for name in case_fields
-        if name in case_entity.fields and case_entity.fields[name].displayable
-    ]
-    for entity_name, field_name in related_fields:
-        entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
-        if field_name in entity.fields and entity.fields[field_name].displayable:
-            columns.append(FieldReference(entity=entity_name, field=field_name))
-
-    updated_tables = []
-    for table in plan.result_tables:
-        if table.base_entity != "case":
-            updated_tables.append(table)
-            continue
-        # Archived Cases is a UI route, not proof that CaseStatusName equals
-        # the literal text "Archived Cases". Preserve only user/model filters.
-        updated_tables.append(table.model_copy(update={"columns": columns}))
-    return plan.model_copy(update={"result_tables": updated_tables})
-
+    """Use the same captured 38-header grid as Case Details."""
+    return _apply_oracle_case_details_screen(plan, title="Archived Cases")
 
 def _is_cases_by_reference_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Civil & Criminal Cases by Reference screen."""
@@ -1022,7 +956,9 @@ def _is_oracle_case_details_request(user_query: str, plan: SearchPlan) -> bool:
     )
 
 
-def _apply_oracle_case_details_screen(plan: SearchPlan) -> SearchPlan:
+def _apply_oracle_case_details_screen(
+    plan: SearchPlan, *, title: str = "Case Details"
+) -> SearchPlan:
     """Project the original LMS Case Details fields in their captured order."""
     screen_fields = (
         ("case", "case_id"),
@@ -1066,7 +1002,7 @@ def _apply_oracle_case_details_screen(plan: SearchPlan) -> SearchPlan:
         for entity, field in screen_fields
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Case Details"})
+        table.model_copy(update={"columns": columns, "title": title})
         if table.base_entity == "case" else table
         for table in plan.result_tables
     ]
