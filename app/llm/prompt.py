@@ -63,7 +63,7 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
             "For standalone Advocate searches use advocate as the base_entity and "
             "search only advocate records unless the user explicitly asks for linked cases. "
             "Include all mapped Advocate UI fields when full details are requested. "
-            "Contact, CNIC, NTN, email, banking, document and fee fields remain "
+            "contact, CNIC, NTN, email, banking, document and fee fields remain "
             "available in Oracle results; never send database result rows or field "
             "values to the LLM. Python handles masked identifier routing."
         )
