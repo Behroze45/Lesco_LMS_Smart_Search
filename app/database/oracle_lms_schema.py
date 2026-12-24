@@ -291,7 +291,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             hearing_status=OracleFieldMapping("HearingDateStatus", "Hearing Status", "numeric", sortable=True),
             comments=OracleFieldMapping("Comments", "Proceeding Comments", "text"),
             case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
-            case_status_id=OracleFieldMapping("CaseStatusId", "Case Status ID", "numeric"),
+            case_status_id=OracleFieldMapping("CaseStatusId", "Case Status ID", "numeric", displayable=False),
             disputed_amount=OracleFieldMapping("DisputedAmount", "Disputed Amount", "numeric"),
             deferred_amount=OracleFieldMapping("DeferredAmount", "Deferred Amount", "numeric"),
             recovered_amount=OracleFieldMapping("RecoveredAmount", "Recoverable Amount", "numeric"),
