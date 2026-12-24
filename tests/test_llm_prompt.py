@@ -33,7 +33,7 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("advocate", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("case_status", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("subdivision_hierarchy", prompt.split("QUERY CAPABILITIES", 1)[1])
-        self.assertIn("case -> case_proceeding -> proceeding_case_status", prompt)
+        self.assertNotIn("case -> case_proceeding -> proceeding_case_status", prompt)
         self.assertIn("Cases.CaseStatusId NOT IN (10, 11)", prompt)
         self.assertIn("do not replace it with the lookup label 'Pending'", prompt)
         self.assertLess(len(prompt), 18000)
@@ -68,7 +68,8 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         )
         self.assertIn("return only case_number as a representative column", prompt)
         self.assertIn("Python applies the captured 35-column Case Details grid", prompt)
-        self.assertIn("proceeding_case_status", prompt)
+        self.assertIn("case_status", prompt)
+        self.assertNotIn("proceeding_case_status", prompt)
 
     def test_direction_case_action_prompt_exposes_only_outbound_approved_neighbors(self):
         prompt = self._build_oracle_prompt("show direction case actions")
