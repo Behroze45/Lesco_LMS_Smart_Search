@@ -21,13 +21,16 @@ def _prompt_entity_scope(
     if not requested:
         requested = {"case", "advocate", "consumer"}
 
-    # Include only one-hop approved relationships. This exposes every searchable
-    # field on the requested dataset and its directly related lookup/detail sets,
-    # without sending the entire LMS registry on every request.
+    # Include only directionally executable one-hop relationships. LEFT
+    # OUTER joins preserve the declared left/base entity; reverse traversal is
+    # not an available query shape.
     scoped = set(requested)
-    for relationship in ORACLE_SCHEMA_REGISTRY.relationships:
-        if relationship.intersection(requested):
-            scoped.update(relationship)
+    for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values():
+        if relationship.approved and relationship.left_entity in requested:
+            scoped.add(relationship.right_entity)
+    for pair in ORACLE_SCHEMA_REGISTRY.transitive_relationships:
+        if pair.intersection(requested):
+            scoped.update(pair)
     return scoped
 
 
@@ -130,6 +133,12 @@ def build_prompt(
                 for field_name, field in entity.fields.items()
                 if field.sortable
             )
+            + "]; displayable=["
+            + ", ".join(
+                field_name
+                for field_name, field in entity.fields.items()
+                if field.displayable
+            )
             + "]"
             for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
             if name in prompt_entities
@@ -142,25 +151,45 @@ def build_prompt(
             "projection after validation. Keep explicitly requested related-entity "
             "columns. Never enumerate full schemas in JSON."
         )
+        approved_relationships = sorted(
+            (
+                relationship
+                for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values()
+                if relationship.approved
+            ),
+            key=lambda relationship: relationship.name,
+        )
+        relationship_lines = [
+            (
+                f"- {relationship.left_entity}.{relationship.left_column} -> "
+                f"{relationship.right_entity}.{relationship.right_column} "
+                f"({relationship.cardinality}, {relationship.join_type}; "
+                f"base entity must be {relationship.left_entity})"
+            )
+            for relationship in approved_relationships
+        ]
+        multi_hop_lines = []
+        for pair in sorted(
+            ORACLE_SCHEMA_REGISTRY.transitive_relationships,
+            key=lambda value: sorted(value),
+        ):
+            first, second = sorted(pair)
+            path = ORACLE_SCHEMA_REGISTRY.get_join_path(first, second)
+            multi_hop_lines.append(
+                " -> ".join(
+                    [first, *(relationship.right_entity for relationship in path)]
+                )
+            )
         relationship_guidance = (
-            "Only these cross-entity relationships are approved: case to advocate "
-            "through a many-to-one LEFT OUTER JOIN that preserves every case, "
-            "including cases with no matched advocate; case to case_proceeding "
-            "through a one-to-many INNER relationship whose results are returned "
-            "as separate parent-case and related-proceeding tables with parent-key "
-            "pagination and bounded child retrieval; and court_clerk to "
-            "court_clerk_designation through a many-to-one LEFT OUTER JOIN; and "
-            "case to subdivision_hierarchy through a many-to-one LEFT OUTER JOIN "
-            "using explicit TO_NUMBER conversion on the validated numeric "
-            "VARCHAR2 SUBDIV_CODE lookup key. " 
-            "For case plus advocate, a single case-based result table may include "
-            "approved fields from both entities. For case plus proceedings, "
-            "request the case fields and proceeding fields in the same case-based "
-            "result table; Python splits the result into linked parent and child "
-            "tables. Do not reverse LEFT OUTER joins, invent other relationships, "
-            "or assume multi-hop/fan-out paths are supported. Keep case as the "
-            "base entity when the user asks for cases with advocate or proceeding "
-            "details."
+            "Approved directional joins only; the declared left entity is the "
+            "preserved/base side and reverse LEFT OUTER or one-to-many traversal "
+            "is forbidden. Exact approved edges:\\n"
+            + "\\n".join(relationship_lines)
+            + "\\nOnly these explicitly allowlisted multi-hop paths are enabled: "
+            + ("; ".join(multi_hop_lines) if multi_hop_lines else "none")
+            + ". For one-to-many case_proceedings, use parent-key pagination and "
+            "bounded child retrieval; do not flatten or multiply parent cases. "
+            "Never invent a relationship or join direction."
         )
         dataset_examples = (
             "Separate independent requested datasets into separate result_tables. "
