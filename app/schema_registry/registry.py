@@ -139,11 +139,15 @@ class SchemaRegistry:
         for relationship in self._relationship_definitions.values():
             if not relationship.approved:
                 continue
-            # All enabled joins preserve the left entity. Reverse traversal
-            # would require a different join contract and is deliberately denied.
             adjacency[relationship.left_entity].append(
                 (relationship.right_entity, relationship)
             )
+            # INNER joins preserve neither side and are executable in either
+            # direction. LEFT OUTER joins preserve the declared left entity.
+            if relationship.join_type == "inner":
+                adjacency[relationship.right_entity].append(
+                    (relationship.left_entity, relationship)
+                )
 
         queue = deque([(first, ())])
         visited = {first}
