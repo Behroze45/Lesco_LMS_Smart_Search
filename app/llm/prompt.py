@@ -8,8 +8,6 @@ from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.search.entity_intent import mentioned_entity_types
 
 
-
-
 def _prompt_entity_scope(
     user_query: str,
     clarified_entity: str | None,
@@ -62,10 +60,12 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
         )
     if "advocate" in entity_scope and "case" not in entity_scope:
         return (
-            "For standalone Advocate searches use advocate as base_entity. Include "
-            "all mapped displayable Advocate UI fields when full details are asked. "
-            "Sensitive values must never be sent to the LLM; Python handles masked "
-            "identifier routing."
+            "For standalone Advocate searches use advocate as the base_entity and "
+            "search only advocate records unless linked cases are explicitly requested. "
+            "Include all mapped Advocate UI fields when full details are requested. "
+            "Contact, CNIC, NTN, email, banking, document and fee fields remain "
+            "available in Oracle results; never send database result rows or field "
+            "values to the LLM. Python handles masked identifier routing."
         )
     return (
         "Use only captured LMS datasets and the approved relationships listed "
@@ -89,7 +89,10 @@ def build_prompt(
                 for field_name, field in ORACLE_ENTITIES[name].fields.items()
                 if field.displayable
             )
-            for name in sorted(prompt_entities)
+            for name in sorted(
+                mentioned_entity_types(user_query)
+                | ({clarified_entity} if clarified_entity else set())
+            )
             if name in ORACLE_ENTITIES
         )
         query_capability_description = "\n".join(
@@ -184,7 +187,8 @@ def build_prompt(
         allowed_entities = {"advocate", "case", "consumer"}
         module_guidance = (
             "Use only the development schema and its declared relationships. "
-            "Never invent fields, joins, or filter semantics."
+            "Never invent fields, joins, or filter semantics. "
+            "Use only advocate fields and relationships defined by the active database schema."
         )
     prompt = f"""
 You are the query planner for an electricity company's Legal Management System (LMS).
