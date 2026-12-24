@@ -143,7 +143,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             withdrawn_amount=OracleFieldMapping("CaseId", "Withdrawn", "numeric", filterable=False, sortable=False, virtual=True),
             still_deferred_amount=OracleFieldMapping("CaseId", "Still Deferred", "numeric", filterable=False, sortable=False, virtual=True),
             reconcile_deferred_amount=OracleFieldMapping("CaseId", "Deferred", "numeric", filterable=False, sortable=False, virtual=True),
-            status=OracleFieldMapping("Status", "Case Status", "numeric", displayable=False, filterable=False, sortable=False),
+            status=OracleFieldMapping("Status", "Case Status", "numeric", displayable=False, filterable=True, sortable=True),
             filing_date=OracleFieldMapping("InstitutionDate", "Institution Date", "date", sortable=True),
             file_number=OracleFieldMapping("FileNo", "File Number", "text", sortable=True),
             diary_number=OracleFieldMapping("DiaryNo", "Diary Number", "text", sortable=True),
