@@ -28,6 +28,7 @@ def _advocate_table():
         metadata,
         Column("AdvocateId", Numeric, primary_key=True),
         Column("AdvocateName", String(200)),
+        Column("ContactNo", String(50)),
         Column("FatherName", String(200)),
         Column("AdvocateType", String(100)),
         Column("AppointmentType", String(100)),
