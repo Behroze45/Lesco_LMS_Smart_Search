@@ -805,6 +805,51 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_direction_cases_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Direction Cases report on direction-case records."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\\bdirection\\s+cases?\\b", user_query, re.IGNORECASE))
+        and any(table.base_entity == "direction_case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_direction_cases_screen(plan: SearchPlan) -> SearchPlan:
+    """Project every captured Direction Cases data column from reviewed fields."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        "file_number",
+        "writ_petition_number",
+        "title",
+        "court_order_date",
+        "time_limit",
+        "received_on",
+        "nature_of_case",
+        "action_by",
+        "forwarded_on",
+        "concerned_office_remarks",
+        "connected_file_number",
+        "remarks",
+        "compliance_status",
+    )
+    entity = ORACLE_SCHEMA_REGISTRY.get_entity("direction_case")
+    columns = [
+        FieldReference(entity="direction_case", field=name)
+        for name in screen_fields
+        if name in entity.fields and entity.fields[name].displayable
+    ]
+    updated_tables = [
+        table.model_copy(
+            update={"columns": columns, "title": "Direction Cases"}
+        )
+        if table.base_entity == "direction_case"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_court_clerk_report_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Court Clerk Report on court-clerk records."""
     return (
@@ -1452,6 +1497,8 @@ def run_search(
         plan = _apply_oracle_daily_diary_screen(plan)
     elif _is_court_clerk_report_request(cleaned_query, plan):
         plan = _apply_oracle_court_clerk_report_screen(plan)
+    elif _is_direction_cases_request(cleaned_query, plan):
+        plan = _apply_oracle_direction_cases_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_efficiency_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
