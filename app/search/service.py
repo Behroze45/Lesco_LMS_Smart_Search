@@ -1028,17 +1028,17 @@ def _screen_primary_entity(user_query: str) -> str | None:
     """Return the record type that owns a captured single-grid LMS report."""
     query = user_query.casefold()
     if re.search(
-        r"\\b(case\\s+details?|archived\\s+cases?|pending\\s+cases?|"
-        r"unattended\\s+cases?|initiated\\s+cases?|decided\\s+cases?|"
-        r"cases?\\s+by\\s+reference|reconcile\\s+cases?|up\\s+to\\s+1\\s+lac)\\b",
+        r"\b(case\s+details?|archived\s+cases?|pending\s+cases?|"
+        r"unattended\s+cases?|initiated\s+cases?|decided\s+cases?|"
+        r"cases?\s+by\s+reference|reconcile\s+cases?|up\s+to\s+1\s+lac)\b",
         query,
     ):
         return "case"
-    if re.search(r"\\bdaily\\s+diary\\b", query):
+    if re.search(r"\bdaily\s+diary\b", query):
         return "case_proceeding"
-    if re.search(r"\\bcourt\\s+clerk\\s+report\\b", query):
+    if re.search(r"\bcourt\s+clerk\s+report\b", query):
         return "court_clerk"
-    if re.search(r"\\badvocate\\s+efficiency\\s+report\\b", query):
+    if re.search(r"\badvocate\s+efficiency\s+report\b", query):
         return "advocate"
     return None
 
