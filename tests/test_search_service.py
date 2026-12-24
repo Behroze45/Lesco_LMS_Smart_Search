@@ -32,6 +32,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
     def test_case_details_uses_original_lms_columns_not_all_registry_fields(self):
         from app.search.service import (
             _apply_oracle_case_details_screen,
+            _apply_oracle_color_wise_report_screen,
             _is_oracle_case_details_request,
         )
 
@@ -386,6 +387,9 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             )
 
         cases = plan("case")
+        color_report = _apply_oracle_color_wise_report_screen(cases).result_tables[0]
+        self.assertEqual(color_report.title, "Color Wise Cases Report")
+        self.assertEqual(len(color_report.columns), 9)
         party_offices = _apply_oracle_party_offices_screen(plan("party_office")).result_tables[0]
         self.assertEqual(party_offices.title, "Party Offices")
         self.assertEqual(len(party_offices.columns), 3)
