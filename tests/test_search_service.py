@@ -361,6 +361,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             _apply_oracle_court_clerk_report_screen,
             _apply_oracle_daily_diary_screen,
             _apply_oracle_decided_cases_screen,
+            _apply_oracle_direction_cases_screen,
             _apply_oracle_initiated_cases_screen,
             _apply_oracle_pending_cases_screen,
             _apply_oracle_reconcile_cases_screen,
@@ -398,6 +399,10 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(len(_apply_oracle_advocate_efficiency_screen(advocate).result_tables[0].columns), 15)
         proceedings = plan("case_proceeding")
         self.assertEqual(len(_apply_oracle_daily_diary_screen(proceedings).result_tables[0].columns), 10)
+        directions = plan("direction_case")
+        direction_result = _apply_oracle_direction_cases_screen(directions).result_tables[0]
+        self.assertEqual(direction_result.title, "Direction Cases")
+        self.assertEqual(len(direction_result.columns), 13)
 
     def test_archived_cases_uses_same_original_lms_grid_projection(self):
         from app.search.service import _apply_oracle_archived_cases_screen
