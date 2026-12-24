@@ -149,31 +149,34 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
     for entity, fields in expected.items():
         assert fields.issubset(ORACLE_ENTITIES[entity].fields)
 
+    hidden_case_ids = {
+        "category", "status", "case_status_id", "nature_of_case_id",
+        "nature_of_dispute_id", "subdivision_code", "circle_code",
+        "advocate_id", "office_id", "court_id", "party_office_id", "added_by",
+    }
+    assert all(
+        not ORACLE_ENTITIES["case"].fields[name].displayable
+        for name in hidden_case_ids
+    )
     assert all(
         field.displayable
         for entity_name, entity in ORACLE_ENTITIES.items()
         for field in entity.fields.values()
         if not (
-            entity_name == "case"
-            and field.column in {"CourtId", "OfficeId", "PartyOfficeId", "AddedBy"}
+            entity_name == "case" and field.name in hidden_case_ids
         )
-        and not (entity_name == "lms_user" and field.column == "UserId")
-        and not (entity_name == "proceeding_case_status" and field.column == "CaseStatusId")
+        and not (entity_name == "lms_user" and field.name == "user_id")
+        and not (entity_name == "proceeding_case_status" and field.name == "case_status_id")
     )
     assert all(
         field.filterable
         for entity_name, entity in ORACLE_ENTITIES.items()
         if entity_name != "consumer"
         for field_name, field in entity.fields.items()
-        if not (
-            entity_name == "case"
-            and field_name in {
-                "case_type", "category_label", "office_name", "court_name", "party_office_name",
-                "consumer_name", "last_deferred_by", "reconcile_ro",
-                "reconcile_orders", "first_deferred_date", "last_deferred_date",
-                "withdrawn_amount", "still_deferred_amount",
-                "reconcile_deferred_amount",
-            }
+        if not field.virtual
+        and not (
+            (entity_name == "case" and field_name in {"category", "status"})
+            or (entity_name == "advocate" and field_name == "name_contact")
         )
     )
     assert {
