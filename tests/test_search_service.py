@@ -77,6 +77,44 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             result.result_tables[0].filters[0].value, "Allah Ditta"
         )
 
+    def test_explicit_case_intent_keeps_lookup_table_from_becoming_base_dataset(self):
+        from app.search.service import _align_oracle_plan_base_entities
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="TBL_SUBDIV_HIERARCHY",
+                    base_entity="subdivision_hierarchy",
+                    columns=[
+                        FieldReference(
+                            entity="subdivision_hierarchy",
+                            field="subdivision_name",
+                        )
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="plaintiff",
+                            operator="contains",
+                            value="Allah Ditta",
+                        )
+                    ],
+                )
+            ],
+            explanation="Planner incorrectly selected a lookup as the dataset.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(plan, {"case"})
+
+        table = aligned.result_tables[0]
+        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(table.filters[0].entity, "case")
+        self.assertEqual(table.filters[0].field, "plaintiff")
+        self.assertEqual(table.filters[0].value, "Allah Ditta")
+
     def test_archived_cases_uses_same_original_lms_grid_projection(self):
         from app.search.service import _apply_oracle_archived_cases_screen
 
