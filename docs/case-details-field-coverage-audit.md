@@ -179,8 +179,10 @@ relationship and safe View behavior. Actions remain unavailable in this
 read-only search application.
 
 Verified lookup labels are selected for Nature of Case, Nature of Dispute,
-Category (case-level CaseStatus), and Case Status (latest-proceeding
-CaseStatus). Advocate Name, Entered By, and subdivision hierarchy use the
+and Case Status (latest-proceeding CaseStatus). Category is retained as a
+separate empty display slot because the UI-to-Oracle audit has not established
+its source or label semantics; it must not duplicate CaseStatus or expose a
+numeric code. Advocate Name, Entered By, and subdivision hierarchy use the
 existing approved LEFT OUTER relationships. Latest proceeding values are
 currently selected by descending CaseProceedingId; parity with the LMS
 Next Hearing and amount rules is not yet proven.
