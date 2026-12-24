@@ -810,7 +810,7 @@ def _is_court_directory_request(user_query: str, plan: SearchPlan) -> bool:
     return (
         settings.database_type == "oracle"
         and bool(
-            re.search(r"\\b(?:add\\s+court|court\\s+(?:list|details))\\b", user_query, re.IGNORECASE)
+            re.search(r"\b(?:add\s+court|court\s+(?:list|details))\b", user_query, re.IGNORECASE)
         )
         and any(table.base_entity == "court" for table in plan.result_tables)
     )
