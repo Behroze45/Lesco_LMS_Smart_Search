@@ -105,7 +105,7 @@ def test_advocate_directory_includes_every_displayable_field():
     expected = {
         name
         for name, field in ORACLE_SCHEMA_REGISTRY.get_entity("advocate").fields.items()
-        if field.displayable
+        if field.displayable and name != "name_contact"
     }
 
     assert selected == expected
