@@ -78,7 +78,10 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         )
 
     def test_explicit_case_intent_keeps_lookup_table_from_becoming_base_dataset(self):
-        from app.search.service import _align_oracle_plan_base_entities
+        from app.search.service import (
+            _align_oracle_plan_base_entities,
+            _apply_oracle_case_details_screen,
+        )
 
         plan = SearchPlan(
             result_tables=[
@@ -108,9 +111,12 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
             aligned = _align_oracle_plan_base_entities(plan, {"case"})
+            aligned = _apply_oracle_case_details_screen(aligned)
 
         table = aligned.result_tables[0]
         self.assertEqual(table.base_entity, "case")
+        self.assertEqual(table.title, "Case Details")
+        self.assertEqual(len(table.columns), 35)
         self.assertEqual(table.filters[0].entity, "case")
         self.assertEqual(table.filters[0].field, "plaintiff")
         self.assertEqual(table.filters[0].value, "Allah Ditta")
