@@ -117,6 +117,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             case_id=OracleFieldMapping("CaseId", "Case ID", "numeric"),
             case_number=OracleFieldMapping("CaseNo", "Case Number", "text", sortable=True),
             title=OracleFieldMapping("CaseName", "Case Title", "text", sortable=True),
+            color_code_label=OracleFieldMapping("CaseId", "Color Code", "text", filterable=False, sortable=False, virtual=True),
             category=OracleFieldMapping("CaseStatusId", "Category", "numeric", displayable=False, filterable=False, sortable=False),
             category_label=OracleFieldMapping(
                 "Status", "Category", "text", filterable=False, sortable=False,
