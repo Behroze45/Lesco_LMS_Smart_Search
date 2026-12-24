@@ -49,9 +49,11 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
         )
     if "pending case" in lowered:
         return (
-            "Pending Cases is a captured case report: use case as base_entity; "
-            "enforce the verified CaseStatus label 'Pending' through the approved "
-            "case_status lookup, never a guessed numeric status. Use mapped case "
+            "Pending Cases is a captured case report: use case as base_entity. "
+            "Python enforces the live-reconciled predicate Cases.CaseStatusId NOT IN "
+            "(10, 11) as two ANDed numeric exclusions; do not replace it with the "
+            "lookup label 'Pending'. Use the CaseStatus lookup only to display the "
+            "row's status. Use mapped case "
             "fields, Advocate Name through the approved case-to-advocate LEFT JOIN, "
             "and subdivision/division/circle/region labels through the approved "
             "case-to-subdivision_hierarchy LEFT JOIN. Keep unmatched lookup labels "
