@@ -354,7 +354,7 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
             if required not in filters:
                 filters.append(required)
         updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters, "title": "Pending Cases"})
+            table.model_copy(update={"columns": columns, "filters": filters, "title": "Cases up to 1 Lac"})
         )
     return plan.model_copy(update={"result_tables": updated_tables})
 
@@ -938,7 +938,7 @@ def _apply_oracle_advocate_directory_columns(plan: SearchPlan) -> SearchPlan:
     columns = [
         FieldReference(entity="advocate", field=name)
         for name, definition in entity.fields.items()
-        if definition.displayable
+        if definition.displayable and name != "name_contact"
     ]
     return plan.model_copy(update={
         "result_tables": [
