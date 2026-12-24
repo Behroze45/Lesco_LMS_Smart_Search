@@ -19,6 +19,7 @@ class FieldDefinition:
     filterable: bool = False
     sortable: bool = False
     physical_column: str | None = None
+    virtual: bool = False
 
 
 @dataclass(frozen=True, slots=True)
