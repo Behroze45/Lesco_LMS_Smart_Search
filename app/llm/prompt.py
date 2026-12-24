@@ -166,6 +166,14 @@ def build_prompt(
             "Separate independent requested datasets into separate result_tables. "
             "Do not imply that one dataset is related to another."
         )
+        base_entity_guidance = (
+            "Every result table base_entity must be one of the record types "
+            "explicitly named by the user. Lookup/support entities such as "
+            "subdivision_hierarchy, case_status and nature lookups may only be "
+            "selected as related fields through approved joins; never return "
+            "them as standalone datasets unless the user explicitly asks for "
+            "that lookup dataset. Physical Oracle table names are never entity names."
+        )
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. You MUST clarify "
             "instead of guessing whether the user means an advocate, consumer, case, "
@@ -256,6 +264,7 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - Understand Urdu/Roman Urdu synonyms and normalize Urdu numerals.
 - Return only requested columns. {detail_guidance} Technical identifiers may be shown when explicitly requested.
 - {module_guidance}
+- {base_entity_guidance}
 - {relationship_guidance}
 - Sort only when requested.
   Default limit: {settings.query_default_limit}.
