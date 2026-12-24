@@ -314,7 +314,9 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("direction_case", "received_on"): "COURT ORDER RECEIVED ON",
             ("direction_case", "nature_of_case_label"): "NATURE OF CASE",
             ("direction_case", "action_by"): "ACTION BY",
-            ("direction_case", "forwarded_on_label"): "COURT ORDER FORWARDED BY MANAGER LEGAL ON",
+            (
+                "direction_case", "forwarded_on_label"
+            ): "COURT ORDER FORWARDED BY MANAGER LEGAL ON",
             ("direction_case", "concerned_office_remarks"): "REMARKS BY CONCERNED OFFICE",
             ("direction_case", "connected_file_number"): "CONNECTED CASE_FILE NO",
             ("direction_case", "remarks_label"): "REMARKS",
