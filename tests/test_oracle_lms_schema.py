@@ -24,7 +24,8 @@ def _table(name, columns, primary_key=(), type_overrides=None, include_mapped=Tr
             # Several logical display placeholders intentionally share a
             # physical source column. Preserve the first reviewed physical
             # type rather than allowing a later placeholder to overwrite it.
-            logical_types.setdefault(field.column, field.data_type)
+            if not field.virtual:
+                logical_types.setdefault(field.column, field.data_type)
     oracle_types = {
         "text": "VARCHAR2",
         "numeric": "NUMBER",
