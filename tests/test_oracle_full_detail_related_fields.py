@@ -76,9 +76,9 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
         for column in expanded.result_tables[0].columns
     }
 
-    assert ("case", "category") in selected
+    assert ("case", "category_label") in selected
     assert ("case", "case_type") in selected
-    assert ("case_status", "case_status_name") in selected
+    assert ("proceeding_case_status", "case_status_name") in selected
     assert ("proceeding_case_status", "case_status_name") in selected
     assert ("case", "case_number") in selected
     assert ("case", "file_number") in selected
