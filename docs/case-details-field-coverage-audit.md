@@ -29,7 +29,7 @@ Status: initial reconciliation of the original LMS Case Details screen against t
 | Advocate Name | Approved `Cases.AdvocateId -> AdvocateInformation.AdvocateId` path | Relationship approved; field selection/result projection needs coverage verification |
 | Court Name | Candidate `Cases.CourtId -> Courts.CourtId` | Not approved: live key coverage was insufficient |
 | Judge Name | `Cases.JudgeName` | Mapped |
-| Case Status | `Cases.CaseStatusId` / `CaseStatus` lookup; separate `Cases.Status` also exists | Semantic distinction and display lookup must be resolved; do not substitute one for the other |
+| Case Status | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Direct case-level lookup is verified and is the Case Details/Archived display source; separate numeric `Cases.Status` is not substituted |
 | Category | No confirmed physical mapping | Unresolved; do not assume this means CaseStatus |
 | Case Title | `Cases.CaseName` | Mapped |
 | Institution Date | `Cases.InstitutionDate` | Mapped; source contains abnormal future dates, preserve raw source values |
@@ -67,7 +67,7 @@ The user ran `scripts.validate_oracle_case_detail_lookups` against the read-only
 
 Additional classification evidence: `NatureOfCase` contains 2 distinct non-null `CaseTypeId` values; `NatureOfDispute` contains 1. This does not establish that either column maps to `Cases.CaseType`; that mapping remains unresolved.
 
-**Decision:** key integrity and reference coverage are verified for the three case lookup tables, but user-facing label mappings are not yet enabled. Their actual key/label values and active-status semantics must be inspected first. Courts, Offices, and Circle must not be joined to Cases on the current evidence.
+**Decision:** NatureOfCase, NatureOfDispute, and CaseStatus key integrity and user-facing labels are verified and enabled through direct approved lookup relationships. CaseType remains unresolved. Courts, Offices, and Party Office must not be joined to Cases on the current evidence.
 
 The next read-only inspection is implemented in `scripts/inspect_oracle_case_detail_lookup_values.py`. It reads only the 18, 29, and 45 lookup rows, including labels, status flags, and CaseTypeId classifications; it does not query case records or enable mappings.
 
@@ -99,7 +99,7 @@ The user ran `scripts.inspect_oracle_case_detail_lookup_values.py` against the r
 - `NatureOfDispute`: 45 rows, all active. Its non-NULL `CaseTypeId` is 3; 14 entries have NULL `CaseTypeId`.
 - Neither lookup's `CaseTypeId` classification has yet been proven to correspond to `Cases.CaseType`. Do not translate Civil or other CaseType labels to numeric values using these IDs.
 
-The lookup labels and active flags are now known, but a production search mapping still requires confirmation of the CaseType master/source and the correct semantics for NULL CaseTypeId entries. `CaseStatusId=13` is a verified lookup label, but it must not be conflated with the separate Pending Cases report predicate, whose total-count evidence did not match a simple CaseStatusId=13 filter.
+The lookup labels and active flags are now known, but a production search mapping still requires confirmation of the CaseType master/source and the correct semantics for NULL CaseTypeId entries. `CaseStatusId=13` is the verified lookup label "Pending", but the Pending Cases report uses the separately count-reconciled predicate `Cases.CaseStatusId NOT IN (10, 11)` (LMS total 34,375), not a simple `CaseStatusId=13` filter.
 
 A new metadata-only discovery script, `scripts/discover_oracle_case_type_lookup.py`, searches `ALL_TAB_COLUMNS` for tables and columns whose names indicate CaseType/category metadata. It does not query business rows or enable a mapping. Its output is the next evidence needed to identify the correct master table and label column.
 
@@ -180,10 +180,10 @@ relationship and safe View behavior. Actions remain unavailable in this
 read-only search application.
 
 Verified lookup labels are selected for Nature of Case, Nature of Dispute,
-and Case Status (latest-proceeding CaseStatus). Category is retained as a
-separate empty display slot because the UI-to-Oracle audit has not established
-its source or label semantics; it must not duplicate CaseStatus or expose a
-numeric code. Advocate Name, Entered By, and subdivision hierarchy use the
+and Case Status (direct Cases.CaseStatusId → CaseStatus lookup). Category is
+retained as a separate empty display slot because the UI-to-Oracle audit has
+not established its source or label semantics; it must not duplicate
+CaseStatus or expose a numeric code. Advocate Name, Entered By, and subdivision hierarchy use the
 existing approved LEFT OUTER relationships. Latest proceeding values are
 currently selected by descending CaseProceedingId; parity with the LMS
 Next Hearing and amount rules is not yet proven.
