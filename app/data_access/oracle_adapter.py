@@ -123,6 +123,22 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "case_proceeding" and "daily diary" in request.title.casefold():
+        labels = {
+            ("case_proceeding", "hearing_date"): "LAST DATE OF HEARING",
+            ("case", "case_number"): "CASE NO",
+            ("case", "reference_number"): "REFERENCE NO",
+            ("case", "title"): "CASE TITLE",
+            ("case", "court_name"): "COURT",
+            ("case_proceeding", "disputed_amount"): "AMOUNT INVOLVED",
+            ("case_proceeding", "comments"): "PROCEEDINGS / ORDERS",
+            ("case", "next_hearing_label"): "NEXT DATE",
+            ("proceeding_case_status", "case_status_name"): "STATUS",
+            ("case", "remarks"): "REMARKS",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and "pending cases" in request.title.casefold():
         labels = {
             ("case", "case_number"): "CASE NO / CASE ID",
