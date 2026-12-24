@@ -34,7 +34,7 @@ Captured filters: Institution Date From/To, Entry Date From/To, Next Hearing Fro
 | Next Hearing From/To | `CaseProceeding.DateOfHearing` | Approved case–proceeding relationship exists; report's selection rule across multiple proceedings is unresolved |
 | Advocate | `Cases.AdvocateId` / `AdvocateInformation.AdvocateName` | Approved relationship; matching semantics (exact/prefix) not captured |
 
-**Open report logic:** “Pending” predicate, status exclusions, whether the date filters apply to case or proceeding dates, and the report's ordering are not established by the UI capture.
+**Validated report predicate:** live count reconciliation established `Cases.CaseStatusId NOT IN (10, 11)`, matching the LMS total of 34,375. Do not replace this with `CaseStatusId = 13` or `CaseStatusName = 'Pending'`; the latter is only one lookup label. **Still open:** whether date filters apply to case or proceeding dates, exact boundary semantics, next-hearing row selection, and report ordering.
 
 ## 2. Unattended Cases — `/app/lms/unattended-cases`
 
