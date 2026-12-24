@@ -947,6 +947,41 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _align_oracle_plan_base_entities(
+    plan: SearchPlan, explicit_entities: set[str]
+) -> SearchPlan:
+    """Keep planner result datasets anchored to record types named by the user.
+
+    Supporting lookup entities may supply related columns, but must not replace
+    the requested LMS record type as the result-table base. A single explicit
+    entity is authoritative; with multiple explicit entities, reject any
+    unrequested helper entity as a standalone dataset.
+    """
+    if settings.database_type != "oracle" or not explicit_entities:
+        return plan
+
+    if len(explicit_entities) == 1:
+        requested_entity = next(iter(explicit_entities))
+        result_tables = [
+            table.model_copy(update={"base_entity": requested_entity})
+            if table.base_entity != requested_entity else table
+            for table in plan.result_tables
+        ]
+        return plan.model_copy(update={"result_tables": result_tables})
+
+    unexpected = {
+        table.base_entity for table in plan.result_tables
+        if table.base_entity not in explicit_entities
+    }
+    if unexpected:
+        names = ", ".join(sorted(unexpected))
+        raise ValueError(
+            "The search planner selected supporting data as a standalone "
+            f"dataset ({names}); use only the LMS record types named in the request."
+        )
+    return plan
+
+
 def _is_oracle_case_details_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured 38-column Case Details grid."""
     return (
@@ -1209,6 +1244,9 @@ def run_search(
     plan = outcome.search_plan
     if plan is None:
         raise ValueError("The search planner did not provide a search plan.")
+
+    if settings.database_type == "oracle":
+        plan = _align_oracle_plan_base_entities(plan, explicit_entities)
 
     if (
         settings.database_type == "oracle"
