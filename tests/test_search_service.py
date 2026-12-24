@@ -115,6 +115,40 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(table.filters[0].field, "plaintiff")
         self.assertEqual(table.filters[0].value, "Allah Ditta")
 
+    def test_pending_cases_uses_live_report_status_exclusions_not_pending_label(self):
+        from app.search.service import _apply_oracle_pending_cases_screen
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Pending Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case_status",
+                            field="case_status_name",
+                            operator="equals",
+                            value="Pending",
+                        )
+                    ],
+                )
+            ],
+            explanation="Pending Cases report.",
+        )
+        result = _apply_oracle_pending_cases_screen(plan)
+        filters = result.result_tables[0].filters
+        self.assertEqual(
+            {
+                (item.entity, item.field, item.operator, item.value)
+                for item in filters
+            },
+            {
+                ("case", "case_status_id", "not_equals", 10),
+                ("case", "case_status_id", "not_equals", 11),
+            },
+        )
+
     def test_archived_cases_uses_same_original_lms_grid_projection(self):
         from app.search.service import _apply_oracle_archived_cases_screen
 
