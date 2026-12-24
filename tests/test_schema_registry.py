@@ -213,4 +213,4 @@ def test_oracle_registry_allows_case_to_latest_proceeding_status_via_approved_pa
     assert not ORACLE_SCHEMA_REGISTRY.are_related("advocate", "case")
     assert ORACLE_SCHEMA_REGISTRY.are_related("direction_case_action", "direction_case")
     assert not ORACLE_SCHEMA_REGISTRY.are_related("direction_case", "direction_case_action")
-    assert not ORACLE_SCHEMA_REGISTRY.are_related("case_proceeding", "case")
+    assert ORACLE_SCHEMA_REGISTRY.are_related("case_proceeding", "case")
