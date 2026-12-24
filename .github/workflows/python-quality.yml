@@ -29,7 +29,7 @@ jobs:
           enable-cache: true
 
       - name: Install locked dependencies
-        run: uv sync --frozen --all-groups --no-install-project
+        run: uv sync --all-groups --no-install-project
 
       - name: Run Ruff
         run: uv run --no-sync ruff check app tests scripts
