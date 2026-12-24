@@ -1936,3 +1936,29 @@ def test_case_details_labels_match_original_lms_grid():
             detail_request, reference, ORACLE_SCHEMA_REGISTRY
         ) == expected
 
+def test_every_displayable_physical_oracle_field_is_query_filterable():
+    """Every directly mapped LMS field shown to users must support query filters."""
+    from app.database.oracle_lms_schema import ORACLE_ENTITIES
+
+    adapter = _adapter()
+    for entity_name, entity in ORACLE_ENTITIES.items():
+        for field_name, field in entity.fields.items():
+            if not field.displayable or field.virtual:
+                continue
+
+            assert field.filterable, (
+                f"{entity_name}.{field_name} is displayed in LMS results "
+                "but cannot be used as a natural-language query filter"
+            )
+            value = (
+                1 if field.data_type == "numeric"
+                else "2025-01-01" if field.data_type == "date"
+                else "sample"
+            )
+            adapter._validate(
+                OracleQuery(
+                    entity=entity_name,
+                    columns=(field_name,),
+                    filters=(OracleFilter(field_name, "equals", value),),
+                )
+            )
