@@ -77,6 +77,47 @@ class OracleQuery:
 
 def _result_column_label(request, item, registry: SchemaRegistry) -> str:
     """Return the original LMS grid heading for a selected Oracle field."""
+    if request.entity == "case" and "case details" in request.title.casefold():
+        labels = {
+            ("case", "case_id"): "Case Id",
+            ("case", "plaintiff"): "Plaintiff",
+            ("case", "defendant"): "Defendant",
+            ("case", "case_type"): "Case Type",
+            ("case", "case_number"): "Case No / Case ID",
+            ("case", "fir_number"): "FIR No",
+            ("case", "fir_date"): "FIR Date",
+            ("case", "police_station"): "Police Station",
+            ("nature_of_case", "nature_of_case_name"): "Nature of Case",
+            ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
+            ("advocate", "name"): "Advocate Name",
+            ("case", "court_name"): "Court Name",
+            ("case", "judge_name"): "Judge Name",
+            ("proceeding_case_status", "case_status_name"): "Case Status",
+            ("case_status", "case_status_name"): "Category",
+            ("case", "title"): "Case Title",
+            ("case", "filing_date"): "Institution Date",
+            ("case_proceeding", "hearing_date"): "Next Hearing",
+            ("case_proceeding", "disputed_amount"): "Disputed Amt",
+            ("case", "reference_number"): "Reference No",
+            ("case", "file_number"): "File No",
+            ("case", "entry_number"): "Entry No",
+            ("case", "diary_number"): "Diary No",
+            ("case", "diary_date"): "Diary Date",
+            ("case", "computer_number"): "Computer No",
+            ("case", "computer_date"): "Computer Date",
+            ("case", "printing_date"): "Printing Date",
+            ("lms_user", "user_name"): "Entered By",
+            ("case", "remarks"): "Remarks",
+            ("case_proceeding", "deferred_amount"): "Deferred Amt",
+            ("case_proceeding", "recovered_amount"): "Recovered Amt",
+            ("subdivision_hierarchy", "circle_name"): "Circle",
+            ("subdivision_hierarchy", "division_name"): "Division",
+            ("subdivision_hierarchy", "subdivision_name"): "Sub Division",
+            ("case", "party_office_name"): "Party Office",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and "reconcile cases" in request.title.casefold():
         labels = {
             ("case", "reference_number"): "REFERENCE NO",
