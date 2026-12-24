@@ -529,7 +529,7 @@ def test_validate_oracle_mappings_rejects_physical_type_mismatch():
                 "Defendant", "JudgeName", "Remarks", "AdvocateId",
             ],
             ["CaseId"],
-            {"CaseType": "VARCHAR2"},
+            {"CaseNo": "NUMBER"},
         ),
         _table(
             "AdvocateInformation",
