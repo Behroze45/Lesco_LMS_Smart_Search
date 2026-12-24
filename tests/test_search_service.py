@@ -29,6 +29,54 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertTrue(_is_full_detail_request("is advocate ki saari details dikhao"))
         self.assertFalse(_is_full_detail_request("show pending cases"))
 
+    def test_case_details_uses_original_lms_columns_not_all_registry_fields(self):
+        from app.search.service import (
+            _apply_oracle_case_details_screen,
+            _is_oracle_case_details_request,
+        )
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Case Details",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="plaintiff",
+                            operator="contains",
+                            value="Allah Ditta",
+                        )
+                    ],
+                )
+            ],
+            explanation="Case details.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(
+                _is_oracle_case_details_request(
+                    "show case details for plaintiff allah ditta", plan
+                )
+            )
+            result = _apply_oracle_case_details_screen(plan)
+
+        columns = result.result_tables[0].columns
+        self.assertEqual(len(columns), 35)
+        self.assertEqual(
+            (columns[0].entity, columns[0].field), ("case", "case_id")
+        )
+        self.assertEqual(
+            (columns[-1].entity, columns[-1].field),
+            ("case", "party_office_name"),
+        )
+        self.assertEqual(
+            result.result_tables[0].filters[0].value, "Allah Ditta"
+        )
+
     def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
         from app.search.service import _apply_oracle_full_detail_columns
