@@ -271,6 +271,7 @@ _FULL_DETAIL_PATTERNS = (
     re.compile(r"\b(details?|information|record|profile)\b.{0,30}\b(all|complete|full)\b", re.IGNORECASE),
     re.compile(r"\b(saary|saari|sari|saray|tamam|mukammal|poori|puri)\s+(details?|maloomat|record|info)\b", re.IGNORECASE),
     re.compile(r"\b(complete|full)\s+(detail|info)\b", re.IGNORECASE),
+    re.compile(r"\b(?:case|advocate|consumer)\s+details?\b|\bdetails?\s+(?:of|for)\s+(?:the\s+)?(?:case|advocate|consumer)\b", re.IGNORECASE),
 )
 
 
