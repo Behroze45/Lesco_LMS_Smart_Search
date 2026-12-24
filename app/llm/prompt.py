@@ -106,7 +106,11 @@ def build_prompt(
         query_capability_description = "\n".join(
             f"- {name}: filterable=["
             + ", ".join(
-                f"{field_name}:{field.data_type}"
+                (
+                    f"{field_name}={field.label}:{field.data_type}"
+                    if name in requested_entities
+                    else f"{field_name}:{field.data_type}"
+                )
                 for field_name, field in entity.fields.items()
                 if field.filterable
             )
