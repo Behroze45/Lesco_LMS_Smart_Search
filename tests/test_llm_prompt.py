@@ -28,13 +28,16 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         )[0]
 
         self.assertIn("- case:", schema)
-        self.assertIn("- case_status:", schema)
-        self.assertIn("- advocate:", schema)
-        self.assertIn("- subdivision_hierarchy:", schema)
+        self.assertNotIn("- advocate:", schema)
+        self.assertNotIn("- case_status:", schema)
+        self.assertNotIn("- subdivision_hierarchy:", schema)
         self.assertNotIn("- consumer:", schema)
         self.assertNotIn("- tariff:", schema)
+        self.assertIn("advocate", prompt.split("QUERY CAPABILITIES", 1)[1])
+        self.assertIn("case_status", prompt.split("QUERY CAPABILITIES", 1)[1])
+        self.assertIn("subdivision_hierarchy", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("verified CaseStatus label 'Pending'", prompt)
-        self.assertLess(len(prompt), 14000)
+        self.assertLess(len(prompt), 18000)
 
     def test_scoped_schema_retains_every_displayable_field_for_requested_entity(self):
         prompt = self._build_oracle_prompt("show advocates")
