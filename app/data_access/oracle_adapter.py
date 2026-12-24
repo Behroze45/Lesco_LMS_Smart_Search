@@ -617,6 +617,31 @@ class OracleReadOnlyDataAccess:
             return literal_column("NULL")
         return self._column(table, field.physical_column)
 
+    def _field_filter_expression(
+        self, table: Table, entity_name: str, field, item: OracleFilter
+    ):
+        """Build safe predicates for physical and reviewed composite fields."""
+        if entity_name == "advocate" and field.name == "name_contact":
+            name = self._column(table, "AdvocateName")
+            contact = self._column(table, "ContactNo")
+            operator = item.operator
+            if operator in {"not_equals", "is_null", "is_empty"}:
+                return and_(
+                    self._filter_expression(name, "text", item),
+                    self._filter_expression(contact, "text", item),
+                )
+            if operator in {
+                "equals", "in", "contains", "starts_with",
+                "is_not_null", "is_not_empty",
+            }:
+                return or_(
+                    self._filter_expression(name, "text", item),
+                    self._filter_expression(contact, "text", item),
+                )
+        return self._filter_expression(
+            self._column(table, field.physical_column), field.data_type, item
+        )
+
     def _build_statement(self, table: Table, request: OracleQuery):
         selected = []
         for index, item in enumerate(request.columns):
@@ -630,14 +655,10 @@ class OracleReadOnlyDataAccess:
             )
         statement = select(*selected).select_from(table)
         conditions = [
-            self._filter_expression(
-                self._column(
-                    table,
-                    self._registry.get_field(
-                        request.entity, item.field
-                    ).physical_column,
-                ),
-                self._registry.get_field(request.entity, item.field).data_type,
+            self._field_filter_expression(
+                table,
+                request.entity,
+                self._registry.get_field(request.entity, item.field),
                 item,
             )
             for item in request.filters
@@ -646,12 +667,10 @@ class OracleReadOnlyDataAccess:
             statement = statement.where(and_(*conditions))
         if request.any_of:
             any_conditions = [
-                self._filter_expression(
-                    self._column(
-                        table,
-                        self._registry.get_field(request.entity, item.field).physical_column,
-                    ),
-                    self._registry.get_field(request.entity, item.field).data_type,
+                self._field_filter_expression(
+                    table,
+                    request.entity,
+                    self._registry.get_field(request.entity, item.field),
                     item,
                 )
                 for item in request.any_of
@@ -974,9 +993,7 @@ class OracleReadOnlyDataAccess:
             target = item.entity or request.entity
             field = self._registry.get_field(target, item.field)
             table = tables[target]
-            return self._filter_expression(
-                self._column(table, field.physical_column), field.data_type, item
-            )
+            return self._field_filter_expression(table, entity, field, item)
 
         parent_filters = [
             condition(item)
@@ -1303,9 +1320,7 @@ class OracleReadOnlyDataAccess:
             entity = item.entity or request.entity
             target = ranked if entity == "case_proceeding" else join_targets[entity]
             field = self._registry.get_field(entity, item.field)
-            return self._filter_expression(
-                self._column(target, field.physical_column), field.data_type, item
-            )
+            return self._field_filter_expression(target, entity, field, item)
 
         if request.filters:
             statement = statement.where(
@@ -1434,10 +1449,8 @@ class OracleReadOnlyDataAccess:
         def expression(item: OracleFilter):
             entity = item.entity or request.entity
             field = self._registry.get_field(entity, item.field)
-            return self._filter_expression(
-                self._column(tables[entity], field.physical_column),
-                field.data_type,
-                item,
+            return self._field_filter_expression(
+                tables[entity], entity, field, item
             )
 
         if request.filters:
