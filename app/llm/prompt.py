@@ -13,7 +13,9 @@ def _prompt_entity_scope(
     clarified_entity: str | None,
 ) -> set[str]:
     """Limit prompt schema metadata to the requested entity and approved neighbors."""
-    requested = mentioned_entity_types(user_query)
+    requested = mentioned_entity_types(
+        user_query, database_type=getattr(settings, "database_type", "sqlite")
+    )
     if clarified_entity:
         requested.add(clarified_entity)
     if not requested:
@@ -82,7 +84,9 @@ def build_prompt(
     user_request_json = json.dumps(user_query, ensure_ascii=False)
     query_capability_description = ""
     if getattr(settings, "database_type", "sqlite") == "oracle":
-        requested_entities = mentioned_entity_types(user_query)
+        requested_entities = mentioned_entity_types(
+            user_query, database_type=getattr(settings, "database_type", "sqlite")
+        )
         if clarified_entity:
             requested_entities.add(clarified_entity)
         if not requested_entities:
@@ -102,13 +106,13 @@ def build_prompt(
         query_capability_description = "\n".join(
             f"- {name}: filterable=["
             + ", ".join(
-                f"{field_name}={field.label}:{field.data_type}"
+                f"{field_name}:{field.data_type}"
                 for field_name, field in entity.fields.items()
                 if field.filterable
             )
             + "]; sortable=["
             + ", ".join(
-                f"{field_name}={field.label}:{field.data_type}"
+                field_name
                 for field_name, field in entity.fields.items()
                 if field.sortable
             )
