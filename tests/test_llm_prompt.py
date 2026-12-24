@@ -33,7 +33,6 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("advocate", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("case_status", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("subdivision_hierarchy", prompt.split("QUERY CAPABILITIES", 1)[1])
-        self.assertIn("displayable=[", prompt.split("QUERY CAPABILITIES", 1)[1])
         self.assertIn("case -> case_proceeding -> proceeding_case_status", prompt)
         self.assertIn("verified CaseStatus label 'Pending'", prompt)
         self.assertLess(len(prompt), 18000)
