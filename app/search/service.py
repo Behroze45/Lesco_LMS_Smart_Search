@@ -809,7 +809,7 @@ def _is_direction_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Direction Cases report on direction-case records."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\bdirection\\s+cases?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\bdirection\s+cases?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "direction_case" for table in plan.result_tables)
     )
 
