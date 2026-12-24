@@ -132,8 +132,9 @@ open item.
 
 ## Smart Search projection alignment — 2026-12-24
 
-The Oracle Case Details request now has a dedicated screen projection instead of
-using the generic all-displayable-registry-fields expansion. It selects the
+The Oracle Case Details and Archived Cases requests now share a dedicated
+screen projection instead of using the generic all-displayable-registry-fields
+expansion. It selects the
 35 non-UI display-column slots in the original grid order:
 
 1. Case Id
@@ -199,7 +200,7 @@ Next Hearing and amount rules is not yet proven.
 - Documents: the exact case/document join and document-selection behavior have
   not passed relationship validation.
 
-The captured Case Details grid has 38 headers: 35 non-UI display slots above plus
+The captured Case Details and Archived Cases grids have 38 headers: 35 non-UI display slots above plus
 the UI row ordinal, Documents control, and Actions control. The 35-slot
 projection is therefore not a claim that all 38 headers are implemented.
 
