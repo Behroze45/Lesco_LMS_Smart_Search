@@ -174,7 +174,10 @@ def build_prompt(
         ]
         multi_hop_lines = []
         for pair in sorted(
-            ORACLE_SCHEMA_REGISTRY.transitive_relationships,
+            (
+                value for value in ORACLE_SCHEMA_REGISTRY.transitive_relationships
+                if value.intersection(requested_entities)
+            ),
             key=lambda value: sorted(value),
         ):
             first, second = sorted(pair)
