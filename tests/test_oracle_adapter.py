@@ -1252,7 +1252,7 @@ def test_latest_proceeding_query_supports_archived_case_status_and_entered_by_lo
         entity="case",
         columns=(
             OracleFieldReference("case", "case_number"),
-            OracleFieldReference("case", "category"),
+            OracleFieldReference("case", "category_label"),
             OracleFieldReference("lms_user", "user_name"),
             OracleFieldReference("proceeding_case_status", "case_status_name"),
             OracleFieldReference("case_proceeding", "hearing_date"),
