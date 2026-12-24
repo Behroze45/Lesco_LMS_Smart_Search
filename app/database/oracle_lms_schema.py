@@ -131,6 +131,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             party_office_name=OracleFieldMapping("PartyOfficeId", "Party Office", "text", filterable=False, sortable=False, virtual=True),
             counsel_engaged_label=OracleFieldMapping("CaseId", "Counsel Engaged", "text", filterable=False, sortable=False, virtual=True),
             decided_date_label=OracleFieldMapping("DateOfOrder", "Decided Date", "date", filterable=False, sortable=False, virtual=True),
+            next_hearing_label=OracleFieldMapping("NextHearingDate", "Next Date", "date", filterable=False, sortable=False, virtual=True),
             # Reconcile Cases grid labels retained as NULL until their source
             # relationships/aggregations are independently validated.
             consumer_name=OracleFieldMapping("CaseId", "Consumer", "text", filterable=False, sortable=False, virtual=True),
