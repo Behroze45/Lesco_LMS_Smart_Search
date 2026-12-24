@@ -223,6 +223,55 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             },
         )
 
+    def test_exact_case_details_query_overrides_subdivision_result_table(self):
+        from app.search.service import (
+            _align_oracle_plan_base_entities,
+            _apply_oracle_case_details_screen,
+        )
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="TBL_SUBDIV_HIERARCHY",
+                    base_entity="subdivision_hierarchy",
+                    columns=[
+                        FieldReference(
+                            entity="subdivision_hierarchy",
+                            field="subdivision_name",
+                        )
+                    ],
+                    filters=[
+                        FilterCondition(
+                            entity="case",
+                            field="plaintiff",
+                            operator="contains",
+                            value="Allah Ditta",
+                        )
+                    ],
+                )
+            ],
+            explanation="Planner selected the subdivision lookup as result data.",
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(
+                plan,
+                {"case", "subdivision_hierarchy"},
+                user_query="show case details for plaintiff allah ditta",
+            )
+            projected = _apply_oracle_case_details_screen(aligned)
+
+        table = projected.result_tables[0]
+        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(table.title, "Case Details")
+        self.assertEqual(len(table.columns), 35)
+        self.assertEqual(
+            (table.filters[0].entity, table.filters[0].field, table.filters[0].value),
+            ("case", "plaintiff", "Allah Ditta"),
+        )
+
     def test_daily_diary_intent_anchors_to_case_proceeding_records(self):
         from app.search.service import (
             _align_oracle_plan_base_entities,
