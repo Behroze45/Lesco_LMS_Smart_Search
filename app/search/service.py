@@ -892,6 +892,55 @@ def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+def _is_color_wise_report_request(user_query: str, plan: SearchPlan) -> bool:
+    """Recognize the captured Color Wise Cases report."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(r"\\bcolor\\s+wise\\s+cases?\\s+report\\b", user_query, re.IGNORECASE)
+        )
+        and any(table.base_entity == "case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_color_wise_report_screen(plan: SearchPlan) -> SearchPlan:
+    """Project the Color Wise Cases grid with unresolved color code retained."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    screen_fields = (
+        ("case", "case_number"),
+        ("case", "title"),
+        ("case", "filing_date"),
+        ("case", "reference_number"),
+        ("case", "plaintiff"),
+        ("case", "defendant"),
+        ("case", "diary_number"),
+        ("case", "color_code_label"),
+        ("case_proceeding", "disputed_amount"),
+    )
+    entities = {
+        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
+        for name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if (
+            field_name in entities[entity_name].fields
+            and entities[entity_name].fields[field_name].displayable
+        )
+    ]
+    updated_tables = [
+        table.model_copy(
+            update={"columns": columns, "title": "Color Wise Cases Report"}
+        )
+        if table.base_entity == "case"
+        else table
+        for table in plan.result_tables
+    ]
+    return plan.model_copy(update={"result_tables": updated_tables})
+
+
 def _is_party_offices_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Party Offices directory."""
     return (
@@ -1578,6 +1627,8 @@ def run_search(
         plan = _apply_oracle_court_clerk_info_screen(plan)
     elif _is_party_offices_request(cleaned_query, plan):
         plan = _apply_oracle_party_offices_screen(plan)
+    elif _is_color_wise_report_request(cleaned_query, plan):
+        plan = _apply_oracle_color_wise_report_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
         plan = _apply_oracle_advocate_efficiency_screen(plan)
     elif _is_advocate_directory_request(cleaned_query, plan):
