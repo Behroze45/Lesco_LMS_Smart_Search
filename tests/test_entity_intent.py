@@ -270,10 +270,14 @@ class TestEntityIntent(unittest.TestCase):
         }
         expected = {
             ("case_proceeding", "hearing_date"),
-            ("case_proceeding", "comments"),
             ("case", "case_number"),
             ("case", "reference_number"),
             ("case", "title"),
+            ("case", "court_name"),
+            ("case_proceeding", "disputed_amount"),
+            ("case_proceeding", "comments"),
+            ("case", "next_hearing_label"),
+            ("proceeding_case_status", "case_status_name"),
             ("case", "remarks"),
         }
         self.assertEqual(selected, expected)
@@ -406,10 +410,17 @@ class TestEntityIntent(unittest.TestCase):
                 ("advocate", "name"),
                 ("advocate", "father_name"),
                 ("advocate", "contact_no"),
+                ("advocate", "station_label"),
                 ("advocate", "appointment_type"),
                 ("advocate", "appointment_date"),
                 ("advocate", "expiry_date"),
                 ("advocate", "status"),
+                ("advocate", "total_cases_label"),
+                ("advocate", "win_count_label"),
+                ("advocate", "loss_count_label"),
+                ("advocate", "win_percentage_label"),
+                ("advocate", "assigned_in_year_label"),
+                ("advocate", "activity_label"),
             },
         )
         self.assertNotIn(("advocate", "city_code"), selected)
@@ -459,23 +470,40 @@ class TestEntityIntent(unittest.TestCase):
         table = outcome.plan.result_tables[0]
         selected = {(column.entity, column.field) for column in table.columns}
         expected = {
+            ("case", "office_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("case", "party_office_name"),
             ("case", "plaintiff"),
             ("case", "defendant"),
+            ("case", "case_type"),
             ("case", "case_number"),
             ("case", "fir_number"),
             ("case", "fir_date"),
             ("case", "police_station"),
             ("case", "title"),
+            ("nature_of_case", "nature_of_case_name"),
+            ("nature_of_dispute", "nature_of_dispute_name"),
+            ("advocate", "name_contact"),
+            ("case", "court_name"),
+            ("case", "judge_name"),
+            ("case_status", "case_status_name"),
             ("case", "filing_date"),
+            ("case_proceeding", "hearing_date"),
+            ("case_proceeding", "disputed_amount"),
+            ("case_proceeding", "deferred_amount"),
+            ("case_proceeding", "recovered_amount"),
             ("case", "reference_number"),
+            ("case", "file_number"),
             ("case", "computer_number"),
             ("case", "computer_date"),
             ("case", "diary_number"),
             ("case", "diary_date"),
             ("case", "printing_date"),
             ("case", "remarks"),
-            ("advocate", "name"),
-            ("case_proceeding", "hearing_date"),
+            ("lms_user", "user_name"),
+            ("case", "document_name"),
         }
         self.assertEqual(selected, expected)
         self.assertFalse(table.filters)
@@ -535,10 +563,15 @@ class TestEntityIntent(unittest.TestCase):
                 ("case", "plaintiff"),
                 ("case", "defendant"),
                 ("advocate", "name"),
+                ("case", "court_name"),
                 ("case", "filing_date"),
                 ("case", "added_datetime"),
+                ("case", "counsel_engaged_label"),
                 ("case_status", "case_status_name"),
-                ("case", "subdivision_code"),
+                ("subdivision_hierarchy", "subdivision_name"),
+                ("subdivision_hierarchy", "division_name"),
+                ("subdivision_hierarchy", "circle_name"),
+                ("subdivision_hierarchy", "region_name"),
             },
         )
         self.assertNotIn(("case", "court_id"), selected)
@@ -588,13 +621,27 @@ class TestEntityIntent(unittest.TestCase):
         table = outcome.plan.result_tables[0]
         selected = {(column.entity, column.field) for column in table.columns}
         expected = {
+            ("case", "office_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("case", "party_office_name"),
             ("case", "plaintiff"),
             ("case", "defendant"),
+            ("case", "case_type"),
             ("case", "case_number"),
             ("case", "title"),
+            ("nature_of_case", "nature_of_case_name"),
+            ("nature_of_dispute", "nature_of_dispute_name"),
+            ("advocate", "name"),
+            ("case", "court_name"),
             ("case", "judge_name"),
+            ("case_status", "case_status_name"),
             ("case", "filing_date"),
+            ("case", "decided_date_label"),
+            ("case_proceeding", "hearing_date"),
             ("case", "reference_number"),
+            ("case", "file_number"),
             ("case", "computer_number"),
             ("case", "computer_date"),
             ("case", "diary_number"),
@@ -605,8 +652,6 @@ class TestEntityIntent(unittest.TestCase):
             ("case", "total_fee"),
             ("case", "full_fee"),
             ("case", "remaining_fee"),
-            ("advocate", "name"),
-            ("case_proceeding", "hearing_date"),
         }
         self.assertEqual(selected, expected)
         self.assertFalse(table.filters)
@@ -719,9 +764,12 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(
             selected,
             {
+                ("court_clerk", "user_name"),
+                ("court_clerk", "office_code"),
+                ("court_clerk", "office_name"),
+                ("court_clerk_designation", "designation_name"),
                 ("court_clerk", "clerk_name"),
                 ("court_clerk", "mobile_no"),
-                ("court_clerk_designation", "designation_name"),
             },
         )
         self.assertNotIn(("court_clerk", "user_id_ref"), selected)
@@ -787,6 +835,7 @@ class TestEntityIntent(unittest.TestCase):
                 ("case", "plaintiff"),
                 ("case", "defendant"),
                 ("advocate", "name"),
+                ("case", "court_name"),
                 ("case", "filing_date"),
                 ("case_status", "case_status_name"),
                 ("subdivision_hierarchy", "subdivision_name"),
