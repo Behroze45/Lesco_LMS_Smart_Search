@@ -1549,15 +1549,28 @@ def test_latest_proceeding_amount_query_supports_approved_advocate_and_hierarchy
     assert '"TBL_SUBDIV_HIERARCHY"."CIR_NAME"' in sql
 
 
-def test_archived_cases_case_status_lookup_is_labelled_as_category():
-    request = OracleQuery(
+def test_archived_cases_keeps_case_status_distinct_from_category():
+    status_request = OracleQuery(
         entity="case",
         columns=(OracleFieldReference("case_status", "case_status_name"),),
         title="Archived Cases",
     )
+    category_request = OracleQuery(
+        entity="case",
+        columns=(OracleFieldReference("case", "category_label"),),
+        title="Archived Cases",
+    )
 
     assert (
-        _result_column_label(request, request.columns[0], ORACLE_SCHEMA_REGISTRY)
+        _result_column_label(
+            status_request, status_request.columns[0], ORACLE_SCHEMA_REGISTRY
+        )
+        == "Case Status"
+    )
+    assert (
+        _result_column_label(
+            category_request, category_request.columns[0], ORACLE_SCHEMA_REGISTRY
+        )
         == "Category"
     )
 
