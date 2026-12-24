@@ -25,6 +25,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         from app.search.service import _is_full_detail_request
 
         self.assertTrue(_is_full_detail_request("show complete details of this case"))
+        self.assertTrue(_is_full_detail_request("show case details for plaintiff allah ditta"))
         self.assertTrue(_is_full_detail_request("is advocate ki saari details dikhao"))
         self.assertFalse(_is_full_detail_request("show pending cases"))
 
