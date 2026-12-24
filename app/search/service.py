@@ -298,10 +298,11 @@ def _is_oracle_up_to_1_lac_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
-    """Apply the full captured detail grid and its verified amount boundary."""
+    """Apply the full captured detail grid and the current amount-boundary candidate."""
     # /upto-1lac-cases is a full Case Details-style grid. The separate
     # /upto-1lac summary route contains three aggregate tables and is not
-    # represented by this single-detail-grid projection.
+    # represented by this single-detail-grid projection. The latest-proceeding
+    # disputed-amount boundary is a candidate pending report-SQL parity review.
     projected = _apply_oracle_case_details_screen(
         plan, title="Cases up to 1 Lac"
     )
