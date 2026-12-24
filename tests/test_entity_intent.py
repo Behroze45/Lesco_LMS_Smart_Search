@@ -864,7 +864,7 @@ class TestEntityIntent(unittest.TestCase):
             ("case", "printing_date"),
             ("case", "remarks"),
             ("advocate", "name"),
-            ("proceeding_case_status", "case_status_name"),
+            ("case_status", "case_status_name"),
             ("nature_of_case", "nature_of_case_name"),
             ("nature_of_dispute", "nature_of_dispute_name"),
             ("subdivision_hierarchy", "subdivision_name"),
