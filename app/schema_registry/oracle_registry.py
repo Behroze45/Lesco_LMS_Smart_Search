@@ -29,6 +29,7 @@ def build_oracle_schema_registry() -> SchemaRegistry:
                 filterable=field.filterable,
                 sortable=field.sortable,
                 physical_column=field.column,
+                virtual=field.virtual,
             )
             for logical_name, field in mapping.fields.items()
         }
