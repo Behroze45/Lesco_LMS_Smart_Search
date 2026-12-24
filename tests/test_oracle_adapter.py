@@ -1616,3 +1616,27 @@ def test_reconcile_cases_grid_keeps_all_captured_headings_and_nulls_unverified_f
     assert sql.count("NULL AS result_") == 9
     assert '"Cases"."CaseId" AS result_' not in sql
     assert '"CaseProceeding"."DeferredAmount" AS result_' not in sql
+
+
+def test_case_details_labels_match_original_lms_grid():
+    from types import SimpleNamespace
+
+    request = SimpleNamespace(entity="case", title="Case Details")
+    labels = {
+        ("case", "case_id"): "Case Id",
+        ("case", "case_type"): "Case Type",
+        ("nature_of_case", "nature_of_case_name"): "Nature of Case",
+        ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
+        ("proceeding_case_status", "case_status_name"): "Case Status",
+        ("case_status", "case_status_name"): "Category",
+        ("case_proceeding", "hearing_date"): "Next Hearing",
+        ("lms_user", "user_name"): "Entered By",
+        ("subdivision_hierarchy", "circle_name"): "Circle",
+        ("case", "party_office_name"): "Party Office",
+    }
+    for (entity, field), expected in labels.items():
+        reference = SimpleNamespace(entity=entity, field=field)
+        assert _result_column_label(
+            request, reference, ORACLE_SCHEMA_REGISTRY
+        ) == expected
+
