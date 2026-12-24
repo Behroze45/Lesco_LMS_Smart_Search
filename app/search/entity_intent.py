@@ -39,7 +39,7 @@ _ORACLE_ENTITY_TERMS = {
         "compliance action", "compliance actions",
     ),
     "court_clerk": ("court clerk", "court clerks", "clerk", "clerks"),
-    "court": ("court records", "court list", "courts"),
+    "court": ("court records", "court list", "courts", "add court", "court details"),
     "office_address": (
         "office address", "office addresses", "party office address",
         "party office addresses",
