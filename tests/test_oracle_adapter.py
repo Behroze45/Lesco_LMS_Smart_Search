@@ -1460,9 +1460,9 @@ def test_subdivision_hierarchy_mapping_and_join_cast_are_reviewed_in_registry():
     assert all(not entity.fields[name].displayable for name in code_fields)
     assert all(
         entity.fields[name].displayable
-        for name in {
+        for name in (
             "subdivision_name", "division_name", "circle_name", "region_name",
-        }
+        )
     )
 
     relationship = ORACLE_SCHEMA_REGISTRY.get_relationship(
