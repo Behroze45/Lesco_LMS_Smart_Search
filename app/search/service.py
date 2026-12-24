@@ -1053,7 +1053,7 @@ def _is_non_panel_advances_request(user_query: str, plan: SearchPlan) -> bool:
         settings.database_type == "oracle"
         and bool(
             re.search(
-                r"\\badvocate\\s+fees?\\s*(?:&|and)\\s*advances?\\b",
+                r"\badvocate\s+fees?\s*(?:&|and)\s*advances?\b",
                 user_query,
                 re.IGNORECASE,
             )
