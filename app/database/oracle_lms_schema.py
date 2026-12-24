@@ -630,6 +630,8 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             circle_code=OracleFieldMapping("CIR_CODE", "Circle Code", "text", sortable=True),
             division_code=OracleFieldMapping("DIV_CODE", "Division Code", "text", sortable=True),
             subdivision_code=OracleFieldMapping("SUBDIV_CODE", "Subdivision Code", "text", sortable=True),
+            hierarchy_label=OracleFieldMapping("PARTYOFFICEID", "Circle / Division / Subdivision", "text", filterable=False, sortable=False, virtual=True),
+            instructions_label=OracleFieldMapping("PARTYOFFICEID", "Instructions", "text", filterable=False, sortable=False, virtual=True),
         ),
     ),
     "party_office_instruction": OracleEntityMapping(
