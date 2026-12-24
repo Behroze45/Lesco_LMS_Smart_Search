@@ -1054,6 +1054,7 @@ class OracleReadOnlyDataAccess:
                 ref.entity == "case"
                 and ref.field in {
                     "case_type",
+                    "category_label",
                     "office_name",
                     "court_name",
                     "party_office_name",
