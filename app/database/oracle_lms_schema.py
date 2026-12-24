@@ -501,6 +501,7 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
         key_review="candidate_key_live_validated_unique",
         fields=_fields(
             court_id=OracleFieldMapping("CourtId", "Court ID", "numeric"),
+            category_label=OracleFieldMapping("CourtId", "Category", "text", filterable=False, sortable=False, virtual=True),
             court_name=OracleFieldMapping(
                 "CourtName", "Court Name", "text", sortable=True
             ),
