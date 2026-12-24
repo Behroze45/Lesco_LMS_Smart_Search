@@ -67,13 +67,13 @@ Deterministic data-column projections are now defined for these captured grids:
 | Unattended Cases | 34 | S.NO |
 | Initiated Cases | 18 | # |
 | Decided Cases | 31 | #, Action |
-| Cases up to 1 Lac | 11 | report controls |
+| Cases up to 1 Lac detail grid (/upto-1lac-cases) | 35 | #, Documents, Actions |
 | Reconcile Cases | 13 | row/action controls |
 | Daily Diary | 10 | SR NO, ACTION |
 | Court Clerk Report | 6 | SR NO |
 | Advocate Efficiency Report | 15 | SR NO |
 
-The projection count is not proof of full report parity. Unverified labels are retained as NULL display placeholders rather than exposing numeric IDs or inventing joins. Current placeholders include Case Type, Court, Office, Party Office, Counsel Engaged, Decided Date, Daily Diary Next Date, Court Clerk User/Office details, and Advocate Efficiency Station/aggregate metrics. The Advocate Efficiency totals and percentages still need a verified aggregate source.
+The projection count is not proof of full report parity. The separate /upto-1lac summary route has three result tables (status totals, circle/division totals, and a detail list); those aggregate tables are not yet implemented because their aggregation source/formulas have not been verified. Unverified labels are retained as NULL display placeholders rather than exposing numeric IDs or inventing joins. Current placeholders include Case Type, Court, Office, Party Office, Counsel Engaged, Decided Date, Daily Diary Next Date, Court Clerk User/Office details, and Advocate Efficiency Station/aggregate metrics. The Advocate Efficiency totals and percentages still need a verified aggregate source.
 
 The Case Details/Archived Case Status column uses the direct `Cases.CaseStatusId → CaseStatus` lookup. Pending Cases uses the count-reconciled predicate `Cases.CaseStatusId NOT IN (10, 11)` (LMS total 34,375), not a simple `Pending` label filter. A regression test now constructs the Case Details join tree including `TBL_SUBDIV_HIERARCHY`; it must be run locally before claiming runtime success.
 
