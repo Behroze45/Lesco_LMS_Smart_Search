@@ -1388,7 +1388,7 @@ def test_full_case_details_join_tree_compiles_with_hierarchy_and_latest_status()
     assert 'LEFT OUTER JOIN "NatureOfDispute"' in sql
     assert 'LEFT OUTER JOIN "Users"' in sql
     assert "latest_proceeding_case_status" in sql
-    assert sql.count("NULL AS result_") == 6
+    assert sql.count("NULL AS result_") == 5
     assert '"Cases"."CaseType"' not in sql
     assert '"Cases"."CourtId"' not in sql
     assert '"Cases"."OfficeId"' not in sql
