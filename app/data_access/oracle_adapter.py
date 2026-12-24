@@ -854,23 +854,30 @@ class OracleReadOnlyDataAccess:
                 mapping = ORACLE_ENTITIES[entity_name]
                 definition = self._registry.get_entity(entity_name)
                 schema = mapping.schema or self._schema
-                if schema not in available_tables_by_schema:
-                    available_tables_by_schema[schema] = inspector.get_table_names(
-                        schema=schema
+                if mapping.schema is not None and mapping.schema != self._schema:
+                    # Cross-schema mappings (currently AMS tariff) retain their
+                    # reviewed owner-qualified name. The LMS account's catalog
+                    # visibility for other owners is not consistent enough to
+                    # resolve them through the LMS schema inspector.
+                    reflected_name = definition.physical_table
+                else:
+                    if schema not in available_tables_by_schema:
+                        available_tables_by_schema[schema] = inspector.get_table_names(
+                            schema=schema
+                        )
+                    reflected_name = resolve_oracle_table_name(
+                        definition.physical_table,
+                        available_tables_by_schema[schema],
                     )
-                reflected_name = resolve_oracle_table_name(
-                    definition.physical_table,
-                    available_tables_by_schema[schema],
-                )
-                if reflected_name is None:
-                    qualified_name = (
-                        f"{schema}.{definition.physical_table}"
-                        if schema else definition.physical_table
-                    )
-                    raise ValueError(
-                        "Reviewed Oracle table could not be resolved unambiguously "
-                        f"through SQLAlchemy reflection: {qualified_name}"
-                    )
+                    if reflected_name is None:
+                        qualified_name = (
+                            f"{schema}.{definition.physical_table}"
+                            if schema else definition.physical_table
+                        )
+                        raise ValueError(
+                            "Reviewed Oracle table could not be resolved unambiguously "
+                            f"through SQLAlchemy reflection: {qualified_name}"
+                        )
                 tables[entity_name] = Table(
                     reflected_name,
                     metadata,
