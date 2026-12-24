@@ -98,7 +98,6 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("case", "court_name"): "Court Name",
             ("case", "judge_name"): "Judge Name",
             ("case_status", "case_status_name"): "Case Status",
-            ("case", "category_label"): "Category",
             ("case", "title"): "Case Title",
             ("case", "filing_date"): "Institution Date",
             ("case_proceeding", "hearing_date"): "Next Hearing",
