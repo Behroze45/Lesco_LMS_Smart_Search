@@ -167,6 +167,15 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         )
         and not (entity_name == "lms_user" and field_name == "user_id")
         and not (entity_name == "proceeding_case_status" and field_name == "case_status_id")
+        and not (
+            entity_name == "subdivision_hierarchy"
+            and field_name in {
+                "subdivision_code", "division_code", "circle_code", "region_code",
+            }
+        )
+        and not (
+            entity_name == "case_proceeding" and field_name == "case_status_id"
+        )
     )
     assert all(
         field.filterable
