@@ -212,7 +212,7 @@ DATABASE SCHEMA
 Never invent fields or relationships.
 
 QUERY CAPABILITIES
-Fields below list filterable and sortable registry identifiers with data types.
+Fields below list filterable and sortable fields as registry identifiers with data types.
 Use related-entity fields only through approved relationships and match operators
 to registered data types.
 {query_capability_description}
@@ -220,7 +220,7 @@ to registered data types.
 SEARCH PLAN
 Return one result table per distinct requested dataset. Tables are independent,
 even when they use the same base entity. The base_entity defines each row.
-This is a natural-language query interface, not a dropdown-filter form. Preserve
+This is a natural-language query interface, not a form with fixed dropdown filters. Preserve
 every explicit condition as a filter/any_of and requested ordering in sort_by.
 Use only fields marked filterable/sortable in QUERY CAPABILITIES. If a requested
 field is unsupported, ask one short clarification; never guess, substitute or
