@@ -137,12 +137,15 @@ def build_prompt(
             + ", ".join(
                 field_name
                 for field_name, field in entity.fields.items()
-                if field.displayable
+                if field.displayable and name not in requested_entities
             )
             + "]"
             for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
             if name in prompt_entities
-            and any(field.filterable or field.sortable for field in entity.fields.values())
+            and any(
+                field.filterable or field.sortable or field.displayable
+                for field in entity.fields.values()
+            )
         )
         module_guidance = _module_prompt_guidance(user_query, requested_entities)
         detail_guidance = (
@@ -156,6 +159,7 @@ def build_prompt(
                 relationship
                 for relationship in ORACLE_SCHEMA_REGISTRY.relationship_definitions.values()
                 if relationship.approved
+                and relationship.left_entity in requested_entities
             ),
             key=lambda relationship: relationship.name,
         )
