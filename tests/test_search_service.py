@@ -159,11 +159,17 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         from app.search.service import (
             _apply_oracle_court_clerk_report_screen,
             _apply_oracle_advocate_efficiency_screen,
+            _apply_oracle_archived_cases_screen,
+            _apply_oracle_case_details_screen,
+            _apply_oracle_cases_by_reference_screen,
+            _apply_oracle_court_clerk_report_screen,
             _apply_oracle_decided_cases_screen,
             _apply_oracle_initiated_cases_screen,
             _apply_oracle_daily_diary_screen,
             _apply_oracle_pending_cases_screen,
+            _apply_oracle_reconcile_cases_screen,
             _apply_oracle_unattended_cases_screen,
+            _apply_oracle_up_to_1_lac_screen,
         )
 
         def plan(entity):
@@ -181,10 +187,15 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             )
 
         cases = plan("case")
+        self.assertEqual(len(_apply_oracle_case_details_screen(cases).result_tables[0].columns), 35)
+        self.assertEqual(len(_apply_oracle_archived_cases_screen(cases).result_tables[0].columns), 35)
         self.assertEqual(len(_apply_oracle_pending_cases_screen(cases).result_tables[0].columns), 15)
         self.assertEqual(len(_apply_oracle_unattended_cases_screen(cases).result_tables[0].columns), 34)
         self.assertEqual(len(_apply_oracle_initiated_cases_screen(cases).result_tables[0].columns), 18)
         self.assertEqual(len(_apply_oracle_decided_cases_screen(cases).result_tables[0].columns), 31)
+        self.assertEqual(len(_apply_oracle_cases_by_reference_screen(cases).result_tables[0].columns), 41)
+        self.assertEqual(len(_apply_oracle_reconcile_cases_screen(cases).result_tables[0].columns), 13)
+        self.assertEqual(len(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].columns), 11)
         clerk = plan("court_clerk")
         self.assertEqual(len(_apply_oracle_court_clerk_report_screen(clerk).result_tables[0].columns), 6)
         advocate = plan("advocate")
