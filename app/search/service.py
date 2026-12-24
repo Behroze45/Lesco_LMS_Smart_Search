@@ -1328,7 +1328,7 @@ def run_search(
             explicit_entities.add(clarified_entity)
         elif clarified_entity is not None:
             explicit_entities.update(clarified_entity)
-        if settings.database_type == "oracle":
+        if settings.database_type == "oracle" and clarified_entity is None:
             screen_entity = _screen_primary_entity(cleaned_query)
             if screen_entity is not None:
                 explicit_entities.add(screen_entity)
