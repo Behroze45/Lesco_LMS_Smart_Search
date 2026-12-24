@@ -13,6 +13,9 @@ _ENTITY_TERMS = {
         "wakeel",
         "wakil",
         "vakeel",
+        "non-panel advances",
+        "non panel advances",
+        "advocate fees and advances",
     ),
     "case": (
         "case", "cases", "muqadma", "muqadmay", "muqadme",
