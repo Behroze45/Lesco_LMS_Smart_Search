@@ -896,7 +896,7 @@ def _is_party_offices_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Party Offices directory."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\bparty\\s+offices?\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\bparty\s+offices?\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "party_office" for table in plan.result_tables)
     )
 
