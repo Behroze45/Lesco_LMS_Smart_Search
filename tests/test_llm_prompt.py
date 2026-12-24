@@ -1,0 +1,78 @@
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from app.database.oracle_lms_schema import ORACLE_ENTITIES
+from app.llm.prompt import build_prompt
+from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+
+class TestScopedPlannerPrompt(unittest.TestCase):
+    def _build_oracle_prompt(self, query: str) -> str:
+        oracle_settings = SimpleNamespace(
+            database_type="oracle",
+            query_default_limit=100,
+            query_max_limit=500,
+            query_max_tables=5,
+        )
+        with (
+            patch("app.llm.prompt.settings", oracle_settings),
+            patch("app.search.entity_intent.settings", oracle_settings),
+        ):
+            return build_prompt(query, response_language="english")
+
+    def test_pending_cases_prompt_contains_only_case_and_approved_neighbor_schema(self):
+        prompt = self._build_oracle_prompt("show pending cases")
+        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
+            "Never invent fields or relationships.", 1
+        )[0]
+
+        self.assertIn("- case:", schema)
+        self.assertIn("- case_status:", schema)
+        self.assertIn("- advocate:", schema)
+        self.assertIn("- subdivision_hierarchy:", schema)
+        self.assertNotIn("- consumer:", schema)
+        self.assertNotIn("- tariff:", schema)
+        self.assertIn("verified CaseStatus label 'Pending'", prompt)
+        self.assertLess(len(prompt), 14000)
+
+    def test_scoped_schema_retains_every_displayable_field_for_requested_entity(self):
+        prompt = self._build_oracle_prompt("show advocates")
+        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
+            "Never invent fields or relationships.", 1
+        )[0]
+        advocate_fields = [
+            name for name, field in ORACLE_ENTITIES["advocate"].fields.items()
+            if field.displayable
+        ]
+
+        for field_name in advocate_fields:
+            self.assertIn(field_name, schema)
+
+    def test_scoped_capabilities_retain_every_filterable_advocate_field(self):
+        prompt = self._build_oracle_prompt("show advocates")
+        capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
+            "SEARCH PLAN", 1
+        )[0]
+        advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
+
+        for field_name, field in advocate.fields.items():
+            if field.filterable:
+                self.assertIn(f"{field_name}={field.label}:{field.data_type}", capabilities)
+
+    def test_sqlite_prompt_defines_module_guidance(self):
+        sqlite_settings = SimpleNamespace(
+            database_type="sqlite",
+            query_default_limit=100,
+            query_max_limit=500,
+            query_max_tables=5,
+        )
+        with patch("app.llm.prompt.settings", sqlite_settings):
+            prompt = build_prompt("show pending cases", response_language="english")
+
+        self.assertIn("Never invent fields or relationships.", prompt)
+        self.assertIn("Use only the development schema", prompt)
+
+
+if __name__ == "__main__":
+    unittest.main()
