@@ -333,6 +333,9 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
             updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
+            nature_of_case_label=OracleFieldMapping("DirectionCaseId", "Nature of Case", "text", filterable=False, sortable=False, virtual=True),
+            forwarded_on_label=OracleFieldMapping("DirectionCaseId", "Court Order Forwarded By Manager Legal On", "date", filterable=False, sortable=False, virtual=True),
+            remarks_label=OracleFieldMapping("DirectionCaseId", "Remarks", "text", filterable=False, sortable=False, virtual=True),
         ),
     ),
     "advocate_payment": OracleEntityMapping(
