@@ -77,6 +77,23 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             result.result_tables[0].filters[0].value, "Allah Ditta"
         )
 
+    def test_archived_cases_uses_same_original_lms_grid_projection(self):
+        from app.search.service import _apply_oracle_archived_cases_screen
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Archived Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Archived case details.",
+        )
+        result = _apply_oracle_archived_cases_screen(plan)
+        self.assertEqual(len(result.result_tables[0].columns), 35)
+        self.assertEqual(result.result_tables[0].title, "Archived Cases")
+
     def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
         from app.search.service import _apply_oracle_full_detail_columns
