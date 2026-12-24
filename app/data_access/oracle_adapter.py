@@ -333,7 +333,7 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("advocate", "address"): "Advocate Address",
             ("case", "court_name"): "Court",
             ("case", "judge_name"): "Judge",
-            ("proceeding_case_status", "case_status_name"): "Case Status",
+            ("case_status", "case_status_name"): "Case Status",
             ("case", "filing_date"): "Institution Date",
             ("case_proceeding", "hearing_date"): "Next Hearing",
             ("case_proceeding", "disputed_amount"): "Disputed Amount",
