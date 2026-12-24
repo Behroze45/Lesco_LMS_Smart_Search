@@ -799,3 +799,42 @@ def test_inspect_oracle_schema_resolves_uppercase_unquoted_name_to_lowercase(
     )
     assert len(tables) == 1
     assert tables[0].name == "documents"
+
+
+def test_resolve_oracle_table_name_matches_sqlalchemy_oracle_normalization():
+    from app.database.oracle_metadata import resolve_oracle_table_name
+
+    assert resolve_oracle_table_name(
+        "TBL_SUBDIV_HIERARCHY", ["tbl_subdiv_hierarchy"]
+    ) == "tbl_subdiv_hierarchy"
+    assert resolve_oracle_table_name(
+        "AdvocateInformation", ["advocateinformation"]
+    ) == "advocateinformation"
+    assert resolve_oracle_table_name(
+        "Courts", ["courts", "Courts"]
+    ) == "Courts"
+    assert resolve_oracle_table_name(
+        "DOCUMENTS", ["documents", "Documents"]
+    ) == "documents"
+
+
+def test_resolve_oracle_table_name_fails_closed_on_ambiguous_mixed_case_names():
+    from app.database.oracle_metadata import resolve_oracle_table_name
+
+    assert resolve_oracle_table_name(
+        "Documents", ["documents", "DOCUMENTS"]
+    ) is None
+    assert resolve_oracle_table_name(
+        "UNKNOWN_TABLE", ["cases", "advocateinformation"]
+    ) is None
+
+
+def test_every_reviewed_entity_has_a_reflected_name_resolution_path():
+    from app.database.oracle_lms_schema import ORACLE_ENTITIES
+    from app.database.oracle_metadata import resolve_oracle_table_name
+
+    for entity_name, entity in ORACLE_ENTITIES.items():
+        reflected = resolve_oracle_table_name(
+            entity.table, [entity.table.lower()]
+        )
+        assert reflected == entity.table.lower(), entity_name
