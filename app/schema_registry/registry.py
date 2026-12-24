@@ -111,8 +111,8 @@ class SchemaRegistry:
             return True
         # Legacy registries have no directional relationship metadata; retain
         # their explicit pair allowlist. Oracle registries must validate the
-        # executable left-to-right join direction instead of accepting a pair
-        # that the adapter would later reject.
+        # executable join direction and explicitly allowlist every multi-hop
+        # path rather than accepting a route the adapter cannot safely execute.
         if not self._relationship_definitions:
             return frozenset({first, second}) in self._relationships
         try:
@@ -124,7 +124,7 @@ class SchemaRegistry:
     def get_join_path(
         self, first: str, second: str
     ) -> tuple[RelationshipDefinition, ...]:
-        """Return the shortest approved path; never traverse unapproved edges."""
+        """Return a direct approved path or an explicitly allowlisted multi-hop path."""
         self.get_entity(first)
         self.get_entity(second)
         if first == second:
