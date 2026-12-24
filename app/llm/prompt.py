@@ -256,6 +256,11 @@ def build_prompt(
             "If the user requests three distinct case statuses, return THREE "
             "separate case result tables."
         )
+        base_entity_guidance = (
+            "Every result table base_entity must be one of the entities in the "
+            "development schema. Supporting data may only be selected through "
+            "the relationships declared by that schema."
+        )
         ambiguity_guidance = (
             "A person's name alone does NOT identify an entity. Clarify whether "
             "the person is an advocate, consumer, or case-related. You MUST "
