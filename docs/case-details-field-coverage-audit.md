@@ -16,7 +16,7 @@ Status: initial reconciliation of the original LMS Case Details screen against t
 |---|---|---|
 | Documents | UI document/action control; backing document source not established | UI behavior/source investigation required |
 | Actions | UI action control | Exclude from read-only search output |
-| Case Id | `Cases.CaseId` (internal key) | Identity key; not currently exposed as ordinary display field |
+| Case Id | `Cases.CaseId` (internal key) | Included as the original Case Details display column; keep distinct from Case No / Case ID |
 | Plaintiff | `Cases.Plaintiff` | Mapped |
 | Defendant | `Cases.Defendant` | Mapped |
 | Case Type | `Cases.CaseType` (`category`) | Raw numeric value mapped; lookup label unresolved |
@@ -24,9 +24,9 @@ Status: initial reconciliation of the original LMS Case Details screen against t
 | FIR No | `Cases.FIRNo` | Mapped |
 | FIR Date | `Cases.FIRDate` | Mapped |
 | Police Station | `Cases.PoliceStation` | Mapped |
-| Nature of Case | `Cases.NatureOfCaseId` | Numeric lookup ID mapped; label lookup unresolved |
-| Nature of Dispute | `Cases.NatureOfDisputeId` | Numeric lookup ID mapped; label lookup unresolved |
-| Advocate Name | Approved `Cases.AdvocateId -> AdvocateInformation.AdvocateId` path | Relationship approved; field selection/result projection needs coverage verification |
+| Nature of Case | `Cases.NatureOfCaseId` → `NatureOfCase.NatureOfCaseName` | Verified many-to-one LEFT OUTER lookup; label included |
+| Nature of Dispute | `Cases.NatureOfDisputeId` → `NatureOfDispute.NatureOfDisputeName` | Verified many-to-one LEFT OUTER lookup; label included |
+| Advocate Name | Approved `Cases.AdvocateId -> AdvocateInformation.AdvocateId` path | Included in the Case Details projection through the approved LEFT OUTER relationship |
 | Court Name | Candidate `Cases.CourtId -> Courts.CourtId` | Not approved: live key coverage was insufficient |
 | Judge Name | `Cases.JudgeName` | Mapped |
 | Case Status | `Cases.CaseStatusId` → `CaseStatus.CaseStatusName` | Direct case-level lookup is verified and is the Case Details/Archived display source; separate numeric `Cases.Status` is not substituted |
@@ -43,13 +43,13 @@ Status: initial reconciliation of the original LMS Case Details screen against t
 | Computer No | `Cases.ComputerNo` | Mapped |
 | Computer Date | `Cases.ComputerDate` | Mapped |
 | Printing Date | `Cases.PrintingDate` | Mapped |
-| Entered By | No confirmed physical mapping in current case manifest | Unresolved |
+| Entered By | `Cases.AddedBy` → `Users.UserId` / `Users.UserName` | Verified LEFT OUTER lookup; one unmatched case remains NULL |
 | Remarks | `Cases.Remarks` | Mapped |
 | Deferred Amt | Candidate `CaseProceeding.DeferredAmount` | Mapped on proceeding entity; case-detail row selection/aggregation semantics not established |
 | Recovered Amt | Candidate `CaseProceeding.RecoveredAmount` | Mapped on proceeding entity; case-detail row selection/aggregation semantics not established |
-| Circle | Candidate office hierarchy | Lookup/relationship not established |
-| Division | Candidate office hierarchy | Lookup/relationship not established |
-| Sub Division | `Cases.SubdivisionCode` and/or office hierarchy | Raw code mapping exists; correct label/source not established |
+| Circle | `Cases.SubdivisionCode` → `TBL_SUBDIV_HIERARCHY.SUBDIV_CODE` | Verified approved hierarchy relationship; label included |
+| Division | `Cases.SubdivisionCode` → `TBL_SUBDIV_HIERARCHY.SUBDIV_CODE` | Verified approved hierarchy relationship; label included |
+| Sub Division | `Cases.SubdivisionCode` → `TBL_SUBDIV_HIERARCHY.SUBDIV_CODE` | Verified approved hierarchy relationship; subdivision label included |
 | Party Office | Candidate `Cases.PartyOfficeId` | Numeric ID mapped; lookup label/source not established |
 
 ## Live Oracle lookup-integrity evidence (2026-12-16)
