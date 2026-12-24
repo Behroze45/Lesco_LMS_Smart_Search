@@ -1066,7 +1066,7 @@ def _apply_oracle_case_details_screen(plan: SearchPlan) -> SearchPlan:
         for entity, field in screen_fields
     ]
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(update={"columns": columns, "title": "Case Details"})
         if table.base_entity == "case" else table
         for table in plan.result_tables
     ]
