@@ -82,6 +82,11 @@ def build_prompt(
     user_request_json = json.dumps(user_query, ensure_ascii=False)
     query_capability_description = ""
     if getattr(settings, "database_type", "sqlite") == "oracle":
+        requested_entities = mentioned_entity_types(user_query)
+        if clarified_entity:
+            requested_entities.add(clarified_entity)
+        if not requested_entities:
+            requested_entities = {"case", "advocate", "consumer"}
         prompt_entities = _prompt_entity_scope(user_query, clarified_entity)
         schema_description = "\n".join(
             f"- {name}: " + ", ".join(
@@ -90,8 +95,7 @@ def build_prompt(
                 if field.displayable
             )
             for name in sorted(
-                mentioned_entity_types(user_query)
-                | ({clarified_entity} if clarified_entity else set())
+                requested_entities
             )
             if name in ORACLE_ENTITIES
         )
@@ -113,7 +117,7 @@ def build_prompt(
             if name in prompt_entities
             and any(field.filterable or field.sortable for field in entity.fields.values())
         )
-        module_guidance = _module_prompt_guidance(user_query, prompt_entities)
+        module_guidance = _module_prompt_guidance(user_query, requested_entities)
         relationship_guidance = (
             "Only these cross-entity relationships are approved: case to advocate "
             "through a many-to-one LEFT OUTER JOIN that preserves every case, "
