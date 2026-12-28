@@ -21,7 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 
-AREA_OFFICE_CODE = "11561"
+AREA_OFFICE_CODE = 11561
 # Confirmed against the original populated Office-wise UI sample and the
 # mixed-case CaseStatus lookup. ID 2 is counted as Pending in that sample.
 SAMPLE_STATUS_LABELS = {
@@ -211,6 +211,35 @@ def main() -> int:
                     .select_from(pi_area).where(addresses.c.OfficeCode == AREA_OFFICE_CODE),
                 )
                 print(f"  tbl_partiesinfo distinct cases assigned to OfficeCode {AREA_OFFICE_CODE}: {assigned_cases}")
+                per_case_offices = (
+                    select(
+                        party_info.c.caseid,
+                        func.count(func.distinct(party_info.c.officeaddressid)).label("office_count"),
+                    )
+                    .where(
+                        party_info.c.caseid.is_not(None),
+                        party_info.c.officeaddressid.is_not(None),
+                    )
+                    .group_by(party_info.c.caseid)
+                    .subquery()
+                )
+                multi_assigned = _count(
+                    connection,
+                    select(func.count()).select_from(per_case_offices)
+                    .where(per_case_offices.c.office_count > 1),
+                )
+                max_offices = connection.execute(
+                    select(func.max(per_case_offices.c.office_count))
+                ).scalar_one()
+                print(f"  Cases assigned to multiple distinct office addresses: {multi_assigned}")
+                print(f"  Maximum office addresses assigned to one case: {max_offices or 0}")
+                null_keys = _count(
+                    connection,
+                    select(func.count()).select_from(party_info).where(
+                        party_info.c.caseid.is_(None) | party_info.c.officeaddressid.is_(None)
+                    ),
+                )
+                print(f"  tbl_partiesinfo rows with null case/office keys: {null_keys}")
                 status_rows = connection.execute(
                     select(
                         cases.c.CaseStatusId,
