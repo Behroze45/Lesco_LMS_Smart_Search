@@ -1120,10 +1120,13 @@ def _office_wise_tracking_clarification() -> str:
     """Explain why the captured Office-wise aggregate cannot yet be queried safely."""
     return (
         "Office-wise Tracking ka original grid (Office, Basis, Total, Initiated, "
-        "Pending, Decided, Unattended, Directions Awaited) identify ho gaya hai, "
-        "lekin Office-to-Case relationship aur in counts ki exact LMS definitions "
-        "verified nahi hain. Is liye main guessed joins ya counts return nahi karunga. "
-        "Is report ke source SQL/approved relationship evidence ki zaroorat hai."
+        "Pending, Decided, Unattended, Directions Awaited) aur Office Name/Code "
+        "and Office Level filters capture hain. DirectionCases.ActionByOfficeId "
+        "and DirectionCaseActions.OfficeId ke Office lookup links approved hain, "
+        "lekin dono source tables audited database mein empty the. Is se report "
+        "ka case population, Office Level filter semantics, ya seven aggregate "
+        "definitions establish nahi hotin. Is liye guessed joins/counts execute "
+        "nahi kiye. Original report SQL ya populated report-source evidence chahiye."
     )
 
 
