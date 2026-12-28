@@ -175,7 +175,15 @@ The captured UI inventory adds four report routes. The current implementation pr
 
 Captured grid: `SR.`, `CASE NO.`, `FILE NO.`, `CASE TITLE`, `ADVOCATE`, `STATUS`, `ADDED ON`, `ADVANCE FEE`, `TOTAL FEE`, `REMAINING FEE`, `ADVANCE PAYMENT`, `FULL PAYMENT`, `PAYMENT`, `DISPATCH NO`, `DISPATCH DATE`.
 
-Captured filters: Month, Year, From Date, To Date, Advocate.
+Captured filters: Month, Year, From Date, To Date, Advocate. The captured Month selector contains Jan–Dec; Year contains 2016–2028; Advocate is a type-ahead/select control with an “All Inhouse Advocates” option and named advocates.
+
+| UI filter | Candidate source | Disposition |
+|---|---|---|
+| Advocate | `Cases.AdvocateId` → `AdvocateInformation.AdvocateName` | Approved Case–Advocate path; NL advocate-name filtering is supported by the existing relationship. |
+| Month / Year | No confirmed physical date source | Unresolved. Do not assume PaymentDate, AddedDatetime or InstitutionDate. |
+| From Date / To Date | No confirmed physical date source | Unresolved. Input type=date does not establish which report date is filtered or inclusive/exclusive boundary semantics. |
+
+The row grain is also not proven to be one Case or one AdvocatePayment. `AdvocatePayments` has mapped PaymentDate/DispatchNo/DispatchDate fields and approved links to Case and Advocate, but the test database source was empty; this does not prove that the original report uses those columns or that a payment row is the report's grain.
 
 Safe projection currently available: Case Number, File Number (Case source only; report parity still needs confirmation), Case Title, Advocate Name through the approved Case–Advocate relationship, Filing/Institution Date candidate, Advance Fee, Total Fee, Remaining Fee. The current report projection uses the registry's corresponding display fields. STATUS, ADDED ON semantics, payment totals/flags and dispatch fields remain unresolved; no payment join or monthly period predicate is inferred.
 
@@ -199,3 +207,6 @@ Captured filters: Office Name/Code and Office Level; the selector's option seman
 
 No production query is issued for this report yet. The Cases–Offices relationship is not approved, and the definitions of Basis, Total, Initiated, Pending, Decided, Unattended and Directions Awaited have not been reconciled to source SQL. The application returns a clarification explaining this boundary rather than inventing a join or aggregate. This is an explicit implementation blocker, not a claim that the original LMS fields are absent.
 
+## Audit closeout — four additional reports
+
+The UI-to-Oracle field and filter reconciliation for Monthly Payments Due, Fee Bills, Counsel-wise Report and Office-wise Tracking is complete as an evidence audit. Each captured header/control is classified as mapped, approved relationship-backed, presentation-only, candidate, or unresolved. No report is marked fully replicated: report SQL, unknown predicates, row grain, unresolved joins and aggregate semantics remain explicitly blocked rather than guessed. Implementation and regression work proceeds separately per report; the Office-wise guard remains fail-closed.
