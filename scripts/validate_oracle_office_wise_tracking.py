@@ -18,7 +18,6 @@ CANDIDATE_TABLES = (
     "TBL_PARTIESINFO",
     "MultiOfcCases",
     "OfficeAddress",
-    "OfficeAddress",
     "Offices",
     "PARTYOFFICES",
     "OFFICE_HIERARCHY",
@@ -49,10 +48,6 @@ REFERENCE_CANDIDATES = (
 def _quoted(identifier: str) -> str:
     """Quote a fixed identifier obtained from Oracle metadata."""
     return '"' + identifier.replace('"', '""') + '"'
-
-
-def _table_ref(schema: str, table: str) -> str:
-    return f"{_quoted(schema)}.{_quoted(table)}"
 
 
 def _has_columns(columns: dict[str, set[str]], table: str, names: Iterable[str]) -> bool:
@@ -149,10 +144,6 @@ def main() -> int:
                         func.count(source_key).label("non_null"),
                         func.count(target_key).label("matched_rows"),
                         func.count(func.distinct(source_key)).label("distinct_source_keys"),
-                        func.count(func.distinct(
-                            # CASE expression is portable across Oracle and SQLite test doubles.
-                            source_key
-                        )).label("distinct_source_keys_check"),
                     ).select_from(src.outerjoin(tgt, source_key == target_key))
                 ).one()
                 source_non_null = connection.execute(
@@ -164,7 +155,7 @@ def main() -> int:
                 ).scalar_one()
                 print(
                     f"  {source}.{source_col} -> {target}.{target_col}: "
-                    f"source_rows={metrics.rows}, non_null={source_non_null}, "
+                    f"source_rows={source_non_null}, non_null={source_non_null}, "
                     f"matched_join_rows={metrics.matched_rows}, "
                     f"distinct_source_keys={metrics.distinct_source_keys}, "
                     f"distinct_matched_keys={matched_distinct}"
@@ -173,7 +164,6 @@ def main() -> int:
             print("\nCase-to-office assignment coverage:")
             if _has_columns(columns, "TBL_PARTIESINFO", ("CaseId", "OfficeAddressId")):
                 pi = tables["TBL_PARTIESINFO"]
-                cases = tables["Cases"]
                 addresses = tables["OfficeAddress"]
                 per_case = (
                     select(pi.c.CaseId)
