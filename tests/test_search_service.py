@@ -2025,8 +2025,8 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
             "app.search.service", fromlist=["_office_wise_tracking_clarification"]
         )._office_wise_tracking_clarification()
         self.assertIn("zero rows in the audited test database", message)
-        self.assertIn("Area field offices", message)
-        self.assertIn("Linked head-office departments", message)
+        self.assertIn("Area (field offices counted by Sub-Division)", message)
+        self.assertIn("Linked (head-office departments counted by Party Office)", message)
         self.assertIn("Directions Awaited", message)
         self.assertIn("Party Office join", message)
         self.assertIn("OfficeAddress.OfficeCode", message)
