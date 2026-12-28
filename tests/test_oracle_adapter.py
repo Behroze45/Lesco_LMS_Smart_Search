@@ -360,6 +360,45 @@ def test_oracle_query_compiles_multiple_and_conditions_with_or_alternatives():
     assert {"%W.P.%", "%LESCO%"}.issubset(set(compiled.params.values()))
 
 
+def test_oracle_null_and_empty_text_filters_compile_with_distinct_semantics():
+    adapter = _adapter()
+    table = _case_table()
+
+    null_sql = str(
+        select(table.c.CaseNo)
+        .where(adapter._filter_expression(
+            table.c.CaseNo, "text", OracleFilter("case_number", "is_null", None)
+        ))
+        .compile(dialect=oracle.dialect())
+    )
+    not_null_sql = str(
+        select(table.c.CaseNo)
+        .where(adapter._filter_expression(
+            table.c.CaseNo, "text", OracleFilter("case_number", "is_not_null", None)
+        ))
+        .compile(dialect=oracle.dialect())
+    )
+    empty_sql = str(
+        select(table.c.CaseNo)
+        .where(adapter._filter_expression(
+            table.c.CaseNo, "text", OracleFilter("case_number", "is_empty", None)
+        ))
+        .compile(dialect=oracle.dialect())
+    )
+    not_empty_sql = str(
+        select(table.c.CaseNo)
+        .where(adapter._filter_expression(
+            table.c.CaseNo, "text", OracleFilter("case_number", "is_not_empty", None)
+        ))
+        .compile(dialect=oracle.dialect())
+    )
+
+    assert "IS NULL" in null_sql
+    assert "IS NOT NULL" in not_null_sql
+    assert " OR " in empty_sql and "IS NULL" in empty_sql
+    assert " AND " in not_empty_sql and "IS NOT NULL" in not_empty_sql
+
+
 def test_oracle_query_supports_numeric_and_date_filters():
     adapter = _adapter()
 
