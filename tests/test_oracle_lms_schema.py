@@ -132,6 +132,9 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
             "advocate_id", "case_id", "diary_number", "advance_fee",
             "remaining_fee", "total_fee", "remarks", "added_by",
             "added_datetime", "updated_by", "updated_datetime",
+            "monthly_status", "monthly_added_on", "monthly_payment",
+            "monthly_dispatch_number", "advance_payment_label",
+            "full_payment_label",
         },
         "direction_case_action": {
             "action_id", "direction_case_id", "action_type", "compliance_status",
