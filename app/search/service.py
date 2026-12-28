@@ -1186,8 +1186,9 @@ def _apply_oracle_fee_bills_screen(plan: SearchPlan) -> SearchPlan:
         plan, title="Fee Bills",
         screen_fields=(
             ("case", "diary_number"), ("case", "bill_submission_date"),
-            ("case", "file_number"), ("case", "case_number"),
+            ("case", "fee_bills_file_number"), ("case", "case_number"),
             ("advocate", "name"), ("case", "engagement_letter_number"),
+            ("case", "engagement_letter_number_date"),
             ("case", "reference_number"), ("case", "title"),
             ("case", "amount_involved_if_any"), ("case", "court_name"),
             ("subdivision_hierarchy", "circle_name"),
