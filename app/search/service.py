@@ -1100,6 +1100,34 @@ def _office_wise_tracking_clarification() -> str:
     )
 
 
+_MONTHLY_PAYMENT_DATE_FILTER_PATTERN = re.compile(
+    r"\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+    r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|"
+    r"nov(?:ember)?|dec(?:ember)?|20\\d{2})\\b|"
+    r"\\b(?:from|to|between|since|until|before|after)\\s+"
+    r"(?:date\\s+)?(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})",
+    re.IGNORECASE,
+)
+
+
+def _monthly_payments_due_date_filter_clarification(user_query: str) -> str | None:
+    """Fail closed until the report's Month/Year/date source predicate is verified."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\\bmonthly\\s+payments?\\s+due\\b", user_query, re.IGNORECASE):
+        return None
+    if not _MONTHLY_PAYMENT_DATE_FILTER_PATTERN.search(user_query):
+        return None
+    return (
+        "Monthly Payments Due ka Month/Year/From Date/To Date filter original LMS "
+        "screen par maujood hai, lekin uska Oracle date column aur exact period "
+        "predicate abhi source SQL se verify nahi. Advocate filter approved "
+        "Case–Advocate relationship se use ho sakta hai; date-based filter ko "
+        "guess karke execute nahi kiya. Is report ka source SQL/date basis verify "
+        "karna zaroori hai."
+    )
+
+
 def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
     return _is_case_report_request(user_query, plan, r"\bmonthly\s+payments?\s+due\b")
 
@@ -1573,6 +1601,18 @@ def run_search(
     # Reject malformed or oversized input before any search processing.
     validate_user_query(cleaned_query)
     started_at = perf_counter()
+
+    monthly_date_clarification = _monthly_payments_due_date_filter_clarification(
+        cleaned_query
+    )
+    if monthly_date_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=monthly_date_clarification,
+        )
 
     if _is_office_wise_tracking_request(cleaned_query):
         return SearchExecution(
