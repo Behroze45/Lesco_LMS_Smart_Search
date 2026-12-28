@@ -69,19 +69,28 @@ def mentioned_entity_types(
         if spans:
             matches[entity] = spans
 
+    suppressed_phrases = {
+        "case": (
+            "case attachment", "case attachments", "multi office case",
+            "multi office cases", "case approval", "case approvals",
+            "case decision", "case decisions", "case status", "case statuses",
+            "nature of case", "nature of cases",
+        ),
+        "advocate": ("advocate payment", "advocate payments", "fee payment", "fee payments"),
+        "direction_case": (
+            "direction case action", "direction case actions",
+            "compliance action", "compliance actions",
+        ),
+    }
     for entity, spans in matches.items():
-        if entity == "case":
+        phrases = suppressed_phrases.get(entity, ())
+        if phrases:
             spans = [
                 (start, end)
                 for start, end in spans
                 if not any(
                     phrase_start <= start and end <= phrase_end
-                    for phrase in (
-                        "case attachment", "case attachments", "multi office case",
-                        "multi office cases", "case approval", "case approvals",
-                        "case decision", "case decisions", "case status", "case statuses",
-                        "nature of case", "nature of cases",
-                    )
+                    for phrase in phrases
                     for phrase_start, phrase_end in (
                         match.span()
                         for match in re.finditer(
