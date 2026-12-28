@@ -126,7 +126,11 @@ def test_advocate_name_contact_filter_matches_name_or_contact():
     assert '"AdvocateInformation"."AdvocateName"' in sql
     assert '"AdvocateInformation"."ContactNo"' in sql
     assert " OR " in sql
-    assert "03001234567" in compiled.params.values()
+    assert any(
+        "%03001234567%" in value
+        for value in compiled.params.values()
+        if isinstance(value, str)
+    )
 
 
 def test_oracle_lob_values_are_read_before_display():
