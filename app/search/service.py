@@ -1156,6 +1156,32 @@ def _fee_bills_date_filter_clarification(user_query: str) -> str | None:
     )
 
 
+def _fee_bills_unverified_filter_clarification(user_query: str) -> str | None:
+    """Fail closed for Fee Bills filters whose source is not established."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\\bfee\\s+bills?\\b", user_query, re.IGNORECASE):
+        return None
+    if re.search(r"\\bfile\\s*(?:number|no\\.?|#)\\b", user_query, re.IGNORECASE):
+        return (
+            "Fee Bills ka File No filter original screen par maujood hai, lekin "
+            "report source Cases.FileNo hai ya DirectionCases.FileNo, yeh verify "
+            "nahi. Ghalat record set filter hone se bachane ke liye yeh filter "
+            "source SQL verify hone tak execute nahi kiya."
+        )
+    if re.search(
+        r"\\b(?:fee\\s+bill\\s+approved|approved\\s+fee\\s+bills?)\\b",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return (
+            "Fee Bills ka Fee Bill Approved filter captured hai, lekin uska "
+            "verified Oracle field aur approval-state semantics available nahi. "
+            "BillingVerification ya kisi aur field ko assume karke filter nahi kiya."
+        )
+    return None
+
+
 def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
     return _is_case_report_request(user_query, plan, r"\bmonthly\s+payments?\s+due\b")
 
@@ -1673,6 +1699,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=fee_bills_date_clarification,
+        )
+
+    fee_bills_filter_clarification = _fee_bills_unverified_filter_clarification(
+        cleaned_query
+    )
+    if fee_bills_filter_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=fee_bills_filter_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
