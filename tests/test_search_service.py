@@ -1710,3 +1710,31 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             {(column.entity, column.field) for column in table.columns},
         )
         self.assertEqual(table.filters[0].value, "Ali")
+
+
+class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
+    def test_office_wise_tracking_is_recognized_without_assuming_an_office_join(self):
+        from app.search.service import _is_office_wise_tracking_request
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(_is_office_wise_tracking_request("show office-wise tracking"))
+            self.assertTrue(_is_office_wise_tracking_request("office wise report"))
+        with patch(
+            "app.search.service.settings",
+            type("SqliteSettings", (), {"database_type": "sqlite"})(),
+        ):
+            self.assertFalse(_is_office_wise_tracking_request("show office-wise tracking"))
+
+    def test_office_wise_aggregate_does_not_claim_unverified_counts(self):
+        from app.search.service import _office_wise_tracking_clarification
+
+        message = _office_wise_tracking_clarification()
+        for column in (
+            "Office", "Basis", "Total", "Initiated", "Pending",
+            "Decided", "Unattended", "Directions Awaited",
+        ):
+            self.assertIn(column, message)
+        self.assertIn("verified", message)
