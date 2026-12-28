@@ -80,6 +80,26 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertNotIn("- direction_case_action:", capabilities)
         self.assertNotIn("base entity must be direction_case_action", prompt)
 
+    def test_monthly_payments_due_prompt_uses_approved_payment_sources(self):
+        prompt = self._build_oracle_prompt(
+            "show monthly payments due for January 2026"
+        )
+        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
+            "Never invent fields or relationships.", 1
+        )[0]
+        capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
+            "SEARCH PLAN", 1
+        )[0]
+
+        self.assertIn("- advocate_payment:", schema)
+        self.assertIn("payment_date=Payment Date:date", capabilities)
+        self.assertIn("monthly_added_on=Added On:date", capabilities)
+        self.assertIn("monthly_payment=Payment:numeric", capabilities)
+        self.assertIn("PaymentId is the unique payment-row key", prompt)
+        self.assertIn("Advance Payment and Full Payment remain NULL placeholders", prompt)
+        self.assertIn("payment-to-case LEFT JOIN", prompt)
+        self.assertIn("payment-to-advocate LEFT JOIN", prompt)
+
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
             database_type="sqlite",
