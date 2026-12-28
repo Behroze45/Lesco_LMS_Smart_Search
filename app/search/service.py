@@ -1059,9 +1059,10 @@ def _is_case_report_request(user_query: str, plan: SearchPlan, pattern: str) -> 
 
 
 def _apply_oracle_case_report_screen(
-    plan: SearchPlan, *, title: str, screen_fields: tuple[tuple[str, str], ...]
+    plan: SearchPlan, *, title: str, screen_fields: tuple[tuple[str, str], ...],
+    base_entity: str = "case",
 ) -> SearchPlan:
-    """Project only reviewed physical fields and approved related Advocate labels."""
+    """Project reviewed fields from the report's owning entity and approved joins."""
     from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     entities = {
@@ -1076,7 +1077,7 @@ def _apply_oracle_case_report_screen(
     ]
     return plan.model_copy(update={"result_tables": [
         table.model_copy(update={"columns": columns, "title": title})
-        if table.base_entity == "case" else table
+        if table.base_entity == base_entity else table
         for table in plan.result_tables
     ]})
 
@@ -1112,24 +1113,6 @@ _UNVERIFIED_REPORT_DATE_FILTER_PATTERN = re.compile(
     r"(?:date\s+)?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})",
     re.IGNORECASE,
 )
-
-
-def _monthly_payments_due_date_filter_clarification(user_query: str) -> str | None:
-    """Fail closed until the report's Month/Year/date source predicate is verified."""
-    if settings.database_type != "oracle":
-        return None
-    if not re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE):
-        return None
-    if not _UNVERIFIED_REPORT_DATE_FILTER_PATTERN.search(user_query):
-        return None
-    return (
-        "Monthly Payments Due ka Month/Year/From Date/To Date filter original LMS "
-        "screen par maujood hai, lekin uska Oracle date column aur exact period "
-        "predicate abhi source SQL se verify nahi. Advocate filter approved "
-        "Case–Advocate relationship se use ho sakta hai; date-based filter ko "
-        "guess karke execute nahi kiya. Is report ka source SQL/date basis verify "
-        "karna zaroori hai."
-    )
 
 
 
@@ -1183,21 +1166,31 @@ def _fee_bills_unverified_filter_clarification(user_query: str) -> str | None:
 
 
 def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
-    return _is_case_report_request(user_query, plan, r"\bmonthly\s+payments?\s+due\b")
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE))
+        and any(table.base_entity == "advocate_payment" for table in plan.result_tables)
+    )
 
 
 def _apply_oracle_monthly_payments_due_screen(plan: SearchPlan) -> SearchPlan:
-    # Dispatch/settlement fields await a verified source and Case-payment join.
+    # One row per AdvocatePayments.PaymentId; approved LEFT OUTER links supply
+    # the case and advocate labels without multiplying or dropping payment rows.
     return _apply_oracle_case_report_screen(
-        plan, title="Monthly Payments Due",
+        plan, title="Monthly Payments Due", base_entity="advocate_payment",
         screen_fields=(
             ("case", "case_number"), ("case", "file_number"),
             ("case", "title"), ("advocate", "name"),
-            ("case", "monthly_status_label"), ("case", "monthly_added_on_label"),
-            ("case", "advance_fee"), ("case", "total_fee"),
-            ("case", "remaining_fee"), ("case", "advance_payment_label"),
-            ("case", "full_payment_label"), ("case", "payment_label"),
-            ("case", "dispatch_number_label"), ("case", "dispatch_date_label"),
+            ("advocate_payment", "monthly_status"),
+            ("advocate_payment", "monthly_added_on"),
+            ("advocate_payment", "advance_fee"),
+            ("advocate_payment", "total_fee"),
+            ("advocate_payment", "remaining_fee"),
+            ("advocate_payment", "advance_payment_label"),
+            ("advocate_payment", "full_payment_label"),
+            ("advocate_payment", "monthly_payment"),
+            ("advocate_payment", "monthly_dispatch_number"),
+            ("advocate_payment", "dispatch_date"),
         ),
     )
 
@@ -1454,8 +1447,10 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
 def _screen_primary_entity(user_query: str) -> str | None:
     """Return the record type that owns a captured single-grid LMS report."""
     query = user_query.casefold()
+    if re.search(r"\bmonthly\s+payments?\s+due\b", query):
+        return "advocate_payment"
     if re.search(
-        r"\b(?:monthly\s+payments?\s+due|fee\s+bills?|counsel[ -]wise\s+(?:report|tracking))\b",
+        r"\b(?:fee\s+bills?|counsel[ -]wise\s+(?:report|tracking))\b",
         query,
     ):
         return "case"
@@ -1676,18 +1671,6 @@ def run_search(
     # Reject malformed or oversized input before any search processing.
     validate_user_query(cleaned_query)
     started_at = perf_counter()
-
-    monthly_date_clarification = _monthly_payments_due_date_filter_clarification(
-        cleaned_query
-    )
-    if monthly_date_clarification:
-        return SearchExecution(
-            action="clarify",
-            plan=None,
-            results=[],
-            elapsed_seconds=perf_counter() - started_at,
-            clarification_question=monthly_date_clarification,
-        )
 
     fee_bills_date_clarification = _fee_bills_date_filter_clarification(
         cleaned_query
