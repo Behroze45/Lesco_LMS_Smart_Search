@@ -1878,6 +1878,16 @@ class TestCounselWiseReportExecutionPath(unittest.TestCase):
             _screen_primary_entity,
         )
 
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Cases",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Counsel-wise case projection test.",
+        )
         with patch(
             "app.search.service.settings",
             type("OracleSettings", (), {"database_type": "oracle"})(),
@@ -1885,11 +1895,11 @@ class TestCounselWiseReportExecutionPath(unittest.TestCase):
             self.assertEqual(_screen_primary_entity("show counsel-wise report"), "case")
             self.assertTrue(
                 _is_counsel_wise_report_request(
-                    "show counsel-wise report", self._plan()
+                    "show counsel-wise report", plan
                 )
             )
 
-        plan = _apply_oracle_counsel_wise_report_screen(self._plan())
+        plan = _apply_oracle_counsel_wise_report_screen(plan)
         table = plan.result_tables[0]
         keys = {(column.entity, column.field) for column in table.columns}
         self.assertEqual(table.base_entity, "case")
