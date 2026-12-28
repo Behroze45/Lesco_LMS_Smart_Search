@@ -1138,7 +1138,7 @@ def _office_wise_tracking_clarification() -> str:
         "zero rows in the audited test database, so Directions Awaited cannot "
         "be validated from those sources. Cases.PartyOfficeId, OfficeId and "
         "PartyOfficeIds are all unpopulated; PartyOffices.SourceOfficeId is "
-        "also unpopulated, so the Linked case-to-Party-Office join remains "
+        "also unpopulated, so the Linked Party Office join remains "
         "unverified. The report therefore remains fail-closed rather than "
         "inventing Linked counts, Unattended logic or Directions Awaited."
     )
