@@ -162,6 +162,14 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
                 "CaseId", "Bill Submission Date", "date",
                 filterable=False, sortable=False, virtual=True,
             ),
+            fee_bills_file_number=OracleFieldMapping(
+                "CaseId", "File No", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            engagement_letter_number_date=OracleFieldMapping(
+                "CaseId", "Engagement Letter No. Date", "date",
+                filterable=False, sortable=False, virtual=True,
+            ),
             amount_involved_if_any=OracleFieldMapping(
                 "CaseId", "Amount Involved if Any", "numeric",
                 filterable=False, sortable=False, virtual=True,
