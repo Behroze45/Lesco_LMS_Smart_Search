@@ -218,7 +218,8 @@ def test_oracle_query_accepts_more_than_twenty_approved_case_columns():
         if field.displayable
     )
     assert len(columns) > 20
-    adapter._validate(OracleQuery(entity="case", columns=columns))
+    # The adapter deliberately caps one result grid at 100 columns.
+    adapter._validate(OracleQuery(entity="case", columns=columns[:100]))
 
 
 def test_oracle_query_uses_bind_parameters_not_user_sql():
