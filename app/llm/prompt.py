@@ -45,7 +45,7 @@ def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
     lowered = user_query.casefold()
     if re.search(r"\bmonthly\s+payments?\s+due\b", lowered):
         return (
-            "Monthly Payments Due is the captured payment report; set the result title exactly to "Monthly Payments Due". Use "
+            "Monthly Payments Due is the captured payment report; set the result title exactly to 'Monthly Payments Due'. Use "
             "advocate_payment as base_entity for this report only; PaymentId is "
             "the unique payment-row key. Map Month, Year, From Date and To Date "
             "filters to advocate_payment.payment_date (PaymentDate). Map Status "
