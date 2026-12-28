@@ -103,6 +103,39 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "case" and "counsel-wise report" in request.title.casefold():
+        labels = {
+            ("case", "file_number"): "LMS Number",
+            ("case", "computer_number"): "Computer Number",
+            ("case", "case_number"): "Case No.",
+            ("case", "title"): "Title of Case",
+            ("case", "court_name"): "Court",
+            ("case", "judge_name"): "Name of Judge",
+            ("case", "filing_date"): "Date of Institution",
+            ("case", "age_case_months"): "Age of Case (months)",
+            ("case", "stay_order_date"): "Date of Stay Order",
+            ("case", "age_stay_months"): "Age of Stay (months)",
+            ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
+            ("nature_of_case", "nature_of_case_name"): "Nature of the Case",
+            ("case", "total_amount_involved_label"): "Total Amount Involved",
+            ("case", "amount_54c"): "Amount Deposited u/s 54-C",
+            ("case", "total_amount_recoverable_label"): "Total Amount Recoverable",
+            ("case", "amount_deferred_label"): "Amount Deferred",
+            ("case", "next_hearing_label"): "Date of Next Hearing",
+            ("advocate", "name"): "Name of Counsel / Lawyer",
+            ("advocate", "contact_no"): "Counsel Number",
+            ("case_status", "case_status_name"): "Present Status of Case",
+            ("case", "reference_number"): "Reference #",
+            ("case", "tariff_label"): "Tariff",
+            ("case", "connection_status"): "Present Status of Connection",
+            ("subdivision_hierarchy", "subdivision_name"): "Sub Division",
+            ("subdivision_hierarchy", "division_name"): "Division",
+            ("subdivision_hierarchy", "circle_name"): "Circle",
+            ("case", "remarks"): "Remarks",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and "fee bills" in request.title.casefold():
         labels = {
             ("case", "diary_number"): "DIARY NO",
