@@ -162,7 +162,10 @@ def main() -> int:
                 )
 
             print("\nCase-to-office assignment coverage:")
-            if _has_columns(columns, "TBL_PARTIESINFO", ("CaseId", "OfficeAddressId")):
+            if (
+                _has_columns(columns, "TBL_PARTIESINFO", ("CaseId", "OfficeAddressId"))
+                and _has_columns(columns, "OfficeAddress", ("OfficeAddressId",))
+            ):
                 pi = tables["TBL_PARTIESINFO"]
                 addresses = tables["OfficeAddress"]
                 per_case = (
@@ -208,13 +211,18 @@ def main() -> int:
                     "  MultiOfcCases distinct cases: "
                     f"{connection.execute(select(func.count(func.distinct(multi.c.CaseId)))).scalar_one()}"
                 )
+                duplicate_pairs = (
+                    select(multi.c.CaseId, multi.c.OfficeAddressId)
+                    .group_by(multi.c.CaseId, multi.c.OfficeAddressId)
+                    .having(func.count() > 1)
+                    .subquery()
+                )
+                duplicate_pair_count = connection.execute(
+                    select(func.count()).select_from(duplicate_pairs)
+                ).scalar_one()
                 print(
                     "  MultiOfcCases duplicate CaseId/OfficeAddressId pairs: "
-                    f"{connection.execute(select(func.count()).select_from(
-                        select(multi.c.CaseId, multi.c.OfficeAddressId)
-                        .group_by(multi.c.CaseId, multi.c.OfficeAddressId)
-                        .having(func.count() > 1).subquery()
-                    )).scalar_one()}"
+                    f"{duplicate_pair_count}"
                 )
 
             print("\nOffice hierarchy coverage:")
@@ -222,11 +230,20 @@ def main() -> int:
                 if hierarchy not in tables:
                     continue
                 h = tables[hierarchy]
-                ancestor = "AncestorOfficeId" if "AncestorOfficeId" in columns[hierarchy] else "ancestorOfficeId"
-                descendant = "DescendantOfficeId" if "DescendantOfficeId" in columns[hierarchy] else "descendantOfficeId"
+                ancestor = next(
+                    (name for name in ("AncestorOfficeId", "ancestorOfficeId") if name in columns[hierarchy]),
+                    None,
+                )
+                descendant = next(
+                    (name for name in ("DescendantOfficeId", "descendantOfficeId") if name in columns[hierarchy]),
+                    None,
+                )
                 offices = tables.get("Offices")
-                if offices is None:
-                    print(f"  {hierarchy}: Offices target missing")
+                if offices is None or "OfficeId" not in columns.get("Offices", set()):
+                    print(f"  {hierarchy}: Offices.OfficeId target missing")
+                    continue
+                if ancestor is None or descendant is None:
+                    print(f"  {hierarchy}: expected ancestor/descendant columns not found")
                     continue
                 for label, col in (("ancestor", ancestor), ("descendant", descendant)):
                     non_null = connection.execute(
@@ -237,7 +254,10 @@ def main() -> int:
                             h.join(offices, h.c[col] == offices.c.OfficeId)
                         )
                     ).scalar_one()
-                    print(f"  {hierarchy}.{col} -> Offices.OfficeId: non_null={non_null}, matched={matched}")
+                    print(
+                        f"  {hierarchy}.{label} ({col}) -> Offices.OfficeId: "
+                        f"non_null={non_null}, matched={matched}"
+                    )
 
             print("\nDirections Awaited source metrics:")
             if "DirectionCases" in tables:
