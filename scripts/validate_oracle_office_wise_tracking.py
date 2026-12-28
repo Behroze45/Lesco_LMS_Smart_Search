@@ -23,10 +23,13 @@ from app.core.config import settings
 CANDIDATE_TABLES = (
     "Cases",
     "TBL_PARTIESINFO",
+    "tbl_partiesinfo",
     "MultiOfcCases",
     "OfficeAddress",
     "Offices",
     "PARTYOFFICES",
+    "partyoffices",
+    "users",
     "OFFICE_HIERARCHY",
     "OfficeHierarchy",
     "DirectionCases",
@@ -36,6 +39,12 @@ CANDIDATE_TABLES = (
 
 REFERENCE_CANDIDATES = (
     ("TBL_PARTIESINFO", "CaseId", "Cases", "CaseId"),
+    ("tbl_partiesinfo", "caseid", "Cases", "CaseId"),
+    ("tbl_partiesinfo", "officeaddressid", "OfficeAddress", "OfficeAddressId"),
+    ("tbl_partiesinfo", "officeid", "Offices", "OfficeId"),
+    ("users", "party_office_id", "partyoffices", "partyofficeid"),
+    ("users", "office_id", "Offices", "OfficeId"),
+    ("partyoffices", "sourceofficeid", "Offices", "OfficeId"),
     ("TBL_PARTIESINFO", "OfficeAddressId", "OfficeAddress", "OfficeAddressId"),
     ("TBL_PARTIESINFO", "OfficeId", "Offices", "OfficeId"),
     ("MultiOfcCases", "CaseId", "Cases", "CaseId"),
@@ -196,6 +205,52 @@ def main() -> int:
                     f"matched_join_rows={metrics.matched_rows}, "
                     f"distinct_source_keys={metrics.distinct_source_keys}, "
                     f"distinct_matched_keys={matched_distinct}"
+                )
+
+            print("\nLowercase party-office assignment coverage:")
+            if _has_columns(columns, "tbl_partiesinfo", ("caseid", "officeaddressid")):
+                pi = tables["tbl_partiesinfo"]
+                office_addresses = tables.get("OfficeAddress")
+                distinct_cases = connection.execute(
+                    select(func.count(func.distinct(pi.c.caseid)))
+                ).scalar_one()
+                duplicate_pairs = (
+                    select(pi.c.caseid, pi.c.officeaddressid)
+                    .group_by(pi.c.caseid, pi.c.officeaddressid)
+                    .having(func.count() > 1)
+                    .subquery()
+                )
+                duplicate_count = connection.execute(
+                    select(func.count()).select_from(duplicate_pairs)
+                ).scalar_one()
+                print(f"  tbl_partiesinfo distinct case IDs: {distinct_cases}")
+                print(f"  tbl_partiesinfo duplicate case/office-address pairs: {duplicate_count}")
+                if office_addresses is not None:
+                    grouped = connection.execute(
+                        select(
+                            office_addresses.c.OfficeCode,
+                            office_addresses.c.OfficeName,
+                            func.count().label("assignment_rows"),
+                            func.count(func.distinct(pi.c.caseid)).label("distinct_cases"),
+                        )
+                        .select_from(pi.join(
+                            office_addresses,
+                            pi.c.officeaddressid == office_addresses.c.OfficeAddressId,
+                        ))
+                        .group_by(office_addresses.c.OfficeCode, office_addresses.c.OfficeName)
+                        .order_by(func.count(func.distinct(pi.c.caseid)).desc())
+                    ).fetchmany(50)
+                    print("  Top lowercase tbl_partiesinfo office assignments (max 50):")
+                    for code, name, assignment_rows, case_count in grouped:
+                        print(f"    {code} | {name} | rows={assignment_rows} | cases={case_count}")
+            else:
+                print("  tbl_partiesinfo case/office-address columns unavailable")
+
+            if _has_columns(columns, "users", ("party_office_id",)):
+                user_table = tables["users"]
+                print(
+                    "  users distinct party_office_id values: "
+                    f"{connection.execute(select(func.count(func.distinct(user_table.c.party_office_id))).where(user_table.c.party_office_id.is_not(None))).scalar_one()}"
                 )
 
             print("\nCase-to-office assignment coverage:")
