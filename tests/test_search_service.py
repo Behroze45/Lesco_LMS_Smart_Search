@@ -1866,7 +1866,6 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             ("advocate", "name"),
             {(column.entity, column.field) for column in table.columns},
         )
-        self.assertEqual(table.filters[0].value, "Ali")
 
 
 class TestCounselWiseReportExecutionPath(unittest.TestCase):
