@@ -2023,7 +2023,7 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
         self.assertIn("Linked head-office departments", message)
         self.assertIn("Directions Awaited", message)
         self.assertIn("Party Office join", message)
-        self.assertIn("likely Office Code", message)
+        self.assertIn("OfficeAddress.OfficeCode", message)
 
 
 class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
