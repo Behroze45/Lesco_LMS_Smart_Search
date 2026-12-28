@@ -147,7 +147,7 @@ def main() -> int:
                 target_key = tgt.c[target_col]
                 metrics = connection.execute(
                     select(
-                        func.count().label("rows"),
+                        func.count().label("row_count"),
                         func.count(source_key).label("non_null"),
                         func.count(target_key).label("matched_rows"),
                         func.count(func.distinct(source_key)).label("distinct_source_keys"),
