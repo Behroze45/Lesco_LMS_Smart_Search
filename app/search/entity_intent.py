@@ -61,18 +61,6 @@ _ORACLE_ENTITY_TERMS = {
     "multi_office_case": (
         "multi office case", "multi office cases",
     ),
-    "case_attachment": (
-        "case attachment", "case attachments", "attached case files",
-    ),
-    "document": (
-        "document metadata", "document entry", "document entries",
-    ),
-    "document_record": (
-        "document records", "document register records",
-    ),
-    "legacy_document": (
-        "legacy documents", "old document records",
-    ),
     "counsel_engagement": (
         "counsel engagement", "counsel engagements",
     ),
