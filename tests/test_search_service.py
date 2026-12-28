@@ -1711,7 +1711,7 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
                 ("advocate_payment", "dispatch_date"),
             ],
         )
-        self.assertIn(("case", "total_fee"), keys)
+        self.assertIn(("advocate_payment", "total_fee"), keys)
         self.assertIn(("advocate", "name"), keys)
         self.assertNotIn(("case", "filing_date"), keys)
         self.assertEqual(table.filters[0].value, "Ali")
