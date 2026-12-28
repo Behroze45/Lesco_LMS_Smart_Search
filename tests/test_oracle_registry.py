@@ -15,6 +15,7 @@ def test_oracle_registry_is_separate_from_development_registry():
         "advocate",
         "consumer",
         "case_proceeding",
+        "advocate_payment",
         "direction_case",
         "tariff",
         "direction_case_action",
