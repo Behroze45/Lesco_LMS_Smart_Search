@@ -1705,13 +1705,17 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
                 table.model_copy(update={"filters": []})
             ]
         })
-        validate_search_plan(validation_plan.model_copy(update={
-            "result_tables": [
-                validation_plan.result_tables[0].model_copy(
-                    update={"columns": table.columns}
-                )
-            ]
-        }))
+        with patch(
+            "app.search.validator.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            validate_search_plan(validation_plan.model_copy(update={
+                "result_tables": [
+                    validation_plan.result_tables[0].model_copy(
+                        update={"columns": table.columns}
+                    )
+                ]
+            }))
 
     def test_advocate_payment_remains_supporting_data_outside_monthly_report(self):
         from app.search.validator import validate_search_plan
