@@ -156,6 +156,32 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             judge_name=OracleFieldMapping("JudgeName", "Judge Name", "text"),
             remarks=OracleFieldMapping("Remarks", "Remarks", "text"),
             engagement_letter_number=OracleFieldMapping("EngagementLetterNo", "Engagement Letter Number", "text"),
+            # Fee Bills UI columns retained as explicit NULL placeholders until
+            # the report SQL confirms their source tables and row semantics.
+            bill_submission_date=OracleFieldMapping(
+                "CaseId", "Bill Submission Date", "date",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            amount_involved_if_any=OracleFieldMapping(
+                "CaseId", "Amount Involved if Any", "numeric",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            fee_amount=OracleFieldMapping(
+                "CaseId", "Fee Amount", "numeric",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            payment_type_label=OracleFieldMapping(
+                "CaseId", "Payment Type", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            fee_bills_label=OracleFieldMapping(
+                "CaseId", "Fee Bills", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            fee_bill_approved_label=OracleFieldMapping(
+                "CaseId", "Fee Bill Approved", "text",
+                filterable=False, sortable=False, virtual=True,
+            ),
             diary_date=OracleFieldMapping("DiaryDate", "Diary Date", "date"),
             court_id=OracleFieldMapping("CourtId", "Court ID", "numeric", displayable=False),
             date_of_stay=OracleFieldMapping("DateOfStay", "Date of Stay", "date"),
