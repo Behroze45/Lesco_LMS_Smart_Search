@@ -1984,7 +1984,8 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
             "Decided", "Unattended", "Directions Awaited",
         ):
             self.assertIn(column, message)
-        self.assertIn("verified", message)
+        self.assertIn("aggregate definitions", message)
+        self.assertIn("source tables audited database mein empty", message)
 
     def test_approved_direction_office_lookups_do_not_prove_report_population(self):
         from app.database.oracle_lms_schema import ORACLE_RELATIONSHIPS
@@ -2042,7 +2043,8 @@ class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
 
         self.assertEqual(outcome.action, "clarify")
         self.assertIsNone(outcome.plan)
-        self.assertIn("Office-to-Case", outcome.clarification_question)
+        self.assertIn("Office Level filter semantics", outcome.clarification_question)
+        self.assertIn("source tables audited database mein empty", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
