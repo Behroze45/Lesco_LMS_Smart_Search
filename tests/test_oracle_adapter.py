@@ -357,7 +357,7 @@ def test_oracle_query_compiles_multiple_and_conditions_with_or_alternatives():
     assert '"Cases"."InstitutionDate" >=' in sql
     assert '"Cases"."InstitutionDate" <=' in sql
     assert '"Cases"."Status" >=' in sql
-    assert {"W.P.", "LESCO"}.issubset(set(compiled.params.values()))
+    assert {"%W.P.%", "%LESCO%"}.issubset(set(compiled.params.values()))
 
 
 def test_oracle_query_supports_numeric_and_date_filters():
