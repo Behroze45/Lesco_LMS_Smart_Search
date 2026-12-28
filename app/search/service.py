@@ -1275,7 +1275,7 @@ def _apply_oracle_counsel_wise_report_screen(plan: SearchPlan) -> SearchPlan:
             ("case", "age_stay_months"),
             ("nature_of_dispute", "nature_of_dispute_name"),
             ("nature_of_case", "nature_of_case_name"),
-            ("case", "total_amount_involved_label"),
+            ("case", "detection_bill_amount"),
             ("case", "amount_54c"),
             ("case", "total_amount_recoverable_label"),
             ("case", "amount_deferred_label"),
@@ -1750,15 +1750,6 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=fee_bills_filter_clarification,
-        )
-
-    if _is_counsel_wise_report_query(cleaned_query):
-        return SearchExecution(
-            action="clarify",
-            plan=None,
-            results=[],
-            elapsed_seconds=perf_counter() - started_at,
-            clarification_question=_counsel_wise_report_clarification(),
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
