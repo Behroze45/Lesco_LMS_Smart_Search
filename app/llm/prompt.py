@@ -336,6 +336,12 @@ field is unsupported, ask one short clarification; never guess, substitute or
 silently ignore it.
 Each table must contain: title, base_entity, columns, filters, any_of, sort_by, limit.
 - filters are ANDed; any_of is ORed. Do not merge separate requests.
+- Put each independent required condition in filters. Use any_of only when the
+  user means alternatives across different fields; alternatives on one field use in.
+- For inclusive date or numeric ranges, use greater_or_equal for the lower bound
+  and less_or_equal for the upper bound as two AND conditions.
+- Keep SQL NULL (is_null) distinct from empty text (is_empty); not_equals does
+  not implicitly include NULL rows.
 - Use only declared fields, entities and operators:
   equals, not_equals, contains, starts_with, greater_than, less_than,
   greater_or_equal, less_or_equal, in, is_empty, is_not_empty, is_null, is_not_null.
