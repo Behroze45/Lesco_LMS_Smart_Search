@@ -95,6 +95,7 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("payment_date=Payment Date:date", capabilities)
         self.assertIn("monthly_added_on=Added On:date", capabilities)
         self.assertIn("monthly_payment=Payment:numeric", capabilities)
+        self.assertIn("set the result title exactly to \"Monthly Payments Due\"", prompt)
         self.assertIn("PaymentId is the unique payment-row key", prompt)
         self.assertIn("Advance Payment and Full Payment remain NULL placeholders", prompt)
         self.assertIn("payment-to-case LEFT JOIN", prompt)
