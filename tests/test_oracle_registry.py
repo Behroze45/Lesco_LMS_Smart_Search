@@ -8,6 +8,8 @@ from app.schema_registry.oracle_registry import (
 from app.schema_registry.registry import SCHEMA_REGISTRY
 from app.search.schemas import FieldReference, ResultTablePlan
 from app.search.validator import validate_result_table
+
+
 def test_oracle_registry_is_separate_from_development_registry():
     assert set(SCHEMA_REGISTRY.entities) == {"case", "advocate", "consumer"}
     assert set(ORACLE_SCHEMA_REGISTRY.entities) == {
