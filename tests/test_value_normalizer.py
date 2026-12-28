@@ -111,6 +111,57 @@ class TestValueNormalizer(unittest.TestCase):
             "Unknown Status",
         )
 
+    def test_any_of_alternatives_are_normalized(self):
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Status alternatives",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="status")],
+                    any_of=[
+                        FilterCondition(
+                            entity="case", field="status",
+                            operator="equals", value="زیر التوا",
+                        ),
+                        FilterCondition(
+                            entity="case", field="status",
+                            operator="equals", value="فیصلہ شدہ",
+                        ),
+                    ],
+                )
+            ],
+            explanation="OR normalization test",
+        )
+
+        normalize_search_plan(plan)
+
+        self.assertEqual(
+            [condition.value for condition in plan.result_tables[0].any_of],
+            ["Pending", "Decided"],
+        )
+
+    def test_and_and_or_groups_share_twenty_condition_limit(self):
+        with self.assertRaisesRegex(ValueError, "more than 20 filter conditions"):
+            ResultTablePlan(
+                title="Too many conditions",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="status")],
+                filters=[
+                    FilterCondition(
+                        entity="case", field="status",
+                        operator="equals", value="Pending",
+                    )
+                    for _ in range(11)
+                ],
+                any_of=[
+                    FilterCondition(
+                        entity="case", field="status",
+                        operator="equals", value="Decided",
+                    )
+                    for _ in range(10)
+                ],
+            )
+
     def test_multiple_values_are_normalized(self):
         plan = SearchPlan(
             operation="search",
