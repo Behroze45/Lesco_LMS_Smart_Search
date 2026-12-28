@@ -36,6 +36,12 @@ class TestEntityIntent(unittest.TestCase):
             self.assertEqual(mentioned_entity_types("clerkship records"), set())
             self.assertEqual(mentioned_entity_types("officeholder records"), set())
 
+    def test_document_and_attachment_storage_are_not_standalone_lms_modules(self):
+        with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
+            self.assertEqual(mentioned_entity_types("documents ki list dikhao"), set())
+            self.assertEqual(mentioned_entity_types("attachments dikhao"), set())
+            self.assertEqual(mentioned_entity_types("case attachments dikhao"), set())
+
     def test_detects_oracle_only_entity_types(self):
         with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
