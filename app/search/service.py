@@ -1255,11 +1255,41 @@ def _is_counsel_wise_report_request(user_query: str, plan: SearchPlan) -> bool:
 
 
 def _apply_oracle_counsel_wise_report_screen(plan: SearchPlan) -> SearchPlan:
+    """Project the complete captured Annexure-C grid in original LMS order.
+
+    Unverified derived values remain explicit virtual NULL columns; no
+    proceeding aggregation, court/tariff join, or status-count formula is guessed.
+    """
     return _apply_oracle_case_report_screen(
         plan, title="Counsel-wise Report",
         screen_fields=(
-            ("case", "case_number"), ("case", "title"),
-            ("case", "filing_date"), ("advocate", "name"),
+            ("case", "file_number"),
+            ("case", "computer_number"),
+            ("case", "case_number"),
+            ("case", "title"),
+            ("case", "court_name"),
+            ("case", "judge_name"),
+            ("case", "filing_date"),
+            ("case", "age_case_months"),
+            ("case", "stay_order_date"),
+            ("case", "age_stay_months"),
+            ("nature_of_dispute", "nature_of_dispute_name"),
+            ("nature_of_case", "nature_of_case_name"),
+            ("case", "total_amount_involved_label"),
+            ("case", "amount_54c"),
+            ("case", "total_amount_recoverable_label"),
+            ("case", "amount_deferred_label"),
+            ("case", "next_hearing_label"),
+            ("advocate", "name"),
+            ("advocate", "contact_no"),
+            ("case_status", "case_status_name"),
+            ("case", "reference_number"),
+            ("case", "tariff_label"),
+            ("case", "connection_status"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("case", "remarks"),
         ),
     )
 
