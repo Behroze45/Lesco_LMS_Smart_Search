@@ -1742,8 +1742,9 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
 
 class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
     def test_unverified_office_report_never_calls_llm_or_database(self):
-        from app.search.service import run_search
         from unittest.mock import MagicMock
+
+        from app.search.service import run_search
 
         fake_db = MagicMock()
         with (
