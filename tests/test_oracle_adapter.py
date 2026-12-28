@@ -1682,6 +1682,52 @@ def test_monthly_payments_due_labels_match_captured_lms_grid_headers():
     ]
 
 
+def test_fee_bills_labels_match_all_captured_lms_grid_headers():
+    request = OracleQuery(
+        entity="case",
+        title="Fee Bills",
+        columns=tuple(
+            OracleFieldReference(entity, field)
+            for entity, field in (
+                ("case", "diary_number"),
+                ("case", "bill_submission_date"),
+                ("case", "fee_bills_file_number"),
+                ("case", "case_number"),
+                ("advocate", "name"),
+                ("case", "engagement_letter_number"),
+                ("case", "engagement_letter_number_date"),
+                ("case", "reference_number"),
+                ("case", "title"),
+                ("case", "amount_involved_if_any"),
+                ("case", "court_name"),
+                ("subdivision_hierarchy", "circle_name"),
+                ("subdivision_hierarchy", "division_name"),
+                ("subdivision_hierarchy", "subdivision_name"),
+                ("case", "fee_amount"),
+                ("case", "payment_type_label"),
+                ("case_status", "case_status_name"),
+                ("case", "total_fee"),
+                ("case", "advance_fee"),
+                ("case", "remaining_fee"),
+                ("case", "fee_bills_label"),
+                ("case", "fee_bill_approved_label"),
+            )
+        ),
+    )
+    assert [
+        _result_column_label(request, item, ORACLE_SCHEMA_REGISTRY)
+        for item in request.columns
+    ] == [
+        "DIARY NO", "BILL SUBMISSION DATE", "FILE NO", "CASE NO.",
+        "COUNSEL'S NAME", "ENGAGEMENT LETTER NO.",
+        "ENGAGEMENT LETTER NO. DATE", "REFERENCE NUMBER", "CASE TITLE",
+        "AMOUNT INVOLVED IF ANY", "COURT NAME", "CIRCLE", "DIVISION",
+        "SUB-DIVISION", "FEE AMOUNT", "PAYMENT TYPE", "CASE STATUS",
+        "TOTAL FEE", "ADVANCE FEE", "REMAINING FEE", "FEE BILLS",
+        "FEE BILL APPROVED",
+    ]
+
+
 def test_case_status_lookup_keeps_generic_label_outside_archived_cases():
     request = OracleQuery(
         entity="case",
