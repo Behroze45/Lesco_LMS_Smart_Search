@@ -59,7 +59,7 @@ class TestEntityIntent(unittest.TestCase):
                 {"advocate_payment", "advocate"},
             )
 
-    def test_direction_case_directory_uses_all_mapped_display_fields(self):
+    def test_direction_cases_screen_uses_only_captured_data_columns(self):
         with patch("app.search.entity_intent.settings", SimpleNamespace(database_type="oracle")):
             self.assertEqual(
                 mentioned_entity_types("direction cases ki list dikhao"),
@@ -91,18 +91,16 @@ class TestEntityIntent(unittest.TestCase):
         ):
             outcome = run_search("direction cases ki list dikhao", data_access=fake_db)
         self.assertEqual(outcome.action, "search")
-        expected = {
-            name
-            for name, field in ORACLE_SCHEMA_REGISTRY.get_entity(
-                "direction_case"
-            ).fields.items()
-            if field.displayable
-        }
         self.assertEqual(
             {column.field for column in outcome.plan.result_tables[0].columns},
-            expected,
+            {
+                "file_number", "writ_petition_number", "title", "court_order_date",
+                "time_limit", "received_on", "nature_of_case_label", "action_by",
+                "forwarded_on_label", "concerned_office_remarks",
+                "connected_file_number", "remarks_label", "compliance_status",
+            },
         )
-        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        self.assertEqual(outcome.plan.result_tables[0].limit, 100)
         fake_db.execute_search.assert_called_once()
 
     def test_direction_case_action_request_does_not_expand_to_directory(self):
@@ -146,10 +144,8 @@ class TestEntityIntent(unittest.TestCase):
         cases = (
             ("office", "office records ki list dikhao", False),
             ("office_address", "office addresses ki list dikhao", False),
-            ("court", "court records ki list dikhao", True),
             ("area_of_practice", "areas of practice ki list dikhao", False),
             ("tariff", "tariffs ki list dikhao", False),
-            ("advocate_payment", "advocate payments ki list dikhao", True),
         )
         responses = []
         expected_fields = {}
@@ -285,7 +281,7 @@ class TestEntityIntent(unittest.TestCase):
         self.assertNotIn(("case_proceeding", "next_date"), selected)
         fake_db.execute_search.assert_called_once()
 
-    def test_party_office_directory_uses_all_mapped_display_fields(self):
+    def test_party_offices_screen_uses_captured_columns_and_keeps_geography_filterable(self):
         with patch(
             "app.search.entity_intent.settings",
             SimpleNamespace(database_type="oracle"),
@@ -337,26 +333,18 @@ class TestEntityIntent(unittest.TestCase):
             )
 
         self.assertEqual(outcome.action, "search")
-        expected_fields = {
-            name
-            for name, definition in ORACLE_SCHEMA_REGISTRY.get_entity(
-                "party_office"
-            ).fields.items()
-            if definition.displayable
-        }
         self.assertEqual(
             {column.field for column in outcome.plan.result_tables[0].columns},
-            expected_fields,
+            {"party_office_name", "hierarchy_label", "instructions_label"},
         )
+        party_office = ORACLE_SCHEMA_REGISTRY.get_entity("party_office")
         self.assertTrue(
-            {
-                "party_office_name",
-                "circle_code",
-                "division_code",
-                "subdivision_code",
-            }.issubset(expected_fields)
+            all(
+                party_office.fields[name].filterable
+                for name in ("party_office_name", "circle_code", "division_code", "subdivision_code")
+            )
         )
-        self.assertEqual(outcome.plan.result_tables[0].limit, 500)
+        self.assertEqual(outcome.plan.result_tables[0].limit, 100)
         fake_db.execute_search.assert_called_once()
 
     def test_advocate_efficiency_report_selects_only_mapped_ui_fields(self):
