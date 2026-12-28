@@ -1870,6 +1870,51 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         self.assertEqual(table.filters[0].value, "Ali")
 
 
+class TestCounselWiseReportSafetyBoundary(unittest.TestCase):
+    def test_counsel_wise_report_is_recognized_before_model_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show counsel-wise report for Ahmed Ali",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("CounselEngagements", outcome.clarification_question)
+        self.assertIn("result-grid headers", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
+
+    def test_counsel_wise_recognition_is_oracle_only(self):
+        from app.search.service import _is_counsel_wise_report_query
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(
+                _is_counsel_wise_report_query("show counsel-wise report")
+            )
+        with patch(
+            "app.search.service.settings",
+            type("SqliteSettings", (), {"database_type": "sqlite"})(),
+        ):
+            self.assertFalse(
+                _is_counsel_wise_report_query("show counsel-wise report")
+            )
+
+
 class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
     def test_office_wise_tracking_is_recognized_without_assuming_an_office_join(self):
         from app.search.service import _is_office_wise_tracking_request
