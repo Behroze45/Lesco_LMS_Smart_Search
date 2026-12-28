@@ -103,6 +103,34 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
         label = labels.get((item.entity, item.field))
         if label is not None:
             return label
+    if request.entity == "case" and "fee bills" in request.title.casefold():
+        labels = {
+            ("case", "diary_number"): "DIARY NO",
+            ("case", "bill_submission_date"): "BILL SUBMISSION DATE",
+            ("case", "fee_bills_file_number"): "FILE NO",
+            ("case", "case_number"): "CASE NO.",
+            ("advocate", "name"): "COUNSEL'S NAME",
+            ("case", "engagement_letter_number"): "ENGAGEMENT LETTER NO.",
+            ("case", "engagement_letter_number_date"): "ENGAGEMENT LETTER NO. DATE",
+            ("case", "reference_number"): "REFERENCE NUMBER",
+            ("case", "title"): "CASE TITLE",
+            ("case", "amount_involved_if_any"): "AMOUNT INVOLVED IF ANY",
+            ("case", "court_name"): "COURT NAME",
+            ("subdivision_hierarchy", "circle_name"): "CIRCLE",
+            ("subdivision_hierarchy", "division_name"): "DIVISION",
+            ("subdivision_hierarchy", "subdivision_name"): "SUB-DIVISION",
+            ("case", "fee_amount"): "FEE AMOUNT",
+            ("case", "payment_type_label"): "PAYMENT TYPE",
+            ("case_status", "case_status_name"): "CASE STATUS",
+            ("case", "total_fee"): "TOTAL FEE",
+            ("case", "advance_fee"): "ADVANCE FEE",
+            ("case", "remaining_fee"): "REMAINING FEE",
+            ("case", "fee_bills_label"): "FEE BILLS",
+            ("case", "fee_bill_approved_label"): "FEE BILL APPROVED",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and any(
         screen in request.title.casefold()
         for screen in ("case details", "archived cases", "cases up to 1 lac")
