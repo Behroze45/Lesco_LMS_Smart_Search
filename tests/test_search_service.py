@@ -1870,49 +1870,40 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         self.assertEqual(table.filters[0].value, "Ali")
 
 
-class TestCounselWiseReportSafetyBoundary(unittest.TestCase):
-    def test_counsel_wise_report_is_recognized_before_model_or_database(self):
-        from unittest.mock import MagicMock
-
-        from app.search.service import run_search
-
-        fake_db = MagicMock()
-        with (
-            patch(
-                "app.search.service.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            patch("app.search.service.ask_ollama") as ask_ollama,
-        ):
-            outcome = run_search(
-                "show counsel-wise report for Ahmed Ali",
-                data_access=fake_db,
-            )
-
-        self.assertEqual(outcome.action, "clarify")
-        self.assertIsNone(outcome.plan)
-        self.assertIn("CounselEngagements", outcome.clarification_question)
-        self.assertIn("result-grid headers", outcome.clarification_question)
-        ask_ollama.assert_not_called()
-        fake_db.execute_search.assert_not_called()
-
-    def test_counsel_wise_recognition_is_oracle_only(self):
-        from app.search.service import _is_counsel_wise_report_query
+class TestCounselWiseReportExecutionPath(unittest.TestCase):
+    def test_counsel_wise_report_keeps_case_rows_and_approved_advocate_columns(self):
+        from app.search.service import (
+            _apply_oracle_counsel_wise_report_screen,
+            _is_counsel_wise_report_request,
+            _screen_primary_entity,
+        )
 
         with patch(
             "app.search.service.settings",
             type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
+            self.assertEqual(_screen_primary_entity("show counsel-wise report"), "case")
             self.assertTrue(
-                _is_counsel_wise_report_query("show counsel-wise report")
+                _is_counsel_wise_report_request(
+                    "show counsel-wise report", self._plan()
+                )
             )
-        with patch(
-            "app.search.service.settings",
-            type("SqliteSettings", (), {"database_type": "sqlite"})(),
-        ):
-            self.assertFalse(
-                _is_counsel_wise_report_query("show counsel-wise report")
-            )
+
+        plan = _apply_oracle_counsel_wise_report_screen(self._plan())
+        table = plan.result_tables[0]
+        keys = {(column.entity, column.field) for column in table.columns}
+        self.assertEqual(table.base_entity, "case")
+        self.assertEqual(table.title, "Counsel-wise Report")
+        self.assertEqual(
+            keys,
+            {
+                ("case", "case_number"),
+                ("case", "title"),
+                ("case", "filing_date"),
+                ("advocate", "name"),
+            },
+        )
+        self.assertEqual(table.filters[0].value, "Ali")
 
 
 class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
