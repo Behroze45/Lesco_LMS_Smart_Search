@@ -71,18 +71,14 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("case_status", prompt)
         self.assertNotIn("proceeding_case_status", prompt)
 
-    def test_direction_case_action_prompt_exposes_only_outbound_approved_neighbors(self):
+    def test_direction_case_actions_are_not_exposed_as_a_standalone_search_module(self):
         prompt = self._build_oracle_prompt("show direction case actions")
         capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
             "SEARCH PLAN", 1
         )[0]
 
-        self.assertIn("- direction_case_action:", capabilities)
-        self.assertIn("- direction_case:", capabilities)
-        self.assertIn("- office:", capabilities)
-        self.assertNotIn("- case:", capabilities)
-        self.assertIn("direction_case_action.DirectionCaseId -> direction_case.DirectionCaseId", prompt)
-        self.assertIn("base entity must be direction_case_action", prompt)
+        self.assertNotIn("- direction_case_action:", capabilities)
+        self.assertNotIn("base entity must be direction_case_action", prompt)
 
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
