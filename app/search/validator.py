@@ -190,7 +190,7 @@ def validate_result_table(table: ResultTablePlan) -> None:
     # captured Monthly Payments Due report is the sole approved screen whose
     # row grain is the payment record, so allow this exact report/base pairing.
     monthly_payments_report = (
-        settings.database_type == "oracle"
+        getattr(settings, "database_type", "sqlite") == "oracle"
         and base_entity == "advocate_payment"
         and table.title == "Monthly Payments Due"
     )
