@@ -1984,8 +1984,14 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
             "Decided", "Unattended", "Directions Awaited",
         ):
             self.assertIn(column, message)
-        self.assertIn("aggregate definitions", message)
-        self.assertIn("source tables audited database mein empty", message)
+        self.assertIn("OfficeAddress.OfficeCode=11561", message)
+        self.assertIn("exactly 67 cases", message)
+        self.assertIn("status 12=Initiated", message)
+        self.assertIn("statuses 2 and 13", message)
+        self.assertIn("Unattended=57 is only", message)
+        self.assertIn("zero rows in the audited test database", message)
+        self.assertIn("PartyOffices.SourceOfficeId", message)
+        self.assertIn("fail-closed", message)
 
     def test_approved_direction_office_lookups_do_not_prove_report_population(self):
         from app.database.oracle_lms_schema import ORACLE_RELATIONSHIPS
@@ -2018,7 +2024,7 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
         message = __import__(
             "app.search.service", fromlist=["_office_wise_tracking_clarification"]
         )._office_wise_tracking_clarification()
-        self.assertIn("source tables empty", message)
+        self.assertIn("zero rows in the audited test database", message)
         self.assertIn("Area field offices", message)
         self.assertIn("Linked head-office departments", message)
         self.assertIn("Directions Awaited", message)
@@ -2048,7 +2054,7 @@ class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
         self.assertEqual(outcome.action, "clarify")
         self.assertIsNone(outcome.plan)
         self.assertIn("Office Level filter semantics", outcome.clarification_question)
-        self.assertIn("source tables audited database mein empty", outcome.clarification_question)
+        self.assertIn("exactly 67 cases", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
