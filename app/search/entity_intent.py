@@ -32,7 +32,6 @@ _ENTITY_TERMS = {
 }
 
 _ORACLE_ENTITY_TERMS = {
-    "advocate_payment": ("monthly payments due", "monthly payment dues"),
     "court_clerk": ("court clerk", "court clerks", "clerk", "clerks"),
     "court": ("court records", "court list", "courts", "add court", "court details"),
     "office": ("office records", "office list", "offices"),
