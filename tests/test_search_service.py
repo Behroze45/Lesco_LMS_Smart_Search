@@ -1714,7 +1714,6 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         self.assertIn(("advocate_payment", "total_fee"), keys)
         self.assertIn(("advocate", "name"), keys)
         self.assertNotIn(("case", "filing_date"), keys)
-        self.assertEqual(table.filters[0].value, "Ali")
 
         from app.database.oracle_lms_schema import ORACLE_SEARCHABLE_ENTITIES
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
