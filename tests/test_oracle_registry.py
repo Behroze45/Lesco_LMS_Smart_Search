@@ -99,6 +99,18 @@ def test_supporting_oracle_entities_cannot_be_result_table_bases(entity_name):
         validate_result_table(table)
 
 
+
+def test_document_metadata_stays_on_its_original_parent_entities():
+    for entity_name in ("case", "advocate"):
+        for field_name in ("document_name", "document_path"):
+            field = ORACLE_SCHEMA_REGISTRY.get_field(entity_name, field_name)
+            assert field.displayable
+            assert field.filterable
+            assert not field.virtual
+    assert "document" not in ORACLE_SEARCHABLE_ENTITIES
+    assert "case_attachment" not in ORACLE_SEARCHABLE_ENTITIES
+
+
 def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
     consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
     assert consumer.physical_table == "TBL_CUSTOMERS"
