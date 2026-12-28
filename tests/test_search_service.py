@@ -1632,42 +1632,53 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             explanation="Captured Case report.",
         )
 
-    def test_monthly_payments_due_projects_only_reviewed_case_and_advocate_fields(self):
+    def test_monthly_payments_due_projects_approved_payment_case_and_advocate_fields(self):
         from app.search.service import (
             _apply_oracle_monthly_payments_due_screen,
             _is_monthly_payments_due_request,
             _screen_primary_entity,
         )
 
+        plan = self._plan()
+        plan_table = plan.result_tables[0].model_copy(
+            update={"base_entity": "advocate_payment"}
+        )
+        plan = plan.model_copy(update={"result_tables": [plan_table]})
         with patch(
             "app.search.service.settings",
             type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
             self.assertEqual(
                 _screen_primary_entity("show monthly payments due"),
-                "case",
+                "advocate_payment",
             )
             self.assertTrue(
                 _is_monthly_payments_due_request(
-                    "show monthly payments due", self._plan()
+                    "show monthly payments due", plan
                 )
             )
-        result = _apply_oracle_monthly_payments_due_screen(self._plan())
+        result = _apply_oracle_monthly_payments_due_screen(plan)
         table = result.result_tables[0]
         self.assertEqual(table.title, "Monthly Payments Due")
         keys = {(column.entity, column.field) for column in table.columns}
         self.assertEqual(
-            [column.field for column in table.columns],
+            [(column.entity, column.field) for column in table.columns],
             [
-                "case_number", "file_number", "title", "name",
-                "monthly_status_label", "monthly_added_on_label",
-                "advance_fee", "total_fee", "remaining_fee",
-                "advance_payment_label", "full_payment_label",
-                "payment_label", "dispatch_number_label",
-                "dispatch_date_label",
+                ("case", "case_number"), ("case", "file_number"),
+                ("case", "title"), ("advocate", "name"),
+                ("advocate_payment", "monthly_status"),
+                ("advocate_payment", "monthly_added_on"),
+                ("advocate_payment", "advance_fee"),
+                ("advocate_payment", "total_fee"),
+                ("advocate_payment", "remaining_fee"),
+                ("advocate_payment", "advance_payment_label"),
+                ("advocate_payment", "full_payment_label"),
+                ("advocate_payment", "monthly_payment"),
+                ("advocate_payment", "monthly_dispatch_number"),
+                ("advocate_payment", "dispatch_date"),
             ],
         )
-        self.assertIn(("case", "total_fee"), keys)
+        self.assertIn(("advocate_payment", "total_fee"), keys)
         self.assertIn(("advocate", "name"), keys)
         self.assertNotIn(("case", "filing_date"), keys)
         self.assertEqual(table.filters[0].value, "Ali")
@@ -1677,6 +1688,7 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
 
         plan = self._plan()
         table = plan.result_tables[0].model_copy(update={
+            "base_entity": "advocate_payment",
             "filters": [
                 FilterCondition(
                     entity="advocate",
@@ -1835,78 +1847,21 @@ class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
-class TestMonthlyPaymentsDueDateFilterSafety(unittest.TestCase):
-    def test_unverified_month_year_and_date_filters_request_clarification(self):
-        from app.search.service import _monthly_payments_due_date_filter_clarification
+class TestMonthlyPaymentsDueDateMapping(unittest.TestCase):
+    def test_payment_date_is_the_report_date_filter_and_added_on_is_separate(self):
+        from app.database.oracle_lms_schema import ORACLE_ENTITIES
 
-        with patch(
-            "app.search.service.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
-        ):
-            for query in (
-                "monthly payments due for January 2026",
-                "monthly payments due from date 2026-01-01 to date 2026-01-31",
-                "monthly payments due for 2025",
-            ):
-                self.assertIsNotNone(
-                    _monthly_payments_due_date_filter_clarification(query)
-                )
+        payment = ORACLE_ENTITIES["advocate_payment"]
+        self.assertEqual(payment.fields["payment_date"].column, "PaymentDate")
+        self.assertTrue(payment.fields["payment_date"].filterable)
+        self.assertEqual(payment.fields["monthly_added_on"].column, "AddedDatetime")
+        self.assertEqual(payment.fields["monthly_payment"].column, "Amount")
+        self.assertEqual(payment.fields["monthly_status"].column, "Status")
+        self.assertEqual(payment.fields["monthly_dispatch_number"].column, "DispatchNo")
+        self.assertEqual(payment.fields["dispatch_date"].column, "DispatchDate")
+        self.assertTrue(payment.fields["advance_payment_label"].virtual)
+        self.assertTrue(payment.fields["full_payment_label"].virtual)
 
-    def test_advocate_only_filter_is_not_blocked_by_date_guard(self):
-        from app.search.service import _monthly_payments_due_date_filter_clarification
-
-        with patch(
-            "app.search.service.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
-        ):
-            self.assertIsNone(
-                _monthly_payments_due_date_filter_clarification(
-                    "monthly payments due for advocate Ahmed Ali"
-                )
-            )
-
-    def test_relative_month_and_year_filters_are_blocked_until_source_is_verified(self):
-        from app.search.service import _monthly_payments_due_date_filter_clarification
-
-        with patch(
-            "app.search.service.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
-        ):
-            for query in (
-                "monthly payments due for last month",
-                "monthly payments due for this month",
-                "monthly payments due for past 30 days",
-                "monthly payments due for last year",
-                "monthly payments due for month 3",
-                "monthly payments due on 01/03/2026",
-            ):
-                self.assertIsNotNone(
-                    _monthly_payments_due_date_filter_clarification(query)
-                )
-
-    def test_unverified_date_filter_never_reaches_llm_or_database(self):
-        from unittest.mock import MagicMock
-
-        from app.search.service import run_search
-
-        fake_db = MagicMock()
-        with (
-            patch(
-                "app.search.service.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            patch("app.search.service.ask_ollama") as ask_ollama,
-        ):
-            outcome = run_search(
-                "monthly payments due for January 2026",
-                data_access=fake_db,
-            )
-
-        self.assertEqual(outcome.action, "clarify")
-        self.assertIsNone(outcome.plan)
-        self.assertIn("date column", outcome.clarification_question)
-        ask_ollama.assert_not_called()
-        fake_db.execute_search.assert_not_called()
 
 class TestFeeBillsDateFilterSafety(unittest.TestCase):
     def test_bill_submission_date_filter_is_not_mapped_to_case_dates(self):
