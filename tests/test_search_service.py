@@ -1925,6 +1925,55 @@ class TestFeeBillsDateFilterSafety(unittest.TestCase):
                     _fee_bills_date_filter_clarification(query)
                 )
 
+    def test_ambiguous_file_number_and_approval_filters_request_clarification(self):
+        from app.search.service import _fee_bills_unverified_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIn(
+                "Cases.FileNo",
+                _fee_bills_unverified_filter_clarification(
+                    "show fee bills for file number 123"
+                ),
+            )
+            self.assertIn(
+                "approval-state semantics",
+                _fee_bills_unverified_filter_clarification(
+                    "show approved fee bills"
+                ),
+            )
+            self.assertIsNone(
+                _fee_bills_unverified_filter_clarification(
+                    "show fee bills for case number 123"
+                )
+            )
+
+    def test_ambiguous_fee_bill_filters_never_reach_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show fee bills for file number 123",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Cases.FileNo", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
+
     def test_non_date_fee_bill_filters_are_not_blocked(self):
         from app.search.service import _fee_bills_date_filter_clarification
 
