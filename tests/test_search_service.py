@@ -1871,6 +1871,24 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
 
 
 class TestCounselWiseReportSafetyBoundary(unittest.TestCase):
+    def _plan(self):
+        return SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Planner result",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case", field="plaintiff",
+                            operator="contains", value="Ali",
+                        )
+                    ],
+                )
+            ],
+            explanation="Counsel-wise report.",
+        )
+
     def test_counsel_wise_report_projects_all_captured_annexure_c_fields(self):
         from app.search.service import _apply_oracle_counsel_wise_report_screen
 
