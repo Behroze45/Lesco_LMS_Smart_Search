@@ -1818,6 +1818,23 @@ class TestMonthlyPaymentsDueDateFilterSafety(unittest.TestCase):
                 )
             )
 
+    def test_relative_month_and_year_filters_are_blocked_until_source_is_verified(self):
+        from app.search.service import _monthly_payments_due_date_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "monthly payments due for last month",
+                "monthly payments due for this month",
+                "monthly payments due for past 30 days",
+                "monthly payments due for last year",
+            ):
+                self.assertIsNotNone(
+                    _monthly_payments_due_date_filter_clarification(query)
+                )
+
     def test_unverified_date_filter_never_reaches_llm_or_database(self):
         from unittest.mock import MagicMock
 
@@ -1839,6 +1856,60 @@ class TestMonthlyPaymentsDueDateFilterSafety(unittest.TestCase):
         self.assertEqual(outcome.action, "clarify")
         self.assertIsNone(outcome.plan)
         self.assertIn("date column", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
+
+class TestFeeBillsDateFilterSafety(unittest.TestCase):
+    def test_bill_submission_date_filter_is_not_mapped_to_case_dates(self):
+        from app.search.service import _fee_bills_date_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "show fee bills submitted between 2026-01-01 and 2026-01-31",
+                "fee bills with bill submission date last month",
+                "show fee bills bill date for January 2026",
+            ):
+                self.assertIsNotNone(
+                    _fee_bills_date_filter_clarification(query)
+                )
+
+    def test_non_date_fee_bill_filters_are_not_blocked(self):
+        from app.search.service import _fee_bills_date_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _fee_bills_date_filter_clarification(
+                    "show fee bills for advocate Ahmed Ali"
+                )
+            )
+
+    def test_unverified_bill_date_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show fee bills submitted between 2026-01-01 and 2026-01-31",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Bill Submission Date", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
