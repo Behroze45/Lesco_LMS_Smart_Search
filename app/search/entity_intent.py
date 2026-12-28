@@ -111,6 +111,22 @@ def mentioned_entity_types(
             matches[entity] = spans
 
     for entity, spans in matches.items():
+        if entity == "case":
+            spans = [
+                (start, end)
+                for start, end in spans
+                if not any(
+                    phrase_start <= start and end <= phrase_end
+                    for phrase in ("case attachment", "case attachments")
+                    for phrase_start, phrase_end in (
+                        match.span()
+                        for match in re.finditer(
+                            rf"(?<!\\w){re.escape(phrase)}(?!\\w)",
+                            normalized,
+                        )
+                    )
+                )
+            ]
         if any(
             not any(
                 other_entity != entity
