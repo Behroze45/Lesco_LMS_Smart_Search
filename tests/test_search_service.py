@@ -1871,30 +1871,56 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
 
 
 class TestCounselWiseReportSafetyBoundary(unittest.TestCase):
-    def test_counsel_wise_report_is_recognized_before_model_or_database(self):
-        from unittest.mock import MagicMock
+    def test_counsel_wise_report_projects_all_captured_annexure_c_fields(self):
+        from app.search.service import _apply_oracle_counsel_wise_report_screen
 
-        from app.search.service import run_search
+        table = _apply_oracle_counsel_wise_report_screen(
+            self._plan()
+        ).result_tables[0]
+        self.assertEqual(table.title, "Counsel-wise Report")
+        self.assertEqual(
+            [(column.entity, column.field) for column in table.columns],
+            [
+                ("case", "file_number"),
+                ("case", "computer_number"),
+                ("case", "case_number"),
+                ("case", "title"),
+                ("case", "court_name"),
+                ("case", "judge_name"),
+                ("case", "filing_date"),
+                ("case", "age_case_months"),
+                ("case", "stay_order_date"),
+                ("case", "age_stay_months"),
+                ("nature_of_dispute", "nature_of_dispute_name"),
+                ("nature_of_case", "nature_of_case_name"),
+                ("case", "detection_bill_amount"),
+                ("case", "amount_54c"),
+                ("case", "total_amount_recoverable_label"),
+                ("case", "amount_deferred_label"),
+                ("case", "next_hearing_label"),
+                ("advocate", "name"),
+                ("advocate", "contact_no"),
+                ("case_status", "case_status_name"),
+                ("case", "reference_number"),
+                ("case", "tariff_label"),
+                ("case", "connection_status"),
+                ("subdivision_hierarchy", "subdivision_name"),
+                ("subdivision_hierarchy", "division_name"),
+                ("subdivision_hierarchy", "circle_name"),
+                ("case", "remarks"),
+            ],
+        )
 
-        fake_db = MagicMock()
-        with (
-            patch(
-                "app.search.service.settings",
-                type("OracleSettings", (), {"database_type": "oracle"})(),
-            ),
-            patch("app.search.service.ask_ollama") as ask_ollama,
+    def test_counsel_wise_report_is_recognized_before_model_planning(self):
+        from app.search.service import _is_counsel_wise_report_query
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
-            outcome = run_search(
-                "show counsel-wise report for Ahmed Ali",
-                data_access=fake_db,
+            self.assertTrue(
+                _is_counsel_wise_report_query("show counsel-wise report")
             )
-
-        self.assertEqual(outcome.action, "clarify")
-        self.assertIsNone(outcome.plan)
-        self.assertIn("CounselEngagements", outcome.clarification_question)
-        self.assertIn("result-grid headers", outcome.clarification_question)
-        ask_ollama.assert_not_called()
-        fake_db.execute_search.assert_not_called()
 
     def test_counsel_wise_recognition_is_oracle_only(self):
         from app.search.service import _is_counsel_wise_report_query
