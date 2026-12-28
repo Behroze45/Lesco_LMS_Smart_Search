@@ -1986,6 +1986,40 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
             self.assertIn(column, message)
         self.assertIn("verified", message)
 
+    def test_approved_direction_office_lookups_do_not_prove_report_population(self):
+        from app.database.oracle_lms_schema import ORACLE_RELATIONSHIPS
+
+        relationships = {
+            item.name: item for item in ORACLE_RELATIONSHIPS
+        }
+        self.assertTrue(relationships["direction_case_office"].production_ready)
+        self.assertEqual(
+            (
+                relationships["direction_case_office"].left_entity,
+                relationships["direction_case_office"].left_column,
+                relationships["direction_case_office"].right_entity,
+                relationships["direction_case_office"].right_column,
+            ),
+            ("direction_case", "ActionByOfficeId", "office", "OfficeId"),
+        )
+        self.assertTrue(
+            relationships["direction_case_action_office"].production_ready
+        )
+        self.assertEqual(
+            (
+                relationships["direction_case_action_office"].left_entity,
+                relationships["direction_case_action_office"].left_column,
+                relationships["direction_case_action_office"].right_entity,
+                relationships["direction_case_action_office"].right_column,
+            ),
+            ("direction_case_action", "OfficeId", "office", "OfficeId"),
+        )
+        message = __import__(
+            "app.search.service", fromlist=["_office_wise_tracking_clarification"]
+        )._office_wise_tracking_clarification()
+        self.assertIn("source tables audited database mein empty", message)
+        self.assertIn("seven aggregate", message)
+
 
 class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
     def test_unverified_office_report_never_calls_llm_or_database(self):
