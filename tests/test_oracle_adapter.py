@@ -1647,6 +1647,41 @@ def test_archived_cases_keeps_case_status_distinct_from_category():
     )
 
 
+def test_monthly_payments_due_labels_match_captured_lms_grid_headers():
+    request = OracleQuery(
+        entity="advocate_payment",
+        title="Monthly Payments Due",
+        columns=tuple(
+            OracleFieldReference(entity, field)
+            for entity, field in (
+                ("case", "case_number"),
+                ("case", "file_number"),
+                ("case", "title"),
+                ("advocate", "name"),
+                ("advocate_payment", "monthly_status"),
+                ("advocate_payment", "monthly_added_on"),
+                ("advocate_payment", "advance_fee"),
+                ("advocate_payment", "total_fee"),
+                ("advocate_payment", "remaining_fee"),
+                ("advocate_payment", "advance_payment_label"),
+                ("advocate_payment", "full_payment_label"),
+                ("advocate_payment", "monthly_payment"),
+                ("advocate_payment", "monthly_dispatch_number"),
+                ("advocate_payment", "dispatch_date"),
+            )
+        ),
+    )
+    assert [
+        _result_column_label(request, item, ORACLE_SCHEMA_REGISTRY)
+        for item in request.columns
+    ] == [
+        "CASE NO.", "FILE NO.", "CASE TITLE", "ADVOCATE", "STATUS",
+        "ADDED ON", "ADVANCE FEE", "TOTAL FEE", "REMAINING FEE",
+        "ADVANCE PAYMENT", "FULL PAYMENT", "PAYMENT", "DISPATCH NO",
+        "DISPATCH DATE",
+    ]
+
+
 def test_case_status_lookup_keeps_generic_label_outside_archived_cases():
     request = OracleQuery(
         entity="case",
