@@ -193,6 +193,8 @@ Captured grid: `SR.`, `ACTIONS`, `DIARY NO`, `BILL SUBMISSION DATE`, `FILE NO`, 
 
 Captured filters: File Number, Engagement Letter Number, Case Number, Case Title, Diary Number, Bill Submission Date From/To, Advocate, Fee Bill Approved.
 
+The approved Case–Advocate filter path is preserved through report routing. Bill Submission Date is fail-closed for explicit calendar and relative-period queries until its actual report SQL source column and boundary semantics are verified; it is not redirected to Case Filing Date or AddedDatetime. File Number, Engagement Letter Number, and Fee Bill Approved remain subject to their own source-field/relationship validation.
+
 Safe projection currently available: Case Diary Number, Case Filing Date candidate, Case File Number candidate, Case Number, Advocate Name through the approved relationship, Reference Number, Case Title, Total Fee, Advance Fee and Remaining Fee. Engagement-letter, bill workflow, payment type, approval, bill attachment/action, amount involved, court and bill submission date semantics remain unresolved. No CounselEngagements or Court join is enabled.
 
 ### Counsel-wise Report — `/app/lms/counsel-report`
