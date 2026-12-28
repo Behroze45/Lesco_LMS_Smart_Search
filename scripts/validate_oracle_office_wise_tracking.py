@@ -6,7 +6,14 @@ credentials, or other case-level business data. It does not enable any joins.
 """
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterable
+from pathlib import Path
+
+# Add the repository root for direct script execution (python scripts/name.py).
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from sqlalchemy import MetaData, Table, func, inspect, select, text
 from sqlalchemy.exc import SQLAlchemyError
