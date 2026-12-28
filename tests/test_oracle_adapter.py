@@ -355,7 +355,7 @@ def test_oracle_query_compiles_multiple_and_conditions_with_or_alternatives():
     assert sql.count(" AND ") >= 1
     assert " OR " in sql
     assert '"Cases"."InstitutionDate" >=' in sql
-    assert '"Cases"."InstitutionDate" <=' in sql
+    assert '"Cases"."InstitutionDate" <' in sql
     assert '"Cases"."Status" >=' in sql
     assert {"%W.P.%", "%LESCO%"}.issubset(set(compiled.params.values()))
 
@@ -932,12 +932,18 @@ def test_one_to_many_search_paginates_parents_before_fetching_children():
     assert "OFFSET" in parent_sql
     assert "FETCH FIRST" in parent_sql
     assert "EXISTS" in parent_sql
-    assert date(2026, 12, 15) in connection.statements[0].compile(
+    assert datetime(2026, 12, 15) in connection.statements[0].compile(
+        dialect=oracle.dialect()
+    ).params.values()
+    assert datetime(2026, 12, 16) in connection.statements[0].compile(
         dialect=oracle.dialect()
     ).params.values()
     assert '"CaseProceeding"' in child_sql
     assert '"CaseProceeding"."DateOfHearing"' in child_sql
-    assert date(2026, 12, 15) in connection.statements[1].compile(
+    assert datetime(2026, 12, 15) in connection.statements[1].compile(
+        dialect=oracle.dialect()
+    ).params.values()
+    assert datetime(2026, 12, 16) in connection.statements[1].compile(
         dialect=oracle.dialect()
     ).params.values()
     assert "OFFSET" not in child_sql
@@ -1277,8 +1283,10 @@ def test_left_outer_one_to_many_child_filter_selects_only_matching_parents():
     parent_compiled = connection.statements[0].compile(dialect=oracle.dialect())
     child_compiled = connection.statements[1].compile(dialect=oracle.dialect())
     assert "EXISTS" in str(parent_compiled)
-    assert date(2026, 12, 15) in parent_compiled.params.values()
-    assert date(2026, 12, 15) in child_compiled.params.values()
+    assert datetime(2026, 12, 15) in parent_compiled.params.values()
+    assert datetime(2026, 12, 16) in parent_compiled.params.values()
+    assert datetime(2026, 12, 15) in child_compiled.params.values()
+    assert datetime(2026, 12, 16) in child_compiled.params.values()
     assert results[0]["table"].rows == [{"Case Number": "W.P. 789"}]
     assert results[1]["table"].rows == [{
         "Hearing Date": "2026-12-15",
