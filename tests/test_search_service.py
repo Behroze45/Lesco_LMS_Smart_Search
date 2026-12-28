@@ -1686,6 +1686,29 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             [("advocate", "name", "Ahmed Ali")],
         )
 
+    def test_fee_bills_preserves_approved_advocate_filter(self):
+        from app.search.service import _apply_oracle_fee_bills_screen
+
+        plan = self._plan()
+        table = plan.result_tables[0].model_copy(update={
+            "filters": [
+                FilterCondition(
+                    entity="advocate",
+                    field="name",
+                    operator="contains",
+                    value="Ahmed Ali",
+                )
+            ]
+        })
+        result = _apply_oracle_fee_bills_screen(
+            plan.model_copy(update={"result_tables": [table]})
+        )
+        self.assertEqual(
+            [(item.entity, item.field, item.value)
+             for item in result.result_tables[0].filters],
+            [("advocate", "name", "Ahmed Ali")],
+        )
+
     def test_fee_bills_projection_does_not_invent_counsel_or_court_joins(self):
         from app.search.service import (
             _apply_oracle_fee_bills_screen,
