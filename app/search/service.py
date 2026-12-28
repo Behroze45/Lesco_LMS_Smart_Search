@@ -1101,11 +1101,11 @@ def _office_wise_tracking_clarification() -> str:
 
 
 _MONTHLY_PAYMENT_DATE_FILTER_PATTERN = re.compile(
-    r"\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
+    r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
     r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|"
-    r"nov(?:ember)?|dec(?:ember)?|20\\d{2})\\b|"
-    r"\\b(?:from|to|between|since|until|before|after)\\s+"
-    r"(?:date\\s+)?(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})",
+    r"nov(?:ember)?|dec(?:ember)?|20\d{2})\b|"
+    r"\b(?:from|to|between|since|until|before|after)\s+"
+    r"(?:date\s+)?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})",
     re.IGNORECASE,
 )
 
@@ -1114,7 +1114,7 @@ def _monthly_payments_due_date_filter_clarification(user_query: str) -> str | No
     """Fail closed until the report's Month/Year/date source predicate is verified."""
     if settings.database_type != "oracle":
         return None
-    if not re.search(r"\\bmonthly\\s+payments?\\s+due\\b", user_query, re.IGNORECASE):
+    if not re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE):
         return None
     if not _MONTHLY_PAYMENT_DATE_FILTER_PATTERN.search(user_query):
         return None
