@@ -338,8 +338,9 @@ Each table must contain: title, base_entity, columns, filters, any_of, sort_by, 
 - filters are ANDed; any_of is ORed. Do not merge separate requests.
 - Put each independent required condition in filters. Use any_of only when the
   user means alternatives across different fields; alternatives on one field use in.
-- For inclusive date or numeric ranges, use greater_or_equal for the lower bound
-  and less_or_equal for the upper bound as two AND conditions.
+- Date-only comparisons use calendar-day boundaries (an exact date means
+  that whole day); inclusive date ranges include the full upper date. Numeric
+  ranges use greater_or_equal and less_or_equal as two AND conditions.
 - Keep SQL NULL (is_null) distinct from empty text (is_empty); not_equals does
   not implicitly include NULL rows.
 - Use only declared fields, entities and operators:
