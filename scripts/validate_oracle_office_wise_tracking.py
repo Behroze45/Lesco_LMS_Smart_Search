@@ -71,10 +71,14 @@ def _print_source_code_references(connection, owner: str) -> None:
                 SELECT NAME, TYPE, COUNT(*) AS MATCHING_LINES
                 FROM ALL_SOURCE
                 WHERE OWNER = :owner
-                  AND REGEXP_LIKE(
-                      UPPER(TEXT),
-                      'OFFICE.?WISE|TBL_PARTIESINFO|MULTIOFCCASES|'
-                      'OFFICE_HIERARCHY|UNATTENDEDREMINDERLOG|DIRECTIONCASE'
+                  AND (
+                      TEXT LIKE '%OFFICE_WISE%'
+                      OR TEXT LIKE '%OFFICE WISE%'
+                      OR TEXT LIKE '%TBL_PARTIESINFO%'
+                      OR TEXT LIKE '%MULTIOFCCASES%'
+                      OR TEXT LIKE '%OFFICE_HIERARCHY%'
+                      OR TEXT LIKE '%UNATTENDEDREMINDERLOG%'
+                      OR TEXT LIKE '%DIRECTIONCASE%'
                   )
                 GROUP BY NAME, TYPE
                 ORDER BY TYPE, NAME
