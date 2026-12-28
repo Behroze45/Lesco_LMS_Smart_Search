@@ -100,6 +100,8 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("Advance Payment and Full Payment remain NULL placeholders", prompt)
         self.assertIn("payment-to-case LEFT JOIN", prompt)
         self.assertIn("payment-to-advocate LEFT JOIN", prompt)
+        self.assertIn("first day of the next period exclusive", prompt)
+        self.assertIn("day after To Date", prompt)
 
     def test_sqlite_prompt_defines_module_guidance(self):
         sqlite_settings = SimpleNamespace(
