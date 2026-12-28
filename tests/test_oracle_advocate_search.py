@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
 from sqlalchemy.dialects import oracle
@@ -181,8 +181,8 @@ def test_standalone_advocate_panel_query_uses_only_advocate_table_and_bound_filt
     assert '"AdvocateInformation"."AppointmentDate" DESC' in sql
     assert "%Ahmed%" in compiled.params.values()
     assert "Panel" in compiled.params.values()
-    assert date(2025, 1, 1) in compiled.params.values()
-    assert date(2026, 12, 31) in compiled.params.values()
+    assert datetime(2025, 1, 1) in compiled.params.values()
+    assert datetime(2027, 1, 1) in compiled.params.values()
 
 
 def test_advocate_panel_allows_filtering_mapped_personal_fields():
