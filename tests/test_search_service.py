@@ -1738,3 +1738,28 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
         ):
             self.assertIn(column, message)
         self.assertIn("verified", message)
+
+
+class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
+    def test_unverified_office_report_never_calls_llm_or_database(self):
+        from unittest.mock import MagicMock
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show office-wise tracking",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Office-to-Case", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
