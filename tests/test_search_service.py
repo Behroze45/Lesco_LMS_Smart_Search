@@ -1874,6 +1874,8 @@ class TestMonthlyPaymentsDueDateFilterSafety(unittest.TestCase):
                 "monthly payments due for this month",
                 "monthly payments due for past 30 days",
                 "monthly payments due for last year",
+                "monthly payments due for month 3",
+                "monthly payments due on 01/03/2026",
             ):
                 self.assertIsNotNone(
                     _monthly_payments_due_date_filter_clarification(query)
