@@ -190,7 +190,7 @@ def test_oracle_manifest_includes_reviewed_business_detail_fields():
         for field_name, field in entity.fields.items()
         if not field.virtual
         and not (
-            (entity_name == "case" and field_name == "category")
+            entity_name == "case" and field_name == "category"
         )
     )
     assert {
