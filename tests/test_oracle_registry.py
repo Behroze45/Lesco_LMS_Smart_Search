@@ -1,5 +1,6 @@
 from app.schema_registry.oracle_registry import (
     ORACLE_SCHEMA_REGISTRY,
+    ORACLE_SEARCHABLE_ENTITIES,
     build_oracle_schema_registry,
 )
 from app.schema_registry.registry import SCHEMA_REGISTRY
@@ -39,6 +40,32 @@ def test_oracle_registry_is_separate_from_development_registry():
         "lms_user",
         "proceeding_case_status",
     }
+
+
+
+def test_only_original_lms_screens_and_reports_are_searchable_base_entities():
+    assert ORACLE_SEARCHABLE_ENTITIES == {
+        "case",
+        "advocate",
+        "consumer",
+        "case_proceeding",
+        "direction_case",
+        "advocate_payment",
+        "court_clerk",
+        "court",
+        "office",
+        "party_office",
+    }
+    assert not {
+        "case_attachment",
+        "document",
+        "document_record",
+        "legacy_document",
+        "party_office_instruction",
+        "direction_case_action",
+        "office_address",
+        "subdivision_hierarchy",
+    }.intersection(ORACLE_SEARCHABLE_ENTITIES)
 
 
 def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
