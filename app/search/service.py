@@ -17,6 +17,7 @@ from app.search.schemas import (
 from app.search.validator import (
     DISPLAYABLE_FIELDS,
     FILTERABLE_FIELDS,
+    SEARCHABLE_ENTITIES,
     validate_search_plan,
 )
 from app.search.value_normalizer import normalize_search_plan
@@ -1495,7 +1496,7 @@ def run_search(
                 clarification_question=_missing_value_clarification(cleaned_query),
             )
 
-        supported_entities = set(FILTERABLE_FIELDS)
+        supported_entities = SEARCHABLE_ENTITIES
         if not entities.issubset(supported_entities):
             raise ValueError("Unsupported LMS entity selection.")
 
@@ -1652,7 +1653,7 @@ def run_search(
         if len(selected_entities) != 1:
             raise ValueError("Select exactly one LMS entity for this search.")
         selected_entity = next(iter(selected_entities))
-        if selected_entity not in FILTERABLE_FIELDS:
+        if selected_entity not in SEARCHABLE_ENTITIES:
             raise ValueError("Unsupported clarified LMS entity.")
         if any(
             table.base_entity != selected_entity
