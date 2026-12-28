@@ -125,6 +125,10 @@ class ResultTablePlan(StrictBaseModel):
             raise ValueError(
                 "Duplicate columns are not allowed"
             )
+        if len(self.filters) + len(self.any_of) > 20:
+            raise ValueError(
+                "A result table cannot contain more than 20 filter conditions"
+            )
 
         return self
 
