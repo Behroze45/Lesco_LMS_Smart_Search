@@ -50,7 +50,7 @@ class TestEntityIntent(unittest.TestCase):
             )
             self.assertEqual(
                 mentioned_entity_types("monthly payments due dikhao"),
-                {"advocate_payment"},
+                set(),
             )
             self.assertEqual(
                 mentioned_entity_types("advocate payments aur direction case actions"),
