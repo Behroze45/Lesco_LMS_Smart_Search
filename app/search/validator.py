@@ -186,7 +186,15 @@ def validate_filter_condition(condition: FilterCondition) -> None:
 
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
-    if base_entity not in SEARCHABLE_ENTITIES:
+    # AdvocatePayments remains supporting data for general searches. The
+    # captured Monthly Payments Due report is the sole approved screen whose
+    # row grain is the payment record, so allow this exact report/base pairing.
+    monthly_payments_report = (
+        settings.database_type == "oracle"
+        and base_entity == "advocate_payment"
+        and table.title == "Monthly Payments Due"
+    )
+    if base_entity not in SEARCHABLE_ENTITIES and not monthly_payments_report:
         raise ValueError(
             f"'{base_entity}' is supporting data, not an original LMS search screen or report."
         )
