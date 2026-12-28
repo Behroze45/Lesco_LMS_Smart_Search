@@ -1168,7 +1168,7 @@ def _fee_bills_unverified_filter_clarification(user_query: str) -> str | None:
 def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\b(?:monthly\s+payments?\s+due|inhouse\s+dues?)\b", user_query, re.IGNORECASE))
         and any(table.base_entity == "advocate_payment" for table in plan.result_tables)
     )
 
@@ -1447,7 +1447,7 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
 def _screen_primary_entity(user_query: str) -> str | None:
     """Return the record type that owns a captured single-grid LMS report."""
     query = user_query.casefold()
-    if re.search(r"\bmonthly\s+payments?\s+due\b", query):
+    if re.search(r"\b(?:monthly\s+payments?\s+due|inhouse\s+dues?)\b", query):
         return "advocate_payment"
     if re.search(
         r"\b(?:fee\s+bills?|counsel[ -]wise\s+(?:report|tracking))\b",
