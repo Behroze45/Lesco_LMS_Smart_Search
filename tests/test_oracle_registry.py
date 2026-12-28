@@ -4,6 +4,9 @@ from app.schema_registry.oracle_registry import (
     build_oracle_schema_registry,
 )
 from app.schema_registry.registry import SCHEMA_REGISTRY
+from app.search.schemas import FieldReference, ResultTablePlan
+from app.search.validator import validate_result_table
+import pytest
 
 
 def test_oracle_registry_is_separate_from_development_registry():
@@ -65,6 +68,35 @@ def test_only_original_lms_screens_and_reports_are_searchable_base_entities():
         "office_address",
         "subdivision_hierarchy",
     }.intersection(ORACLE_SEARCHABLE_ENTITIES)
+
+
+
+@pytest.mark.parametrize(
+    "entity_name",
+    (
+        "case_attachment",
+        "document",
+        "document_record",
+        "legacy_document",
+        "party_office_instruction",
+        "direction_case_action",
+        "office_address",
+        "subdivision_hierarchy",
+    ),
+)
+def test_supporting_oracle_entities_cannot_be_result_table_bases(entity_name):
+    entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
+    field_name = next(
+        name for name, definition in entity.fields.items() if definition.displayable
+    )
+    table = ResultTablePlan(
+        title="Supporting data",
+        base_entity=entity_name,
+        columns=[FieldReference(entity=entity_name, field=field_name)],
+    )
+
+    with pytest.raises(ValueError, match="supporting data"):
+        validate_result_table(table)
 
 
 def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
