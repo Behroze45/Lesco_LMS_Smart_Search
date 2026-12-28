@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
+from sqlalchemy import Column, Date, MetaData, Numeric, String, Table, select
 from sqlalchemy.dialects import oracle
 
 from app.data_access.oracle_adapter import (
