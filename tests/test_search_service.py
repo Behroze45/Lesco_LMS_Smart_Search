@@ -1713,6 +1713,17 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             ]
         }))
 
+    def test_advocate_payment_remains_supporting_data_outside_monthly_report(self):
+        from app.search.validator import validate_search_plan
+
+        plan = self._plan()
+        table = plan.result_tables[0].model_copy(update={
+            "title": "Advocate Payments",
+            "base_entity": "advocate_payment",
+        })
+        with self.assertRaisesRegex(ValueError, "supporting data"):
+            validate_search_plan(plan.model_copy(update={"result_tables": [table]}))
+
     def test_monthly_payments_due_preserves_approved_advocate_filter(self):
         from app.search.service import _apply_oracle_monthly_payments_due_screen
 
