@@ -1160,9 +1160,9 @@ def _fee_bills_unverified_filter_clarification(user_query: str) -> str | None:
     """Fail closed for Fee Bills filters whose source is not established."""
     if settings.database_type != "oracle":
         return None
-    if not re.search(r"\\bfee\\s+bills?\\b", user_query, re.IGNORECASE):
+    if not re.search(r"\bfee\s+bills?\b", user_query, re.IGNORECASE):
         return None
-    if re.search(r"\\bfile\\s*(?:number|no\\.?|#)\\b", user_query, re.IGNORECASE):
+    if re.search(r"\bfile\s*(?:number|no\.?|#)\b", user_query, re.IGNORECASE):
         return (
             "Fee Bills ka File No filter original screen par maujood hai, lekin "
             "report source Cases.FileNo hai ya DirectionCases.FileNo, yeh verify "
@@ -1170,7 +1170,7 @@ def _fee_bills_unverified_filter_clarification(user_query: str) -> str | None:
             "source SQL verify hone tak execute nahi kiya."
         )
     if re.search(
-        r"\\b(?:fee\\s+bill\\s+approved|approved\\s+fee\\s+bills?)\\b",
+        r"\b(?:fee\s+bill\s+approved|approved\s+fee\s+bills?)\b",
         user_query,
         re.IGNORECASE,
     ):
