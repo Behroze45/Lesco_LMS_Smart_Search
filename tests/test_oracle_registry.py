@@ -54,7 +54,6 @@ def test_only_original_lms_screens_and_reports_are_searchable_base_entities():
         "consumer",
         "case_proceeding",
         "direction_case",
-        "advocate_payment",
         "court_clerk",
         "court",
         "office",
