@@ -1100,11 +1100,14 @@ def _office_wise_tracking_clarification() -> str:
     )
 
 
-_MONTHLY_PAYMENT_DATE_FILTER_PATTERN = re.compile(
+_UNVERIFIED_REPORT_DATE_FILTER_PATTERN = re.compile(
     r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|"
     r"jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|"
-    r"nov(?:ember)?|dec(?:ember)?|20\d{2})\b|"
-    r"\b(?:from|to|between|since|until|before|after)\s+"
+    r"nov(?:ember)?|dec(?:ember)?|20\d{2}|"
+    r"this\s+month|last\s+month|previous\s+month|"
+    r"this\s+year|last\s+year|previous\s+year|"
+    r"past\s+\d+\s+days?|last\s+\d+\s+days?)\b|"
+    r"\b(?:from|to|between|since|until|before|after|submitted\s+between)\s+"
     r"(?:date\s+)?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})",
     re.IGNORECASE,
 )
@@ -1116,7 +1119,7 @@ def _monthly_payments_due_date_filter_clarification(user_query: str) -> str | No
         return None
     if not re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE):
         return None
-    if not _MONTHLY_PAYMENT_DATE_FILTER_PATTERN.search(user_query):
+    if not _UNVERIFIED_REPORT_DATE_FILTER_PATTERN.search(user_query):
         return None
     return (
         "Monthly Payments Due ka Month/Year/From Date/To Date filter original LMS "
@@ -1125,6 +1128,30 @@ def _monthly_payments_due_date_filter_clarification(user_query: str) -> str | No
         "Case–Advocate relationship se use ho sakta hai; date-based filter ko "
         "guess karke execute nahi kiya. Is report ka source SQL/date basis verify "
         "karna zaroori hai."
+    )
+
+
+
+
+def _fee_bills_date_filter_clarification(user_query: str) -> str | None:
+    """Do not map the Fee Bills submission-date filter to an unrelated Case date."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\bfee\s+bills?\b", user_query, re.IGNORECASE):
+        return None
+    if not re.search(
+        r"\b(?:bill\s+submission|submission\s+date|submitted|bill\s+date)\b",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return None
+    if not _UNVERIFIED_REPORT_DATE_FILTER_PATTERN.search(user_query):
+        return None
+    return (
+        "Fee Bills ka Bill Submission Date filter original LMS screen par maujood "
+        "hai, lekin uska verified Oracle source column aur date-boundary rule "
+        "available nahi. Isay Case Filing Date ya AddedDatetime samajh kar filter "
+        "nahi kiya; source SQL verify hone tak yeh date filter execute nahi hoga."
     )
 
 
@@ -1612,6 +1639,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=monthly_date_clarification,
+        )
+
+    fee_bills_date_clarification = _fee_bills_date_filter_clarification(
+        cleaned_query
+    )
+    if fee_bills_date_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=fee_bills_date_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
