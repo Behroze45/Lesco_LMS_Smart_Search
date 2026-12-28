@@ -2018,8 +2018,12 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
         message = __import__(
             "app.search.service", fromlist=["_office_wise_tracking_clarification"]
         )._office_wise_tracking_clarification()
-        self.assertIn("source tables audited database mein empty", message)
-        self.assertIn("seven aggregate", message)
+        self.assertIn("source tables empty", message)
+        self.assertIn("Area field offices", message)
+        self.assertIn("Linked head-office departments", message)
+        self.assertIn("Directions Awaited", message)
+        self.assertIn("Party Office join", message)
+        self.assertIn("likely Office Code", message)
 
 
 class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
