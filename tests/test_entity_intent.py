@@ -101,9 +101,9 @@ class TestEntityIntent(unittest.TestCase):
             {column.field for column in outcome.plan.result_tables[0].columns},
             {
                 "file_number", "writ_petition_number", "title", "court_order_date",
-                "time_limit", "received_on", "nature_of_case_label", "action_by",
-                "forwarded_on_label", "concerned_office_remarks",
-                "connected_file_number", "remarks_label", "compliance_status",
+                "time_limit", "received_on", "nature_of_case", "action_by",
+                "forwarded_on", "concerned_office_remarks",
+                "connected_file_number", "remarks", "compliance_status",
             },
         )
         self.assertEqual(outcome.plan.result_tables[0].limit, 100)
