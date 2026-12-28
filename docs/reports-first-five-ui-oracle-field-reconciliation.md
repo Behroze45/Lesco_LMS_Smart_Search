@@ -214,23 +214,27 @@ CounselEngagements remains unapproved as a Case join; the report's row source an
 
 Captured grid: `OFFICE`, `BASIS`, `TOTAL`, `INITIATED`, `PENDING`, `DECIDED`, `UNATTENDED`, `DIRECTIONS AWAITED`.
 
-Captured filters: Office Name/Code and Office Level. The user supplied the expanded selector semantics:
+Captured filters: Office Name/Code and Office Level:
 - **All offices**
 - **Area (field offices):** field offices count cases in their area, based on Sub-Division.
 - **Linked (head office):** head-office departments count cases linked to them as a Party Office.
 
-The supplied one-office sample is:
+**Verified Area sample**
 - Office: `17-A, Alfalfa Town Sub Division, Badian Road`
-- `11561` appears immediately beneath the office name and the user confirmed it is `OfficeAddress.OfficeCode`.
-- Basis: `Area`
-- Total: 67; Initiated: 9; Pending: 57; Decided: 1; Unattended: 57; Directions Awaited: 0.
-- The sample's Total reconciles to Initiated + Pending + Decided (9 + 57 + 1 = 67). Unattended is consistent with a subset of Pending in this sample, not an additional mutually exclusive status. This is a single-row observation, not a verified global formula.
+- Office code: `OfficeAddress.OfficeCode=11561`; `OfficeAddressId=159`.
+- `TBL_SUBDIV_HIERARCHY` maps code 11561 to `AL-FALAH TOWN`, Division `DEFENCE EAST`, Circle `S.E. 5TH CIRCLE`.
+- `Cases.SubdivisionCode=11561` returns exactly 67 cases, matching the original LMS sample.
+- The mixed-case `CaseStatus` lookup (the lookup matching the mixed-case `Cases` source) gives: ID 12 `Initiated` = 9; IDs 2 `Written Statement` and 13 `Pending` = 1 + 56 = 57; ID 11 `Decision In Favour` = 1. These reconcile exactly with Initiated=9, Pending=57, Decided=1.
+- The uppercase legacy `CASE_STATUS` lookup conflicts (it labels ID 2 differently); do not use it for the mixed-case `Cases` source.
 
-No production query is issued for this report. Read-only Oracle validation established: Offices has 5 rows with 5 unique non-null OfficeId values; OfficeAddress has 268 rows with 268 unique OfficeAddressId values; Cases.OfficeId has 0 distinct populated values and 0 matches to Offices; DirectionCaseActions.OfficeId has 0 distinct populated values and 0 matches; TBL_CourtClerk.OfficeAddressId has 0 distinct populated values/matches; PartyOfficeInstructions and MultiOfcCases each have 0 rows, so their candidate references cannot validate a report join.
+**Still unresolved**
+- Unattended=57 equals Pending=57 in this sample, but its independent business formula is not established by this one row or the proceeding-status distribution.
+- DirectionCases and DirectionCaseActions returned zero rows in the audited test database. The sample's Directions Awaited=0 therefore cannot establish the report's formula.
+- `Cases.PartyOfficeId`, `Cases.OfficeId`, and `Cases.PartyOfficeIds` are all unpopulated (51,066 cases). `PartyOffices.SourceOfficeId` is also unpopulated (3 PartyOffice rows). Direct case-to-PartyOffice and source-office joins cannot be used.
+- PartyOffices has three populated subdivision codes (11724, 11751, 11752), which match 474, 921 and 293 cases respectively. This proves those subdivision codes occur in Cases, but does not establish the report's Linked head-office join.
+- The exact row grain, all-office aggregation, Unattended predicate and Directions Awaited source/formula remain unverified.
 
-**Relationship correction:** the schema registry contains approved LEFT OUTER lookup links from DirectionCases.ActionByOfficeId to Offices.OfficeId (`direction_case_office`) and DirectionCaseActions.OfficeId to Offices.OfficeId (`direction_case_action_office`). The Offices key is non-null and unique (5 rows), but DirectionCases and DirectionCaseActions had zero rows in the audited database. These links are valid for their respective direction modules if populated; they do not prove that Office-wise Tracking aggregates Cases, DirectionCases, or DirectionCaseActions, nor do they establish the report's row grain.
-
-The supplied UI description now establishes the **meaning of the two Office Level bases**, the field-office Sub-Division rule, and the displayed Office Code mapping to `OfficeAddress.OfficeCode`. The Office Code field is confirmed; this alone does not establish the complete selector join or how a head-office Party Office is linked to the case population, the case-status predicates for Initiated/Pending/Decided, the Unattended definition, or the Directions Awaited calculation. Office exposes OfficeName, OfficeId, Status and SubdivisionCode; OfficeAddress exposes OfficeName and the confirmed OfficeCode field. The sample code `11561` is identified as `OfficeAddress.OfficeCode`. No source SQL or populated report-source evidence defines the remaining predicates and all six counts. The application therefore fails closed before LLM planning or Oracle execution rather than returning fabricated counts or guessed joins. Standalone Office and OfficeAddress directory mappings remain separate from this report. Resume report execution only after the remaining source mappings, row grain and aggregate definitions are validated against source SQL or a populated report-source sample.
+**Implementation boundary:** retain the fail-closed Office-wise execution guard. The verified Area sample and its three status buckets are documented as reconciliation evidence, not generalized into a production aggregate. Do not invent Linked counts, Unattended logic or Directions Awaited.
 
 
 ## Audit closeout — four additional reports
