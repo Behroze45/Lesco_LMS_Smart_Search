@@ -32,15 +32,7 @@ _ENTITY_TERMS = {
 }
 
 _ORACLE_ENTITY_TERMS = {
-    "tariff": ("tariff", "tariffs", "tariff code", "tariff reference"),
-    "advocate_payment": (
-        "advocate payment", "advocate payments", "fee payment",
-        "fee payments", "monthly payments due",
-    ),
-    "direction_case_action": (
-        "direction case action", "direction case actions",
-        "compliance action", "compliance actions",
-    ),
+    "advocate_payment": ("monthly payments due", "monthly payment dues"),
     "court_clerk": ("court clerk", "court clerks", "clerk", "clerks"),
     "court": ("court records", "court list", "courts", "add court", "court details"),
     "office": ("office records", "office list", "offices"),
