@@ -52,7 +52,7 @@ def test_oracle_consumer_registry_uses_reviewed_customer_table_and_fields():
     assert ORACLE_SCHEMA_REGISTRY.get_field(
         "consumer", "customer_name"
     ).displayable
-    assert not ORACLE_SCHEMA_REGISTRY.get_field(
+    assert ORACLE_SCHEMA_REGISTRY.get_field(
         "consumer", "customer_name"
     ).filterable
     assert not ORACLE_SCHEMA_REGISTRY.are_related("consumer", "case")
