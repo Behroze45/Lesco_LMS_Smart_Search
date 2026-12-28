@@ -399,6 +399,57 @@ def test_oracle_null_and_empty_text_filters_compile_with_distinct_semantics():
     assert " AND " in not_empty_sql and "IS NOT NULL" in not_empty_sql
 
 
+def test_oracle_date_only_comparisons_cover_the_entire_calendar_day():
+    adapter = _adapter()
+    table = _case_table()
+    target = date(2025, 12, 31)
+
+    equals = adapter._filter_expression(
+        table.c.InstitutionDate,
+        "date",
+        OracleFilter("filing_date", "equals", target),
+    )
+    upper = adapter._filter_expression(
+        table.c.InstitutionDate,
+        "date",
+        OracleFilter("filing_date", "less_or_equal", target),
+    )
+    lower_exclusive = adapter._filter_expression(
+        table.c.InstitutionDate,
+        "date",
+        OracleFilter("filing_date", "greater_than", target),
+    )
+
+    equals_sql = str(select(table.c.CaseNo).where(equals).compile(dialect=oracle.dialect()))
+    upper_sql = str(select(table.c.CaseNo).where(upper).compile(dialect=oracle.dialect()))
+    lower_sql = str(select(table.c.CaseNo).where(lower_exclusive).compile(dialect=oracle.dialect()))
+
+    assert '"Cases"."InstitutionDate" >=' in equals_sql
+    assert '"Cases"."InstitutionDate" <' in equals_sql
+    assert '"Cases"."InstitutionDate" <' in upper_sql
+    assert '"Cases"."InstitutionDate" >=' in lower_sql
+    expected_next_day = datetime(2026, 1, 1, 0, 0)
+    assert expected_next_day in upper.compile().params.values()
+    assert expected_next_day in lower_exclusive.compile().params.values()
+
+
+def test_oracle_date_in_values_match_calendar_days_not_midnight_only():
+    adapter = _adapter()
+    table = _case_table()
+    expression = adapter._filter_expression(
+        table.c.InstitutionDate,
+        "date",
+        OracleFilter("filing_date", "in", [date(2025, 12, 31), date(2026, 1, 2)]),
+    )
+    compiled = select(table.c.CaseNo).where(expression).compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert sql.count(" >= ") == 2
+    assert sql.count(" < ") == 2
+    assert datetime(2026, 1, 1, 0, 0) in compiled.params.values()
+    assert datetime(2026, 1, 3, 0, 0) in compiled.params.values()
+
+
 def test_oracle_query_supports_numeric_and_date_filters():
     adapter = _adapter()
 
