@@ -117,7 +117,7 @@ def _result_column_label(request, item, registry: SchemaRegistry) -> str:
             ("case", "age_stay_months"): "Age of Stay (months)",
             ("nature_of_dispute", "nature_of_dispute_name"): "Nature of Dispute",
             ("nature_of_case", "nature_of_case_name"): "Nature of the Case",
-            ("case", "total_amount_involved_label"): "Total Amount Involved",
+            ("case", "detection_bill_amount"): "Total Amount Involved",
             ("case", "amount_54c"): "Amount Deposited u/s 54-C",
             ("case", "total_amount_recoverable_label"): "Total Amount Recoverable",
             ("case", "amount_deferred_label"): "Amount Deferred",
