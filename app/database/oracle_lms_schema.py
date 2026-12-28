@@ -136,6 +136,12 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             counsel_engaged_label=OracleFieldMapping("CaseId", "Counsel Engaged", "text", filterable=False, sortable=False, virtual=True),
             decided_date_label=OracleFieldMapping("DateOfOrder", "Decided Date", "date", filterable=False, sortable=False, virtual=True),
             next_hearing_label=OracleFieldMapping("CaseId", "Next Date", "date", filterable=False, sortable=False, virtual=True),
+            age_case_months=OracleFieldMapping("InstitutionDate", "Age of Case (months)", "numeric", filterable=False, sortable=False, virtual=True),
+            age_stay_months=OracleFieldMapping("StayOrderDate", "Age of Stay (months)", "numeric", filterable=False, sortable=False, virtual=True),
+            total_amount_involved_label=OracleFieldMapping("CaseId", "Total Amount Involved", "numeric", filterable=False, sortable=False, virtual=True),
+            total_amount_recoverable_label=OracleFieldMapping("CaseId", "Total Amount Recoverable", "numeric", filterable=False, sortable=False, virtual=True),
+            amount_deferred_label=OracleFieldMapping("CaseId", "Amount Deferred", "numeric", filterable=False, sortable=False, virtual=True),
+            tariff_label=OracleFieldMapping("CaseId", "Tariff", "text", filterable=False, sortable=False, virtual=True),
             # Reconcile Cases grid labels retained as NULL until their source
             # relationships/aggregations are independently validated.
             consumer_name=OracleFieldMapping("CaseId", "Consumer", "text", filterable=False, sortable=False, virtual=True),
