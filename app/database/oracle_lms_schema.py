@@ -255,36 +255,6 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             added_by=OracleFieldMapping("AddedBy", "Entered By ID", "numeric", displayable=False),
             entered_by_user_id=OracleFieldMapping("AddedBy", "Entered By (User ID)", "numeric", displayable=False),
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
-            # Monthly Payments Due screen-only headings retained until report SQL
-            # verifies their actual payment/status source and row-grain semantics.
-            monthly_status_label=OracleFieldMapping(
-                "CaseId", "Status", "text",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            monthly_added_on_label=OracleFieldMapping(
-                "CaseId", "Added On", "date",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            advance_payment_label=OracleFieldMapping(
-                "CaseId", "Advance Payment", "numeric",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            full_payment_label=OracleFieldMapping(
-                "CaseId", "Full Payment", "numeric",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            payment_label=OracleFieldMapping(
-                "CaseId", "Payment", "numeric",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            dispatch_number_label=OracleFieldMapping(
-                "CaseId", "Dispatch No", "text",
-                filterable=False, sortable=False, virtual=True,
-            ),
-            dispatch_date_label=OracleFieldMapping(
-                "CaseId", "Dispatch Date", "date",
-                filterable=False, sortable=False, virtual=True,
-            ),
             advocate_id=OracleFieldMapping("AdvocateId", "Advocate ID", "numeric", displayable=False),
             billing_verification=OracleFieldMapping("BillingVerification", "Billing Verification", "numeric"),
             billing_verification_date=OracleFieldMapping("BillingVerificationDate", "Billing Verification Date", "date"),
@@ -440,6 +410,21 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
             added_datetime=OracleFieldMapping("AddedDatetime", "Added Date/Time", "date"),
             updated_by=OracleFieldMapping("UpdatedBy", "Updated By", "numeric"),
             updated_datetime=OracleFieldMapping("UpdatedDatetime", "Updated Date/Time", "date"),
+            # Monthly Payments Due aliases use the approved payment entity and its
+            # PaymentId row grain. Advance/Full Payment remain explicit NULLs:
+            # PaymentType values and the LMS split calculation are not evidenced.
+            monthly_status=OracleFieldMapping("Status", "Status", "text", sortable=True),
+            monthly_added_on=OracleFieldMapping("AddedDatetime", "Added On", "date", sortable=True),
+            monthly_payment=OracleFieldMapping("Amount", "Payment", "numeric", sortable=True),
+            monthly_dispatch_number=OracleFieldMapping("DispatchNo", "Dispatch No", "text"),
+            advance_payment_label=OracleFieldMapping(
+                "PaymentId", "Advance Payment", "numeric",
+                filterable=False, sortable=False, virtual=True,
+            ),
+            full_payment_label=OracleFieldMapping(
+                "PaymentId", "Full Payment", "numeric",
+                filterable=False, sortable=False, virtual=True,
+            ),
         ),
     ),
     "counsel_engagement": OracleEntityMapping(
