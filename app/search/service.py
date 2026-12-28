@@ -856,12 +856,12 @@ def _apply_oracle_direction_cases_screen(plan: SearchPlan) -> SearchPlan:
         "court_order_date",
         "time_limit",
         "received_on",
-        "nature_of_case_label",
+        "nature_of_case",
         "action_by",
-        "forwarded_on_label",
+        "forwarded_on",
         "concerned_office_remarks",
         "connected_file_number",
-        "remarks_label",
+        "remarks",
         "compliance_status",
     )
     entity = ORACLE_SCHEMA_REGISTRY.get_entity("direction_case")
