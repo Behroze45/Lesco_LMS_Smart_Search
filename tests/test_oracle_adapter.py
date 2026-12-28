@@ -330,6 +330,36 @@ def test_oracle_query_validates_filter_types_and_limits():
         )
 
 
+def test_oracle_query_compiles_multiple_and_conditions_with_or_alternatives():
+    adapter = _adapter()
+    table = _case_table()
+    request = OracleQuery(
+        entity="case",
+        columns=("case_number",),
+        filters=(
+            OracleFilter("status", "greater_or_equal", 2),
+            OracleFilter("filing_date", "greater_or_equal", date(2025, 1, 1)),
+            OracleFilter("filing_date", "less_or_equal", date(2025, 12, 31)),
+        ),
+        any_of=(
+            OracleFilter("case_number", "contains", "W.P."),
+            OracleFilter("title", "contains", "LESCO"),
+        ),
+    )
+
+    adapter._validate(request)
+    statement = adapter._build_statement(table, request)
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
+
+    assert sql.count(" AND ") >= 1
+    assert " OR " in sql
+    assert '"Cases"."InstitutionDate" >=' in sql
+    assert '"Cases"."InstitutionDate" <=' in sql
+    assert '"Cases"."Status" >=' in sql
+    assert {"W.P.", "LESCO"}.issubset(set(compiled.params.values()))
+
+
 def test_oracle_query_supports_numeric_and_date_filters():
     adapter = _adapter()
 
