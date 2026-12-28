@@ -128,13 +128,29 @@ def main() -> int:
                 area = cases.c.SubdivisionCode == AREA_OFFICE_CODE
                 total = _count(connection, select(func.count()).select_from(cases).where(area))
                 print(f"  Area case count: {total}")
-                status_rows = connection.execute(
-                    select(cases.c.CaseStatusId, func.count(func.distinct(cases.c.CaseId)))
-                    .where(area).group_by(cases.c.CaseStatusId).order_by(cases.c.CaseStatusId)
-                ).all()
-                for status_id, count in status_rows:
-                    label = SAMPLE_STATUS_LABELS.get(status_id, "Unmapped status")
-                    print(f"  StatusId={status_id} ({label}): {count}")
+                case_status = tables.get("CaseStatus")
+                if case_status is not None and {"CaseStatusId", "CaseStatusName"}.issubset(columns["CaseStatus"]):
+                    status_rows = connection.execute(
+                        select(
+                            cases.c.CaseStatusId,
+                            case_status.c.CaseStatusName,
+                            func.count(func.distinct(cases.c.CaseId)),
+                        ).select_from(cases.outerjoin(
+                            case_status, cases.c.CaseStatusId == case_status.c.CaseStatusId
+                        )).where(area).group_by(
+                            cases.c.CaseStatusId, case_status.c.CaseStatusName
+                        ).order_by(cases.c.CaseStatusId)
+                    ).all()
+                    for status_id, status_name, count in status_rows:
+                        print(f"  StatusId={status_id} ({status_name or 'unmatched lookup'}): {count}")
+                else:
+                    status_rows = connection.execute(
+                        select(cases.c.CaseStatusId, func.count(func.distinct(cases.c.CaseId)))
+                        .where(area).group_by(cases.c.CaseStatusId).order_by(cases.c.CaseStatusId)
+                    ).all()
+                    for status_id, count in status_rows:
+                        label = SAMPLE_STATUS_LABELS.get(status_id, "Unmapped status")
+                        print(f"  StatusId={status_id} ({label}): {count}")
 
                 if reminders is not None and "CaseId" in columns["UnattendedReminderLog"]:
                     joined = cases.join(reminders, cases.c.CaseId == reminders.c.CaseId)
