@@ -724,10 +724,10 @@ class OracleReadOnlyDataAccess:
             if operator == "in":
                 day_conditions = []
                 exact_values = []
-                for item in value:
-                    bounds = calendar_bounds(item)
+                for filter_value in value:
+                    bounds = calendar_bounds(filter_value)
                     if bounds is None:
-                        exact_values.append(item)
+                        exact_values.append(filter_value)
                     else:
                         start, end = bounds
                         day_conditions.append(and_(column >= start, column < end))
