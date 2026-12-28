@@ -3,7 +3,10 @@
 from datetime import date
 
 from app.core.config import settings
-from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.schema_registry.oracle_registry import (
+    ORACLE_SCHEMA_REGISTRY,
+    ORACLE_SEARCHABLE_ENTITIES,
+ )
 from app.schema_registry.registry import SCHEMA_REGISTRY as SQLITE_SCHEMA_REGISTRY
 from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
 
@@ -29,6 +32,11 @@ FILTERABLE_FIELDS = {
     }
     for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
+SEARCHABLE_ENTITIES = (
+    set(ORACLE_SEARCHABLE_ENTITIES)
+    if settings.database_type == "oracle"
+    else set(SCHEMA_REGISTRY.entities)
+)
 SORTABLE_FIELDS = {
     entity: {
         name for name, field in definition.fields.items() if field.sortable
@@ -178,6 +186,10 @@ def validate_filter_condition(condition: FilterCondition) -> None:
 
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
+    if base_entity not in SEARCHABLE_ENTITIES:
+        raise ValueError(
+            f"'{base_entity}' is supporting data, not an original LMS search screen or report."
+        )
     if not 1 <= table.limit <= settings.query_max_limit:
         raise ValueError(
             f"Result limit must be between 1 and {settings.query_max_limit}"
