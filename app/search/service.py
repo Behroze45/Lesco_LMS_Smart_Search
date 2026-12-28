@@ -1048,6 +1048,92 @@ def _apply_oracle_court_clerk_info_screen(plan: SearchPlan) -> SearchPlan:
     return plan.model_copy(update={"result_tables": updated_tables})
 
 
+
+def _is_case_report_request(user_query: str, plan: SearchPlan, pattern: str) -> bool:
+    """Recognize a captured Case-based report without inventing support joins."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(pattern, user_query, re.IGNORECASE))
+        and any(table.base_entity == "case" for table in plan.result_tables)
+    )
+
+
+def _apply_oracle_case_report_screen(
+    plan: SearchPlan, *, title: str, screen_fields: tuple[tuple[str, str], ...]
+) -> SearchPlan:
+    """Project only reviewed physical fields and approved related Advocate labels."""
+    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+
+    entities = {
+        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
+        for name, _ in screen_fields
+    }
+    columns = [
+        FieldReference(entity=entity_name, field=field_name)
+        for entity_name, field_name in screen_fields
+        if field_name in entities[entity_name].fields
+        and entities[entity_name].fields[field_name].displayable
+    ]
+    return plan.model_copy(update={"result_tables": [
+        table.model_copy(update={"columns": columns, "title": title})
+        if table.base_entity == "case" else table
+        for table in plan.result_tables
+    ]})
+
+
+def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
+    return _is_case_report_request(user_query, plan, r"\bmonthly\s+payments?\s+due\b")
+
+
+def _apply_oracle_monthly_payments_due_screen(plan: SearchPlan) -> SearchPlan:
+    # Dispatch/settlement fields await a verified source and Case-payment join.
+    return _apply_oracle_case_report_screen(
+        plan, title="Monthly Payments Due",
+        screen_fields=(
+            ("case", "case_number"), ("case", "file_number"),
+            ("case", "title"), ("advocate", "name"),
+            ("case", "filing_date"), ("case", "advance_fee"),
+            ("case", "total_fee"), ("case", "remaining_fee"),
+        ),
+    )
+
+
+def _is_fee_bills_request(user_query: str, plan: SearchPlan) -> bool:
+    return _is_case_report_request(user_query, plan, r"\bfee\s+bills?\b")
+
+
+def _apply_oracle_fee_bills_screen(plan: SearchPlan) -> SearchPlan:
+    # Candidate counsel, court and billing workflow joins are not inferred.
+    return _apply_oracle_case_report_screen(
+        plan, title="Fee Bills",
+        screen_fields=(
+            ("case", "diary_number"), ("case", "filing_date"),
+            ("case", "file_number"), ("case", "case_number"),
+            ("advocate", "name"), ("case", "engagement_letter_number"),
+            ("case", "reference_number"), ("case", "title"),
+            ("case", "total_fee"), ("case", "advance_fee"),
+            ("case", "remaining_fee"),
+        ),
+    )
+
+
+def _is_counsel_wise_report_request(user_query: str, plan: SearchPlan) -> bool:
+    return _is_case_report_request(
+        user_query, plan, r"\bcounsel[ -]wise\s+(?:report|tracking)\b"
+    )
+
+
+def _apply_oracle_counsel_wise_report_screen(plan: SearchPlan) -> SearchPlan:
+    return _apply_oracle_case_report_screen(
+        plan, title="Counsel-wise Report",
+        screen_fields=(
+            ("case", "case_number"), ("case", "title"),
+            ("case", "filing_date"), ("advocate", "name"),
+        ),
+    )
+
+
+
 def _is_non_panel_advances_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Advocate Fees & Advances report."""
     return (
@@ -1246,6 +1332,11 @@ def _apply_oracle_entity_directory_columns(plan: SearchPlan) -> SearchPlan:
 def _screen_primary_entity(user_query: str) -> str | None:
     """Return the record type that owns a captured single-grid LMS report."""
     query = user_query.casefold()
+    if re.search(
+        r"\b(?:monthly\s+payments?\s+due|fee\s+bills?|counsel[ -]wise\s+(?:report|tracking))\b",
+        query,
+    ):
+        return "case"
     if re.search(
         r"\b(case\s+details?|archived\s+cases?|pending\s+cases?|"
         r"unattended\s+cases?|initiated\s+cases?|decided\s+cases?|"
@@ -1707,6 +1798,12 @@ def run_search(
         plan = _apply_oracle_party_offices_screen(plan)
     elif _is_color_wise_report_request(cleaned_query, plan):
         plan = _apply_oracle_color_wise_report_screen(plan)
+    elif _is_monthly_payments_due_request(cleaned_query, plan):
+        plan = _apply_oracle_monthly_payments_due_screen(plan)
+    elif _is_fee_bills_request(cleaned_query, plan):
+        plan = _apply_oracle_fee_bills_screen(plan)
+    elif _is_counsel_wise_report_request(cleaned_query, plan):
+        plan = _apply_oracle_counsel_wise_report_screen(plan)
     elif _is_non_panel_advances_request(cleaned_query, plan):
         plan = _apply_oracle_non_panel_advances_screen(plan)
     elif _is_advocate_efficiency_request(cleaned_query, plan):
