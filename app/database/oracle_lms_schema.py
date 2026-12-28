@@ -793,6 +793,24 @@ ORACLE_ENTITIES: Mapping[str, OracleEntityMapping] = MappingProxyType({
 })
 
 
+
+# Only original LMS screens/reports may be used as result-table base entities.
+# Other registry entities are supporting lookups, relationship targets, or
+# unverified physical data sources; they must never become standalone modules.
+ORACLE_SEARCHABLE_ENTITIES = frozenset({
+    "case",
+    "advocate",
+    "consumer",
+    "case_proceeding",
+    "direction_case",
+    "advocate_payment",
+    "court_clerk",
+    "court",
+    "office",
+    "party_office",
+})
+
+
 ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
     OracleRelationshipMapping(
         name="case_advocate",
