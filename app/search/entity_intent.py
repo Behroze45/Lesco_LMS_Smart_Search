@@ -43,41 +43,9 @@ _ORACLE_ENTITY_TERMS = {
     ),
     "court_clerk": ("court clerk", "court clerks", "clerk", "clerks"),
     "court": ("court records", "court list", "courts", "add court", "court details"),
-    "office_address": (
-        "office address", "office addresses", "party office address",
-        "party office addresses",
-    ),
     "office": ("office records", "office list", "offices"),
-    "area_of_practice": (
-        "area of practice", "areas of practice", "practice area",
-        "practice areas",
-    ),
     "party_office": (
         "party office", "party offices",
-    ),
-    "party_office_instruction": (
-        "party office instruction", "party office instructions",
-    ),
-    "multi_office_case": (
-        "multi office case", "multi office cases",
-    ),
-    "counsel_engagement": (
-        "counsel engagement", "counsel engagements",
-    ),
-    "case_approval": (
-        "case approval", "case approvals", "case approval records",
-    ),
-    "decision": (
-        "decision records", "case decision records",
-    ),
-    "case_status": (
-        "case status lookup", "case status list", "case statuses",
-    ),
-    "nature_of_case": (
-        "nature of case", "nature of cases",
-    ),
-    "nature_of_dispute": (
-        "nature of dispute", "nature of disputes",
     ),
 }
 
@@ -117,7 +85,12 @@ def mentioned_entity_types(
                 for start, end in spans
                 if not any(
                     phrase_start <= start and end <= phrase_end
-                    for phrase in ("case attachment", "case attachments")
+                    for phrase in (
+                        "case attachment", "case attachments", "multi office case",
+                        "multi office cases", "case approval", "case approvals",
+                        "case decision", "case decisions", "case status", "case statuses",
+                        "nature of case", "nature of cases",
+                    )
                     for phrase_start, phrase_end in (
                         match.span()
                         for match in re.finditer(
