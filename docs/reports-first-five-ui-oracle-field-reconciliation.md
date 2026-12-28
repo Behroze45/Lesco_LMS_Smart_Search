@@ -199,7 +199,7 @@ The projection now retains every captured scalar grid heading: Diary No, Bill Su
 
 ### Counsel-wise Report — `/app/lms/counsel-report`
 
-Captured filters: Counsel (type-ahead), Cases, Instituted From, Instituted To. No grid headers were captured in the available inventory. The current safe projection is Case Number, Case Title, Filing/Institution Date candidate and Advocate Name through the approved Case–Advocate relationship. Counsel selector semantics and the Cases/date predicates still need source-level parity verification.
+Captured filters: Counsel (type-ahead), Cases, Instituted From, Instituted To. No grid headers were captured in the available inventory. The report route now fails closed before LLM planning or Oracle access: CounselEngagements is empty in the validated test database, no Case–CounselEngagement relationship is approved, and the semantics of the Cases filter / report row grain are not established. The approved Case–Advocate relationship alone does not prove that the UI's Counsel selector is sourced from Cases.AdvocateId. Instituted From/To may map to Cases.InstitutionDate as a direct field candidate, but that candidate does not authorize running a report with unresolved counsel/cases semantics. Resume only after the original report SQL or populated, validated source/relationship evidence and grid headers are captured.
 
 ### Office-wise Tracking — `/app/lms/office-wise`
 
