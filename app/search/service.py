@@ -1119,14 +1119,20 @@ def _counsel_wise_report_clarification() -> str:
 def _office_wise_tracking_clarification() -> str:
     """Explain why the captured Office-wise aggregate cannot yet be queried safely."""
     return (
-        "Office-wise Tracking ka original grid (Office, Basis, Total, Initiated, "
-        "Pending, Decided, Unattended, Directions Awaited) aur Office Name/Code "
-        "and Office Level filters capture hain. DirectionCases.ActionByOfficeId "
-        "and DirectionCaseActions.OfficeId ke Office lookup links approved hain, "
-        "lekin dono source tables audited database mein empty the. Is se report "
-        "ka case population, Office Level filter semantics, ya seven aggregate "
-        "definitions establish nahi hotin. Is liye guessed joins/counts execute "
-        "nahi kiye. Original report SQL ya populated report-source evidence chahiye."
+        "Office-wise Tracking ke Office Level options aur basis semantics ab "
+        "verified hain: Area field offices ke liye cases unke Sub-Division se "
+        "count hote hain; Linked head-office departments ke liye Party Office "
+        "link se. Sample mein 11561 office name ke neeche hai aur likely Office "
+        "Code hai, magar directory se match abhi confirm nahi. Sample counts "
+        "Total=67, Initiated=9, Pending=57, Decided=1, Unattended=57, "
+        "Directions Awaited=0 hain; yeh single sample global formulas prove "
+        "nahi karta. DirectionCases.ActionByOfficeId aur "
+        "DirectionCaseActions.OfficeId ke Office lookup links approved hain, "
+        "lekin audited database mein source tables empty the. Case population, "
+        "Party Office join, status predicates, Unattended aur Directions Awaited "
+        "calculation abhi verify nahi. Is liye guessed joins/counts execute "
+        "nahi kiye. Source SQL ya populated source evidence se remaining rules "
+        "verify karna zaroori hai."
     )
 
 
