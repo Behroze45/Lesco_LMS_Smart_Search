@@ -1166,8 +1166,11 @@ def _apply_oracle_monthly_payments_due_screen(plan: SearchPlan) -> SearchPlan:
         screen_fields=(
             ("case", "case_number"), ("case", "file_number"),
             ("case", "title"), ("advocate", "name"),
-            ("case", "filing_date"), ("case", "advance_fee"),
-            ("case", "total_fee"), ("case", "remaining_fee"),
+            ("case", "monthly_status_label"), ("case", "monthly_added_on_label"),
+            ("case", "advance_fee"), ("case", "total_fee"),
+            ("case", "remaining_fee"), ("case", "advance_payment_label"),
+            ("case", "full_payment_label"), ("case", "payment_label"),
+            ("case", "dispatch_number_label"), ("case", "dispatch_date_label"),
         ),
     )
 
