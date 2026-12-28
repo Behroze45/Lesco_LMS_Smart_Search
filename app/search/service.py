@@ -1081,6 +1081,25 @@ def _apply_oracle_case_report_screen(
     ]})
 
 
+def _is_office_wise_tracking_request(user_query: str) -> bool:
+    """Recognize Office-wise Tracking without fabricating unverified aggregates."""
+    return (
+        settings.database_type == "oracle"
+        and bool(re.search(r"\\boffice[ -]wise\\s+(?:tracking|report)\\b", user_query, re.IGNORECASE))
+    )
+
+
+def _office_wise_tracking_clarification() -> str:
+    """Explain why the captured Office-wise aggregate cannot yet be queried safely."""
+    return (
+        "Office-wise Tracking ka original grid (Office, Basis, Total, Initiated, "
+        "Pending, Decided, Unattended, Directions Awaited) identify ho gaya hai, "
+        "lekin Office-to-Case relationship aur in counts ki exact LMS definitions "
+        "verified nahi hain. Is liye main guessed joins ya counts return nahi karunga. "
+        "Is report ke source SQL/approved relationship evidence ki zaroorat hai."
+    )
+
+
 def _is_monthly_payments_due_request(user_query: str, plan: SearchPlan) -> bool:
     return _is_case_report_request(user_query, plan, r"\bmonthly\s+payments?\s+due\b")
 
@@ -1554,6 +1573,15 @@ def run_search(
     # Reject malformed or oversized input before any search processing.
     validate_user_query(cleaned_query)
     started_at = perf_counter()
+
+    if _is_office_wise_tracking_request(cleaned_query):
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=_office_wise_tracking_clarification(),
+        )
 
     unsupported_consumer_mode = _consumer_unsupported_mode_clarification(cleaned_query)
     if unsupported_consumer_mode:
