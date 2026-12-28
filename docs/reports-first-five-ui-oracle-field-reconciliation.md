@@ -214,13 +214,24 @@ CounselEngagements remains unapproved as a Case join; the report's row source an
 
 Captured grid: `OFFICE`, `BASIS`, `TOTAL`, `INITIATED`, `PENDING`, `DECIDED`, `UNATTENDED`, `DIRECTIONS AWAITED`.
 
-Captured filters: Office Name/Code and Office Level; the selector's option semantics are unresolved.
+Captured filters: Office Name/Code and Office Level. The user supplied the expanded selector semantics:
+- **All offices**
+- **Area (field offices):** field offices count cases in their area, based on Sub-Division.
+- **Linked (head office):** head-office departments count cases linked to them as a Party Office.
+
+The supplied one-office sample is:
+- Office: `17-A, Alfalfa Town Sub Division, Badian Road`
+- `11561` appears immediately beneath the office name; it is provisionally treated as a likely Office Code, not as Basis. The user has not confirmed this interpretation.
+- Basis: `Area`
+- Total: 67; Initiated: 9; Pending: 57; Decided: 1; Unattended: 57; Directions Awaited: 0.
+- The sample's Total reconciles to Initiated + Pending + Decided (9 + 57 + 1 = 67). Unattended is consistent with a subset of Pending in this sample, not an additional mutually exclusive status. This is a single-row observation, not a verified global formula.
 
 No production query is issued for this report. Read-only Oracle validation established: Offices has 5 rows with 5 unique non-null OfficeId values; OfficeAddress has 268 rows with 268 unique OfficeAddressId values; Cases.OfficeId has 0 distinct populated values and 0 matches to Offices; DirectionCaseActions.OfficeId has 0 distinct populated values and 0 matches; TBL_CourtClerk.OfficeAddressId has 0 distinct populated values/matches; PartyOfficeInstructions and MultiOfcCases each have 0 rows, so their candidate references cannot validate a report join.
 
 **Relationship correction:** the schema registry contains approved LEFT OUTER lookup links from DirectionCases.ActionByOfficeId to Offices.OfficeId (`direction_case_office`) and DirectionCaseActions.OfficeId to Offices.OfficeId (`direction_case_action_office`). The Offices key is non-null and unique (5 rows), but DirectionCases and DirectionCaseActions had zero rows in the audited database. These links are valid for their respective direction modules if populated; they do not prove that Office-wise Tracking aggregates Cases, DirectionCases, or DirectionCaseActions, nor do they establish the report's row grain.
 
-The captured filters are Office Name/Code and Office Level; the selector options and Office Level semantics remain unverified. Office exposes OfficeName, OfficeId, Status and SubdivisionCode; OfficeAddress separately exposes OfficeName and OfficeCode. No verified mapping establishes which source populates the report's Office Name/Code selector or what Office Level means. No source SQL defines Basis, Total, Initiated, Pending, Decided, Unattended or Directions Awaited. The application therefore fails closed before LLM planning or Oracle execution rather than returning fabricated zero counts or guessed joins. Standalone Office and OfficeAddress directory mappings remain separate from this report. Resume report execution only after original report SQL (or equivalent populated report-source evidence) establishes the base population, row grain, filter semantics and all seven aggregate definitions.
+The supplied UI description now establishes the **meaning of the two Office Level bases** and the field-office Sub-Division rule. It does not establish the exact physical source for the Office Name/Code selector, how a head-office Party Office is linked to the case population, the case-status predicates for Initiated/Pending/Decided, the Unattended definition, or the Directions Awaited calculation. Office exposes OfficeName, OfficeId, Status and SubdivisionCode; OfficeAddress separately exposes OfficeName and OfficeCode. The likely `11561` code in the sample is not yet matched to either directory. No source SQL or populated report-source evidence defines the remaining predicates and all six counts. The application therefore fails closed before LLM planning or Oracle execution rather than returning fabricated counts or guessed joins. Standalone Office and OfficeAddress directory mappings remain separate from this report. Resume report execution only after the remaining source mappings, row grain and aggregate definitions are validated against source SQL or a populated report-source sample.
+
 
 ## Audit closeout — four additional reports
 
