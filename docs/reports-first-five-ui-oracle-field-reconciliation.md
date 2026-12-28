@@ -165,3 +165,37 @@ Captured filters: Institution Date From/To, Decided Date From/To, Entry Date Fro
 - Do not invent report SQL, pending/unattended/decided predicates, decision-status encodings, or “latest proceeding” aggregation.
 - Do not discard original LMS-visible fields because a report source currently has no rows.
 - The planner's Pydantic `EntityType` contract was found to lag behind the Oracle registry: 13 recently integrated supporting entities were registered but could not be represented in an LLM-generated `SearchPlan`. This has now been corrected by aligning the Literal entity set with the complete reviewed Oracle entity registry (while retaining the development-only consumer entity), and a regression test now constructs a valid result-table plan for every registered Oracle entity. The next safe implementation step is to expose a reusable, metadata-driven report-field alias/selection contract over the existing approved query planner, after its request/plan/result contracts are reviewed and tests define how bounded child records and unsupported joins are represented. The current UI inventory alone is insufficient to assert existing-LMS report parity.
+
+
+## 6. Monthly Payments Due, Fee Bills, Counsel-wise and Office-wise Tracking
+
+The captured UI inventory adds four report routes. The current implementation projects only fields that are already displayable in the reviewed registry; it does not claim full report parity.
+
+### Monthly Payments Due — `/app/lms/monthly-payment-dues`
+
+Captured grid: `SR.`, `CASE NO.`, `FILE NO.`, `CASE TITLE`, `ADVOCATE`, `STATUS`, `ADDED ON`, `ADVANCE FEE`, `TOTAL FEE`, `REMAINING FEE`, `ADVANCE PAYMENT`, `FULL PAYMENT`, `PAYMENT`, `DISPATCH NO`, `DISPATCH DATE`.
+
+Captured filters: Month, Year, From Date, To Date, Advocate.
+
+Safe projection currently available: Case Number, File Number (Case source only; report parity still needs confirmation), Case Title, Advocate Name through the approved Case–Advocate relationship, Filing/Institution Date candidate, Advance Fee, Total Fee, Remaining Fee. The current report projection uses the registry's corresponding display fields. STATUS, ADDED ON semantics, payment totals/flags and dispatch fields remain unresolved; no payment join or monthly period predicate is inferred.
+
+### Fee Bills — `/app/lms/fee-bills`
+
+Captured grid: `SR.`, `ACTIONS`, `DIARY NO`, `BILL SUBMISSION DATE`, `FILE NO`, `CASE NO.`, `COUNSEL'S NAME`, `ENGAGEMENT LETTER NO.`, `ENGAGEMENT LETTER NO. DATE`, `REFERENCE NUMBER`, `CASE TITLE`, `AMOUNT INVOLVED IF ANY`, `COURT NAME`, `CIRCLE`, `DIVISION`, `SUB-DIVISION`, `FEE AMOUNT`, `PAYMENT TYPE`, `CASE STATUS`, `TOTAL FEE`, `ADVANCE FEE`, `REMAINING FEE`, `FEE BILLS`, `FEE BILL APPROVED`.
+
+Captured filters: File Number, Engagement Letter Number, Case Number, Case Title, Diary Number, Bill Submission Date From/To, Advocate, Fee Bill Approved.
+
+Safe projection currently available: Case Diary Number, Case Filing Date candidate, Case File Number candidate, Case Number, Advocate Name through the approved relationship, Reference Number, Case Title, Total Fee, Advance Fee and Remaining Fee. Engagement-letter, bill workflow, payment type, approval, bill attachment/action, amount involved, court and bill submission date semantics remain unresolved. No CounselEngagements or Court join is enabled.
+
+### Counsel-wise Report — `/app/lms/counsel-report`
+
+Captured filters: Counsel (type-ahead), Cases, Instituted From, Instituted To. No grid headers were captured in the available inventory. The current safe projection is Case Number, Case Title, Filing/Institution Date candidate and Advocate Name through the approved Case–Advocate relationship. Counsel selector semantics and the Cases/date predicates still need source-level parity verification.
+
+### Office-wise Tracking — `/app/lms/office-wise`
+
+Captured grid: `OFFICE`, `BASIS`, `TOTAL`, `INITIATED`, `PENDING`, `DECIDED`, `UNATTENDED`, `DIRECTIONS AWAITED`.
+
+Captured filters: Office Name/Code and Office Level; the selector's option semantics are unresolved.
+
+No production query is issued for this report yet. The Cases–Offices relationship is not approved, and the definitions of Basis, Total, Initiated, Pending, Decided, Unattended and Directions Awaited have not been reconciled to source SQL. The application returns a clarification explaining this boundary rather than inventing a join or aggregate. This is an explicit implementation blocker, not a claim that the original LMS fields are absent.
+
