@@ -6,7 +6,11 @@ Only explicitly approved relationships are traversable as join paths.
 
 from types import MappingProxyType
 
-from app.database.oracle_lms_schema import ORACLE_ENTITIES, ORACLE_RELATIONSHIPS
+from app.database.oracle_lms_schema import (
+    ORACLE_ENTITIES,
+    ORACLE_RELATIONSHIPS,
+    ORACLE_SEARCHABLE_ENTITIES,
+ )
 from app.schema_registry.registry import (
     EntityDefinition,
     FieldDefinition,
@@ -112,4 +116,8 @@ def build_oracle_schema_registry() -> SchemaRegistry:
 ORACLE_SCHEMA_REGISTRY = build_oracle_schema_registry()
 
 
-__all__ = ["ORACLE_SCHEMA_REGISTRY", "build_oracle_schema_registry"]
+__all__ = [
+    "ORACLE_SCHEMA_REGISTRY",
+    "ORACLE_SEARCHABLE_ENTITIES",
+    "build_oracle_schema_registry",
+]
