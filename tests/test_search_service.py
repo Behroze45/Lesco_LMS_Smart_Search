@@ -2028,7 +2028,7 @@ class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
         self.assertIn("Area (field offices counted by Sub-Division)", message)
         self.assertIn("Linked (head-office departments counted by Party Office)", message)
         self.assertIn("Directions Awaited", message)
-        self.assertIn("Party Office join", message)
+        self.assertIn("Linked Party Office join", message)
         self.assertIn("OfficeAddress.OfficeCode", message)
 
 
