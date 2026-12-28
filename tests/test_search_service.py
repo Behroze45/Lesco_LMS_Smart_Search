@@ -1655,12 +1655,21 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         result = _apply_oracle_monthly_payments_due_screen(self._plan())
         table = result.result_tables[0]
         self.assertEqual(table.title, "Monthly Payments Due")
-        self.assertIn(("case", "total_fee"), {
-            (column.entity, column.field) for column in table.columns
-        })
-        self.assertIn(("advocate", "name"), {
-            (column.entity, column.field) for column in table.columns
-        })
+        keys = {(column.entity, column.field) for column in table.columns}
+        self.assertEqual(
+            [column.field for column in table.columns],
+            [
+                "case_number", "file_number", "title", "name",
+                "monthly_status_label", "monthly_added_on_label",
+                "advance_fee", "total_fee", "remaining_fee",
+                "advance_payment_label", "full_payment_label",
+                "payment_label", "dispatch_number_label",
+                "dispatch_date_label",
+            ],
+        )
+        self.assertIn(("case", "total_fee"), keys)
+        self.assertIn(("advocate", "name"), keys)
+        self.assertNotIn(("case", "filing_date"), keys)
         self.assertEqual(table.filters[0].value, "Ali")
 
     def test_monthly_payments_due_preserves_approved_advocate_filter(self):
