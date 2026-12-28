@@ -1106,8 +1106,9 @@ _UNVERIFIED_REPORT_DATE_FILTER_PATTERN = re.compile(
     r"nov(?:ember)?|dec(?:ember)?|20\d{2}|"
     r"this\s+month|last\s+month|previous\s+month|"
     r"this\s+year|last\s+year|previous\s+year|"
+    r"month\s+(?:0?[1-9]|1[0-2])|"
     r"past\s+\d+\s+days?|last\s+\d+\s+days?)\b|"
-    r"\b(?:from|to|between|since|until|before|after|submitted\s+between)\s+"
+    r"\b(?:from|to|between|since|until|before|after|submitted\s+between|on)\s+"
     r"(?:date\s+)?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})",
     re.IGNORECASE,
 )
