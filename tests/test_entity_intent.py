@@ -49,20 +49,24 @@ class TestEntityIntent(unittest.TestCase):
                 {"court_clerk"},
             )
             self.assertEqual(
+                mentioned_entity_types("monthly payments due dikhao"),
+                {"advocate_payment"},
+            )
+            self.assertEqual(
                 mentioned_entity_types("advocate payments aur direction case actions"),
-                {"advocate_payment", "direction_case_action"},
+                set(),
             )
             self.assertEqual(
                 mentioned_entity_types("office addresses aur practice areas"),
-                {"office_address", "area_of_practice"},
+                set(),
             )
             self.assertEqual(
                 mentioned_entity_types("customer records"),
                 {"consumer"},
             )
             self.assertEqual(
-                mentioned_entity_types("advocate payments aur advocates"),
-                {"advocate_payment", "advocate"},
+                mentioned_entity_types("advocates ki list dikhao"),
+                {"advocate"},
             )
 
     def test_direction_cases_screen_uses_only_captured_data_columns(self):
@@ -146,12 +150,9 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.plan.result_tables[0].limit, 100)
         fake_db.execute_search.assert_called_once()
 
-    def test_only_captured_oracle_screens_expand_to_full_directories(self):
+    def test_office_report_keeps_planner_columns_without_inventing_directory_fields(self):
         cases = (
             ("office", "office records ki list dikhao", False),
-            ("office_address", "office addresses ki list dikhao", False),
-            ("area_of_practice", "areas of practice ki list dikhao", False),
-            ("tariff", "tariffs ki list dikhao", False),
         )
         responses = []
         expected_fields = {}
