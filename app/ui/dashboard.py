@@ -274,15 +274,13 @@ def _render_snapshot(snapshot, turn_index):
     if action == "search":
         tables = snapshot.get("tables", [])
         total = sum(len(table.get("rows", [])) for table in tables)
-        if tables and total == 0:
-            st.info("No records found.")
-            timing = snapshot.get("elapsed")
-            if timing is not None:
-                st.caption(f"Completed in {timing:.2f} seconds.")
-            return
+        is_monthly_dues = any(
+            "monthly payments due" in str(table.get("title", "")).casefold()
+            for table in tables
+        )
         metrics = st.columns(2)
-        metrics[0].metric("Result sets", len(tables))
-        metrics[1].metric("Records returned", total)
+        metrics[0].metric("Reports" if is_monthly_dues else "Result sets", len(tables))
+        metrics[1].metric("Cases" if is_monthly_dues else "Records returned", total)
         explanation = snapshot.get("explanation")
         if explanation:
             st.caption("AI interpretation")
@@ -290,9 +288,16 @@ def _render_snapshot(snapshot, turn_index):
         for index, table in enumerate(tables, start=1):
             rows = table.get("rows", [])
             st.markdown(f"**{index}. {table.get('title', 'Search results')}** · {len(rows)} records")
+            is_monthly_table = "monthly payments due" in str(
+                table.get("title", "")
+            ).casefold()
+            frame = pd.DataFrame(rows, columns=table.get("columns", []))
+            frame = frame.fillna("—").replace(
+                to_replace=r"^\s*$", value="—", regex=True
+            )
+            if is_monthly_table:
+                frame.insert(0, "Sr.", range(1, len(frame) + 1))
             if rows:
-                frame = pd.DataFrame(rows, columns=table.get("columns", []))
-                frame = frame.fillna("—").replace(to_replace=r"^\s*$", value="—", regex=True)
                 advocate_status_column = next(
                     (
                         column
@@ -395,7 +400,35 @@ def _render_snapshot(snapshot, turn_index):
                         key=f"copy_table_{st.session_state.get('chat_id')}_{turn_index}_{index}",
                     )
             else:
-                st.caption("No records found for this part of the request.")
+                if is_monthly_table:
+                    st.info("No Inhouse cases found for this month.")
+                    st.dataframe(
+                        frame,
+                        width="stretch",
+                        hide_index=True,
+                        height=240,
+                    )
+                    export_col, copy_col = st.columns(2)
+                    with export_col:
+                        st.download_button(
+                            "Download CSV",
+                            frame.to_csv(index=False).encode("utf-8-sig"),
+                            file_name=f"lesco_monthly_dues_{index}.csv",
+                            mime="text/csv",
+                            key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                            width="stretch",
+                        )
+                    with copy_col:
+                        st.download_button(
+                            "Download Excel-compatible TSV",
+                            frame.to_csv(index=False, sep="\\t").encode("utf-8-sig"),
+                            file_name=f"lesco_monthly_dues_{index}.tsv",
+                            mime="text/tab-separated-values",
+                            key=f"tsv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
+                            width="stretch",
+                        )
+                else:
+                    st.caption("No records found for this part of the request.")
         timing = snapshot.get("elapsed")
         if timing is not None:
             st.caption(f"Completed in {timing:.2f} seconds.")
