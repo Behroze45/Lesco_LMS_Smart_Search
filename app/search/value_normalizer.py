@@ -53,7 +53,7 @@ def normalize_value(entity: str, field: str, value):
 
 def normalize_search_plan(plan: SearchPlan) -> SearchPlan:
     for table in plan.result_tables:
-        for condition in table.filters:
+        for condition in (*table.filters, *table.any_of):
             condition.value = normalize_value(
                 condition.entity,
                 condition.field,
