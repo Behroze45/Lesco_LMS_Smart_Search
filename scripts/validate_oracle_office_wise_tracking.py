@@ -127,6 +127,32 @@ def main() -> int:
             }
             print("LESCO LMS Office-wise source discovery — read-only")
             print(f"Schema: {schema}")
+            print("\nWider schema office/case candidate discovery (metadata only):")
+            relevant_terms = (
+                "OFFICE", "PARTY", "CASE", "SUBDIV", "CIRCLE", "DIVISION",
+                "DIRECTION", "REMINDER", "ASSIGN", "DEPARTMENT", "UNIT",
+            )
+            wider_candidates = []
+            for object_name in sorted(available):
+                object_columns = {
+                    item["name"]
+                    for item in inspector.get_columns(object_name, schema=schema)
+                }
+                matching_columns = sorted(
+                    column for column in object_columns
+                    if any(term in column.upper() for term in relevant_terms)
+                )
+                if matching_columns or any(
+                    term in object_name.upper()
+                    for term in ("OFFICE", "PARTY", "CASE", "DIRECTION", "REMINDER")
+                ):
+                    wider_candidates.append((object_name, matching_columns))
+            for object_name, matching_columns in wider_candidates:
+                print(
+                    f"  {object_name}: "
+                    f"{','.join(matching_columns) if matching_columns else '(name match only)'}"
+                )
+
             print("\nCandidate table inventory:")
             for name in CANDIDATE_TABLES:
                 if name not in tables:
