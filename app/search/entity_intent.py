@@ -121,7 +121,7 @@ def mentioned_entity_types(
                     for phrase_start, phrase_end in (
                         match.span()
                         for match in re.finditer(
-                            rf"(?<!\\w){re.escape(phrase)}(?!\\w)",
+                            rf"(?<!\w){re.escape(phrase)}(?!\w)",
                             normalized,
                         )
                     )
