@@ -803,7 +803,6 @@ ORACLE_SEARCHABLE_ENTITIES = frozenset({
     "consumer",
     "case_proceeding",
     "direction_case",
-    "advocate_payment",
     "court_clerk",
     "court",
     "office",
