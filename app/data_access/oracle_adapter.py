@@ -6,7 +6,7 @@ run inside read-only Oracle transactions.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -701,6 +701,51 @@ class OracleReadOnlyDataAccess:
                     date.fromisoformat(v) if isinstance(v, str) else v
                     for v in value
                 ]
+
+            def calendar_bounds(item):
+                if isinstance(item, datetime):
+                    return None
+                if isinstance(item, date):
+                    start = datetime.combine(item, datetime.min.time())
+                    end = datetime.combine(item + timedelta(days=1), datetime.min.time())
+                    return start, end
+                return None
+
+            if operator in {"equals", "not_equals"}:
+                bounds = calendar_bounds(value)
+                if bounds is not None:
+                    start, end = bounds
+                    same_calendar_day = and_(column >= start, column < end)
+                    return (
+                        same_calendar_day
+                        if operator == "equals"
+                        else ~same_calendar_day
+                    )
+            if operator == "in":
+                day_conditions = []
+                exact_values = []
+                for item in value:
+                    bounds = calendar_bounds(item)
+                    if bounds is None:
+                        exact_values.append(item)
+                    else:
+                        start, end = bounds
+                        day_conditions.append(and_(column >= start, column < end))
+                if exact_values:
+                    day_conditions.append(column.in_(exact_values))
+                return or_(*day_conditions)
+            if operator in {"greater_than", "greater_or_equal",
+                            "less_than", "less_or_equal"}:
+                bounds = calendar_bounds(value)
+                if bounds is not None:
+                    start, end = bounds
+                    if operator == "greater_than":
+                        return column >= end
+                    if operator == "greater_or_equal":
+                        return column >= start
+                    if operator == "less_than":
+                        return column < start
+                    return column < end
         if operator == "in":
             return column.in_(value)
         if operator == "equals":
