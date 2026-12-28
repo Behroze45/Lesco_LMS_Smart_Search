@@ -1181,12 +1181,19 @@ def _apply_oracle_fee_bills_screen(plan: SearchPlan) -> SearchPlan:
     return _apply_oracle_case_report_screen(
         plan, title="Fee Bills",
         screen_fields=(
-            ("case", "diary_number"), ("case", "filing_date"),
+            ("case", "diary_number"), ("case", "bill_submission_date"),
             ("case", "file_number"), ("case", "case_number"),
             ("advocate", "name"), ("case", "engagement_letter_number"),
             ("case", "reference_number"), ("case", "title"),
+            ("case", "amount_involved_if_any"), ("case", "court_name"),
+            ("subdivision_hierarchy", "circle_name"),
+            ("subdivision_hierarchy", "division_name"),
+            ("subdivision_hierarchy", "subdivision_name"),
+            ("case", "fee_amount"), ("case", "payment_type_label"),
+            ("case_status", "case_status_name"),
             ("case", "total_fee"), ("case", "advance_fee"),
-            ("case", "remaining_fee"),
+            ("case", "remaining_fee"), ("case", "fee_bills_label"),
+            ("case", "fee_bill_approved_label"),
         ),
     )
 
