@@ -1611,3 +1611,102 @@ class TestOracleReconcileCasesScreen(unittest.TestCase):
             validate_search_plan(
                 self._plan().model_copy(update={"result_tables": [table]})
             )
+
+
+class TestCapturedCaseReportRouting(unittest.TestCase):
+    def _plan(self):
+        return SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Planner result",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                    filters=[
+                        FilterCondition(
+                            entity="case", field="plaintiff",
+                            operator="contains", value="Ali",
+                        )
+                    ],
+                )
+            ],
+            explanation="Captured Case report.",
+        )
+
+    def test_monthly_payments_due_projects_only_reviewed_case_and_advocate_fields(self):
+        from app.search.service import (
+            _apply_oracle_monthly_payments_due_screen,
+            _is_monthly_payments_due_request,
+            _screen_primary_entity,
+        )
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertEqual(
+                _screen_primary_entity("show monthly payments due"),
+                "case",
+            )
+            self.assertTrue(
+                _is_monthly_payments_due_request(
+                    "show monthly payments due", self._plan()
+                )
+            )
+        result = _apply_oracle_monthly_payments_due_screen(self._plan())
+        table = result.result_tables[0]
+        self.assertEqual(table.title, "Monthly Payments Due")
+        self.assertIn(("case", "total_fee"), {
+            (column.entity, column.field) for column in table.columns
+        })
+        self.assertIn(("advocate", "name"), {
+            (column.entity, column.field) for column in table.columns
+        })
+        self.assertEqual(table.filters[0].value, "Ali")
+
+    def test_fee_bills_projection_does_not_invent_counsel_or_court_joins(self):
+        from app.search.service import (
+            _apply_oracle_fee_bills_screen,
+            _is_fee_bills_request,
+        )
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertTrue(_is_fee_bills_request("show fee bills", self._plan()))
+        table = _apply_oracle_fee_bills_screen(self._plan()).result_tables[0]
+        keys = {(column.entity, column.field) for column in table.columns}
+        self.assertEqual(table.title, "Fee Bills")
+        self.assertIn(("case", "diary_number"), keys)
+        self.assertIn(("case", "remaining_fee"), keys)
+        self.assertNotIn(("court", "court_name"), keys)
+        self.assertNotIn(("counsel_engagement", "engagement_letter_number"), keys)
+
+    def test_counsel_wise_report_uses_approved_case_advocate_path(self):
+        from app.search.service import (
+            _apply_oracle_counsel_wise_report_screen,
+            _is_counsel_wise_report_request,
+            _screen_primary_entity,
+        )
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertEqual(
+                _screen_primary_entity("show counsel-wise report"), "case"
+            )
+            self.assertTrue(
+                _is_counsel_wise_report_request(
+                    "show counsel-wise report", self._plan()
+                )
+            )
+        table = _apply_oracle_counsel_wise_report_screen(
+            self._plan()
+        ).result_tables[0]
+        self.assertEqual(table.title, "Counsel-wise Report")
+        self.assertIn(
+            ("advocate", "name"),
+            {(column.entity, column.field) for column in table.columns},
+        )
+        self.assertEqual(table.filters[0].value, "Ali")
