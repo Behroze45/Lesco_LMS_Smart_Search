@@ -80,6 +80,29 @@ class OracleQuery:
 
 def _result_column_label(request, item, registry: SchemaRegistry) -> str:
     """Return the original LMS grid heading for a selected Oracle field."""
+    if (
+        request.entity == "advocate_payment"
+        and "monthly payments due" in request.title.casefold()
+    ):
+        labels = {
+            ("case", "case_number"): "CASE NO.",
+            ("case", "file_number"): "FILE NO.",
+            ("case", "title"): "CASE TITLE",
+            ("advocate", "name"): "ADVOCATE",
+            ("advocate_payment", "monthly_status"): "STATUS",
+            ("advocate_payment", "monthly_added_on"): "ADDED ON",
+            ("advocate_payment", "advance_fee"): "ADVANCE FEE",
+            ("advocate_payment", "total_fee"): "TOTAL FEE",
+            ("advocate_payment", "remaining_fee"): "REMAINING FEE",
+            ("advocate_payment", "advance_payment_label"): "ADVANCE PAYMENT",
+            ("advocate_payment", "full_payment_label"): "FULL PAYMENT",
+            ("advocate_payment", "monthly_payment"): "PAYMENT",
+            ("advocate_payment", "monthly_dispatch_number"): "DISPATCH NO",
+            ("advocate_payment", "dispatch_date"): "DISPATCH DATE",
+        }
+        label = labels.get((item.entity, item.field))
+        if label is not None:
+            return label
     if request.entity == "case" and any(
         screen in request.title.casefold()
         for screen in ("case details", "archived cases", "cases up to 1 lac")
