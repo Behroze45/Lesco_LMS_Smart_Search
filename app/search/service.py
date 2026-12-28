@@ -1096,7 +1096,7 @@ def _is_counsel_wise_report_query(user_query: str) -> bool:
         settings.database_type == "oracle"
         and bool(
             re.search(
-                r"\\bcounsel[ -]wise\\s+(?:report|tracking)\\b",
+                r"\bcounsel[ -]wise\s+(?:report|tracking)\b",
                 user_query,
                 re.IGNORECASE,
             )
