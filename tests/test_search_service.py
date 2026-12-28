@@ -1707,7 +1707,11 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         })
         with patch(
             "app.search.validator.settings",
-            type("OracleSettings", (), {"database_type": "oracle"})(),
+            type("OracleSettings", (), {
+                "database_type": "oracle",
+                "query_max_tables": 5,
+                "query_max_limit": 500,
+            })(),
         ):
             validate_search_plan(validation_plan.model_copy(update={
                 "result_tables": [
