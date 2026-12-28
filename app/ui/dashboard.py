@@ -401,12 +401,26 @@ def _render_snapshot(snapshot, turn_index):
                     )
             else:
                 if is_monthly_table:
-                    st.info("No Inhouse cases found for this month.")
+                    empty_row = {column: "" for column in frame.columns}
+                    first_data_column = next(
+                        (
+                            column for column in frame.columns
+                            if column != "Sr."
+                        ),
+                        frame.columns[0] if len(frame.columns) else None,
+                    )
+                    if first_data_column is not None:
+                        empty_row[first_data_column] = (
+                            "No Inhouse cases found for this month"
+                        )
+                    empty_frame = pd.DataFrame(
+                        [empty_row], columns=frame.columns
+                    )
                     st.dataframe(
-                        frame,
+                        empty_frame,
                         width="stretch",
                         hide_index=True,
-                        height=240,
+                        height=120,
                     )
                     export_col, copy_col = st.columns(2)
                     with export_col:
