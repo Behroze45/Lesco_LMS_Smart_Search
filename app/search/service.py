@@ -1085,7 +1085,7 @@ def _is_office_wise_tracking_request(user_query: str) -> bool:
     """Recognize Office-wise Tracking without fabricating unverified aggregates."""
     return (
         settings.database_type == "oracle"
-        and bool(re.search(r"\\boffice[ -]wise\\s+(?:tracking|report)\\b", user_query, re.IGNORECASE))
+        and bool(re.search(r"\boffice[ -]wise\s+(?:tracking|report)\b", user_query, re.IGNORECASE))
     )
 
 
