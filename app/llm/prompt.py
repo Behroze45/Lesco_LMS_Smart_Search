@@ -1,6 +1,7 @@
 """Compact, schema-grounded prompt for the LMS natural-language planner."""
 
 import json
+import re
 
 from app.core.config import settings
 from app.database.oracle_lms_schema import ORACLE_ENTITIES
@@ -18,6 +19,8 @@ def _prompt_entity_scope(
     )
     if clarified_entity:
         requested.add(clarified_entity)
+    if re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE):
+        requested.add("advocate_payment")
     if not requested:
         requested = {"case", "advocate", "consumer"}
 
@@ -40,6 +43,22 @@ def _prompt_entity_scope(
 def _module_prompt_guidance(user_query: str, entity_scope: set[str]) -> str:
     """Return only the short screen-specific rules relevant to this request."""
     lowered = user_query.casefold()
+    if re.search(r"\bmonthly\s+payments?\s+due\b", lowered):
+        return (
+            "Monthly Payments Due is the captured payment report. Use "
+            "advocate_payment as base_entity for this report only; PaymentId is "
+            "the unique payment-row key. Map Month, Year, From Date and To Date "
+            "filters to advocate_payment.payment_date (PaymentDate). Map Status "
+            "to monthly_status, Added On to monthly_added_on (AddedDatetime), "
+            "Advance Fee / Total Fee / Remaining Fee to the corresponding "
+            "advocate_payment fee fields, Payment to monthly_payment (Amount), "
+            "and Dispatch No / Dispatch Date to the payment dispatch fields. "
+            "Use case_number, file_number and title through the approved "
+            "payment-to-case LEFT JOIN and Advocate Name through the approved "
+            "payment-to-advocate LEFT JOIN. Advance Payment and Full Payment "
+            "remain NULL placeholders; do not invent a PaymentType split or "
+            "calculation. Preserve all user filters."
+        )
     if "case" in entity_scope and (
         "case details" in lowered or "details of case" in lowered
         or "details for case" in lowered
@@ -111,6 +130,8 @@ def build_prompt(
         )
         if clarified_entity:
             requested_entities.add(clarified_entity)
+        if re.search(r"\bmonthly\s+payments?\s+due\b", user_query, re.IGNORECASE):
+            requested_entities.add("advocate_payment")
         if not requested_entities:
             requested_entities = {"case", "advocate", "consumer"}
         prompt_entities = _prompt_entity_scope(user_query, clarified_entity)
