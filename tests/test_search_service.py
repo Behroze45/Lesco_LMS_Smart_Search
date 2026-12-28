@@ -1698,6 +1698,8 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         self.assertNotIn(("case", "filing_date"), keys)
         self.assertEqual(table.filters[0].value, "Ali")
 
+        from app.database.oracle_lms_schema import ORACLE_SEARCHABLE_ENTITIES
+        from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
         from app.search.validator import validate_search_plan
 
         validation_plan = plan.model_copy(update={
@@ -1705,13 +1707,20 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
                 table.model_copy(update={"filters": []})
             ]
         })
-        with patch(
-            "app.search.validator.settings",
-            type("OracleSettings", (), {
-                "database_type": "oracle",
-                "query_max_tables": 5,
-                "query_max_limit": 500,
-            })(),
+        with (
+            patch(
+                "app.search.validator.settings",
+                type("OracleSettings", (), {
+                    "database_type": "oracle",
+                    "query_max_tables": 5,
+                    "query_max_limit": 500,
+                })(),
+            ),
+            patch("app.search.validator.SCHEMA_REGISTRY", ORACLE_SCHEMA_REGISTRY),
+            patch(
+                "app.search.validator.SEARCHABLE_ENTITIES",
+                set(ORACLE_SEARCHABLE_ENTITIES),
+            ),
         ):
             validate_search_plan(validation_plan.model_copy(update={
                 "result_tables": [
