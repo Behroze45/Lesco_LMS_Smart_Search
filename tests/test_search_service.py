@@ -1632,6 +1632,21 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
             explanation="Captured Case report.",
         )
 
+    def test_monthly_payments_due_rebases_the_single_grid_to_payment_records(self):
+        from app.search.service import _align_oracle_plan_base_entities
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            aligned = _align_oracle_plan_base_entities(
+                self._plan(),
+                {"case"},
+                user_query="show monthly payments due",
+            )
+        self.assertEqual(len(aligned.result_tables), 1)
+        self.assertEqual(aligned.result_tables[0].base_entity, "advocate_payment")
+
     def test_monthly_payments_due_projects_approved_payment_case_and_advocate_fields(self):
         from app.search.service import (
             _apply_oracle_monthly_payments_due_screen,
@@ -1682,6 +1697,21 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
         self.assertIn(("advocate", "name"), keys)
         self.assertNotIn(("case", "filing_date"), keys)
         self.assertEqual(table.filters[0].value, "Ali")
+
+        from app.search.validator import validate_search_plan
+
+        validation_plan = plan.model_copy(update={
+            "result_tables": [
+                table.model_copy(update={"filters": []})
+            ]
+        })
+        validate_search_plan(validation_plan.model_copy(update={
+            "result_tables": [
+                validation_plan.result_tables[0].model_copy(
+                    update={"columns": table.columns}
+                )
+            ]
+        }))
 
     def test_monthly_payments_due_preserves_approved_advocate_filter(self):
         from app.search.service import _apply_oracle_monthly_payments_due_screen
