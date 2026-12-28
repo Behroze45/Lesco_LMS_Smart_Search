@@ -1764,3 +1764,58 @@ class TestOfficeWiseTrackingExecutionGuard(unittest.TestCase):
         self.assertIn("Office-to-Case", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+class TestMonthlyPaymentsDueDateFilterSafety(unittest.TestCase):
+    def test_unverified_month_year_and_date_filters_request_clarification(self):
+        from app.search.service import _monthly_payments_due_date_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "monthly payments due for January 2026",
+                "monthly payments due from date 2026-01-01 to date 2026-01-31",
+                "monthly payments due for 2025",
+            ):
+                self.assertIsNotNone(
+                    _monthly_payments_due_date_filter_clarification(query)
+                )
+
+    def test_advocate_only_filter_is_not_blocked_by_date_guard(self):
+        from app.search.service import _monthly_payments_due_date_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _monthly_payments_due_date_filter_clarification(
+                    "monthly payments due for advocate Ahmed Ali"
+                )
+            )
+
+    def test_unverified_date_filter_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "monthly payments due for January 2026",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("date column", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
+
