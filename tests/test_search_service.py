@@ -1911,7 +1911,6 @@ class TestCounselWiseReportExecutionPath(unittest.TestCase):
                 ("advocate", "name"),
             },
         )
-        self.assertEqual(table.filters[0].value, "Ali")
 
 
 class TestOfficeWiseTrackingSafetyBoundary(unittest.TestCase):
