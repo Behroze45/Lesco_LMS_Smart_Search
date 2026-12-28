@@ -1090,6 +1090,32 @@ def _is_office_wise_tracking_request(user_query: str) -> bool:
     )
 
 
+def _is_counsel_wise_report_query(user_query: str) -> bool:
+    """Recognize the captured Counsel-wise report before model planning."""
+    return (
+        settings.database_type == "oracle"
+        and bool(
+            re.search(
+                r"\\bcounsel[ -]wise\\s+(?:report|tracking)\\b",
+                user_query,
+                re.IGNORECASE,
+            )
+        )
+    )
+
+
+def _counsel_wise_report_clarification() -> str:
+    """Fail closed until Counsel, Cases and report row semantics are verified."""
+    return (
+        "Counsel-wise Report ke original filters (Counsel, Cases, Instituted "
+        "From/To) capture ho chuke hain, lekin result-grid headers capture nahi "
+        "huay. CounselEngagements test database mein empty hai aur Case–"
+        "CounselEngagement relationship approved nahi. Is liye Cases.AdvocateId "
+        "ko Counsel samajh kar ya guessed columns ke saath report execute nahi "
+        "ki. Original report SQL / populated source evidence verify karna zaroori hai."
+    )
+
+
 def _office_wise_tracking_clarification() -> str:
     """Explain why the captured Office-wise aggregate cannot yet be queried safely."""
     return (
@@ -1694,6 +1720,15 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=fee_bills_filter_clarification,
+        )
+
+    if _is_counsel_wise_report_query(cleaned_query):
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=_counsel_wise_report_clarification(),
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
