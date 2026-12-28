@@ -1644,13 +1644,13 @@ class TestCapturedCaseReportRouting(unittest.TestCase):
                 {"case"},
                 user_query="show monthly payments due",
             )
+            inhouse_aligned = _align_oracle_plan_base_entities(
+                self._plan(),
+                {"case"},
+                user_query="Inhouse Dues for December 2026",
+            )
         self.assertEqual(len(aligned.result_tables), 1)
         self.assertEqual(aligned.result_tables[0].base_entity, "advocate_payment")
-        inhouse_aligned = _align_oracle_plan_base_entities(
-            self._plan(),
-            {"case"},
-            user_query="Inhouse Dues for December 2026",
-        )
         self.assertEqual(
             inhouse_aligned.result_tables[0].base_entity,
             "advocate_payment",
