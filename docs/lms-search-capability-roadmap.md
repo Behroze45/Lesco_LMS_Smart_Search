@@ -341,3 +341,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - GitHub Actions workflow run 400 at commit `b9684ccf3104451c0e2d480f54d6d864b0901dc4`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - The first Cases by Reference CI attempt exposed one obsolete import; it was removed. GitHub Actions workflow run 402 at commit `09c0db9defaf570274d824c2fd83f637f0ae0edd`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - This is a projection-completeness control, not proof that unresolved lookup relationships, source formulas, filters, exports, or original report totals are reconciled. Those remain open acceptance gates.
+
+### Strict report projections extended to core Case and operational reports — 2026-12-30
+
+- Reconcile Cases now uses the shared strict projection helper. Its 13 captured data columns must all be registered and displayable, including explicit virtual placeholders for unresolved CIBS-derived values; silently omitted fields are rejected.
+- Extended the same completeness check to Unattended Cases, Initiated Cases, Decided Cases, Daily Diary, Court Clerk Report, Court Clerk Info, and Color Wise Cases. Existing server-owned report predicates and their unrelated filters are preserved.
+- The shared helper validates every requested logical field and requires explicit displayability; it does not create guessed joins or populate unverified values.
+- GitHub Actions workflow run 402 at commit `09c0db9defaf570274d824c2fd83f637f0ae0edd`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- The first core-report refactor run identified obsolete local imports; those were removed. GitHub Actions workflow run 407 at commit `8f1ec651eb5b6bd59353a05815039d70b199fbe4`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- This closes silent-column-drop paths in these report projections only. It does not verify the original report formulas, linked-office/lookup semantics, exports, role-specific field access, or live Oracle totals.
