@@ -137,7 +137,9 @@ Captured filters: Institution Date From/To, Decided Date From/To, Entry Date Fro
 | ACTION | UI action control | Not a scalar database field |
 | `#` | UI row ordinal | Presentation-only |
 
-**Open report logic:** canonical decided-date source, decision-status code/logic, whether decisions are stored in `Cases` or `Decisions`, office filter join, fee calculation source, and next-hearing selection remain unverified. `Decisions` has no approved CaseId relationship; no join is enabled.
+**Implemented from the LMS Developer Guide:** the Decided Cases report now applies `Cases.CaseStatusId IN (10, 11, 18)`; returned status 14 is excluded. The server-authored predicate is independent of LLM-proposed status text and is regression-tested. CI run 339 at commit `82267a76e87e93a0400172c21a544b653653442d` passed Ruff and the full suite (405 passed, 18 subtests passed). This closes the status inclusion predicate only; it is not yet a live Oracle parity result.
+
+**Open report logic:** canonical decided-date source, exact mapping of the UI Decision Status selector (All Decisions / Decision Against / Decision In Favour), whether decisions are stored in `Cases` or `Decisions`, office filter join, fee calculation source, and next-hearing selection remain unverified. `Decisions` has no approved CaseId relationship; no join is enabled.
 
 ## Shared filter source candidates across these reports
 
@@ -162,7 +164,7 @@ Captured filters: Institution Date From/To, Decided Date From/To, Entry Date Fro
 
 - The current Smart Search entity manifest already exposes the underlying `Cases`, `AdvocateInformation`, `CaseProceeding`, `CaseStatus`, `NatureOfCase`, `NatureOfDispute`, `Offices`, `OfficeAddress`, `Courts`, `PARTYOFFICES`, and `Decisions` fields listed above. The existence of a field in a manifest does not prove a report-specific predicate or output join.
 - No new joins are authorized by this reconciliation. Keep the existing production-ready relationships only.
-- Do not invent report SQL, pending/unattended/decided predicates, decision-status encodings, or “latest proceeding” aggregation.
+- Apply only report predicates supported by reconciled LMS rules: Pending Cases uses its count-verified status exclusion; Decided Cases applies Developer Guide terminal status IDs 10, 11, and 18. Do not infer the UI Decision Status selector encoding, unattended status/date logic, or “latest proceeding” aggregation without source parity evidence.
 - Do not discard original LMS-visible fields because a report source currently has no rows.
 - The planner's Pydantic `EntityType` contract was found to lag behind the Oracle registry: 13 recently integrated supporting entities were registered but could not be represented in an LLM-generated `SearchPlan`. This has now been corrected by aligning the Literal entity set with the complete reviewed Oracle entity registry (while retaining the development-only consumer entity), and a regression test now constructs a valid result-table plan for every registered Oracle entity. The next safe implementation step is to expose a reusable, metadata-driven report-field alias/selection contract over the existing approved query planner, after its request/plan/result contracts are reviewed and tests define how bounded child records and unsupported joins are represented. The current UI inventory alone is insufficient to assert existing-LMS report parity.
 
