@@ -2251,7 +2251,11 @@ def test_case_detail_report_uses_marked_current_proceeding_and_preserves_cases_w
     statement = adapter._build_latest_proceeding_statement(
         {"case": cases, "case_proceeding": proceedings}, request
     )
-    sql = str(statement.compile(dialect=oracle.dialect())).upper()
+    sql = str(
+        statement.compile(
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    ).upper()
     assert "LEFT OUTER JOIN" in sql
     assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql
     assert '"LATEST_CASE_PROCEEDING"."CASEPROCEEDINGID" IS NULL' in sql
