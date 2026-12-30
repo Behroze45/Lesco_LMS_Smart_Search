@@ -915,7 +915,18 @@ class TestEntityIntent(unittest.TestCase):
         }.issubset(selected))
         fake_db.execute_search.assert_called_once()
         executed_plan = fake_db.execute_search.call_args.args[0]
-        self.assertFalse(executed_plan.result_tables[0].filters)
+        self.assertEqual(
+            {
+                (item.field, item.operator, item.value)
+                for item in executed_plan.result_tables[0].filters
+            },
+            {
+                ("case_status_id", "equals", 12),
+                ("advocate_id", "is_null", None),
+                ("filing_date", "less_than", "2026-10-01"),
+                ("added_datetime", "less_than", "2026-10-01"),
+            },
+        )
 
     def test_person_name_search_is_clarified_even_if_qwen_guesses_advocate(self):
         guessed_plan = SearchPlan(
