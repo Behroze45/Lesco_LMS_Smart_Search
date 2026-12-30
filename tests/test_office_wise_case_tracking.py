@@ -169,6 +169,19 @@ def test_office_semantics_audit_checks_office_code_cardinality_before_join():
     assert "OfficeAddress.OfficeCode cardinality and case-code coverage" in audit
 
 
+def test_office_code_audit_initializes_table_references_before_use():
+    from pathlib import Path
+
+    audit = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "validate_oracle_office_wise_semantics.py"
+    ).read_text(encoding="utf-8")
+    section = audit.index("OfficeAddress.OfficeCode cardinality and case-code coverage")
+    assert audit.index('cases = tables.get("Cases")') < section
+    assert audit.index('addresses = tables.get("OfficeAddress")') < section
+
+
 def test_office_semantics_audit_uses_current_proceeding_marker_not_latest_history():
     from pathlib import Path
 
