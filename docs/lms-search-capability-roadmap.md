@@ -411,3 +411,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added a regression test proving the validator rejects a row missing `customer_id`. The customer ID remains an internal source identity and is not added to the original 13-column Reconcile Cases grid.
 - GitHub Actions workflow run 434 at commit `5f9b6e7888ae540a07e1f76698c13f6bcdf5c350`: Ruff passed; **434 tests passed, 18 subtests passed**.
 - This closes only the source-row shape check. It does not reconcile CIBS aggregation with the original BSS endpoint, prove page totals/counts, approve customer address display, or establish production BSS authorization and export parity.
+
+
+### Reconcile Cases pagination offset correction — 2026-12-30
+
+- Fixed the dedicated CIBS report executor to bind `OracleQuery.offset` instead of hardcoding zero. Previously, requests for later pages silently repeated the first page even though the shared Oracle query contract carried an offset.
+- Added a regression test asserting that a page-two request (offset 25, limit 25) reaches the SQL execution parameters unchanged.
+- GitHub Actions workflow run 437 at commit `198bf557e976a8df72bf89a85a2ea318c181dc52`: Ruff passed; **435 tests passed, 18 subtests passed**.
+- This fixes page selection in the executor; it does not establish total-count/page-count reporting, BSS API parity, or production UI pagination integration.
