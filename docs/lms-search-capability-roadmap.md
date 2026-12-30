@@ -403,3 +403,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - An initial matcher treated the report's default combined Civil-and-Criminal wording as a single-class filter; the matcher was narrowed to actual single-class intent and the regression test now covers both paths.
 - GitHub Actions workflow run 430 at commit `0e005bc35f28319371ab41a11aaba57e300fa8fe`: Ruff passed; **433 tests passed, 18 subtests passed**.
 - This guard does not close the remaining report filters, source formulas, export parity, or Oracle sample reconciliation.
+
+
+### Reconcile Cases source-row identity contract — 2026-12-30
+
+- Tightened the paginated CIBS response validator to require the source `customer_id` alongside the captured report fields. The Oracle aggregate already selects `CUST_ID`; validating its presence prevents a malformed upstream row from being accepted as complete.
+- Added a regression test proving the validator rejects a row missing `customer_id`. The customer ID remains an internal source identity and is not added to the original 13-column Reconcile Cases grid.
+- GitHub Actions workflow run 434 at commit `5f9b6e7888ae540a07e1f76698c13f6bcdf5c350`: Ruff passed; **434 tests passed, 18 subtests passed**.
+- This closes only the source-row shape check. It does not reconcile CIBS aggregation with the original BSS endpoint, prove page totals/counts, approve customer address display, or establish production BSS authorization and export parity.
