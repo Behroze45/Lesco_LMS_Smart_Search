@@ -2317,3 +2317,57 @@ class TestReportProjectionCompleteness(unittest.TestCase):
                 base_entity="case",
                 screen_fields=(("case", "case_number"),),
             )
+
+class TestStayOrdersReportSafetyBoundary(unittest.TestCase):
+    def test_six_month_stay_orders_report_is_recognized_and_fail_closed(self):
+        from app.search.service import _stay_orders_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "show stay orders over 6 months",
+                "stay orders more than six months",
+                "show stay orders > 6 months",
+            ):
+                clarification = _stay_orders_report_clarification(query)
+                self.assertIsNotNone(clarification)
+                self.assertIn("exact boundary", clarification)
+
+    def test_ordinary_stay_order_search_is_not_blocked_as_the_report(self):
+        from app.search.service import _stay_orders_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _stay_orders_report_clarification(
+                    "show cases with stay order date 2026-01-01"
+                )
+            )
+
+    def test_unverified_stay_orders_report_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show stay orders over 6 months",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Stay Orders > 6 Months", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
