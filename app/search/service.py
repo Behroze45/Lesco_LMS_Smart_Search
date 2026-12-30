@@ -818,8 +818,26 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
             and entities[entity_name].fields[field_name].displayable
         )
     ]
+    # Developer Guide decision states: Decision In Favour, Decision Against,
+    # and the third terminal decision state are IDs 10, 11, and 18. Returned
+    # (14) is intentionally excluded. Keep this server-authored predicate
+    # independent of LLM-proposed status text.
+    decided_filters = [
+        FilterCondition(
+            entity="case",
+            field="case_status_id",
+            operator="in",
+            value=[10, 11, 18],
+        )
+    ]
     updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Decided Cases"})
+        table.model_copy(
+            update={
+                "columns": columns,
+                "filters": [*table.filters, *decided_filters],
+                "title": "Decided Cases",
+            }
+        )
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
