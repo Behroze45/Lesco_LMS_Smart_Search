@@ -1380,9 +1380,23 @@ class OracleReadOnlyDataAccess:
         if not {"case", "case_proceeding"}.issubset(tables):
             raise ValueError("Latest-proceeding search requires case and proceeding tables.")
         cases, proceedings = tables["case"], tables["case_proceeding"]
-        unattended_report = (
+        current_proceeding_reports = {
+            "case details",
+            "archived cases",
+            "pending cases",
+            "unattended cases",
+            "initiated cases",
+            "decided cases",
+            "cases by reference",
+            "cases up to 1 lac",
+        }
+        current_proceeding_report = (
             request.entity == "case"
-            and "unattended cases" in request.title.casefold()
+            and request.title.casefold() in current_proceeding_reports
+        )
+        unattended_report = (
+            current_proceeding_report
+            and request.title.casefold() == "unattended cases"
         )
         ranked_statement = select(
             *proceedings.c,
@@ -1391,9 +1405,10 @@ class OracleReadOnlyDataAccess:
                 order_by=self._column(proceedings, "CaseProceedingId").desc(),
             ).label("__latest_rank"),
         )
-        if unattended_report:
-            # The LMS marks the current hearing explicitly. Rank only marked
-            # rows; do not substitute MAX(CaseProceedingId) across all history.
+        if current_proceeding_report:
+            # These LMS case screens display/filter the current proceeding.
+            # HearingDateStatus=1 is the source marker; MAX(CaseProceedingId)
+            # across all historical rows is not a valid substitute.
             ranked_statement = ranked_statement.where(
                 self._column(proceedings, "HearingDateStatus") == 1
             )
@@ -1491,7 +1506,7 @@ class OracleReadOnlyDataAccess:
                 ranked,
                 self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
             )
-            if unattended_report
+            if current_proceeding_report
             else cases.join(
                 ranked,
                 self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
@@ -1505,6 +1520,15 @@ class OracleReadOnlyDataAccess:
                     self._column(ranked, "CaseProceedingId").is_(None),
                     hearing_date.is_(None),
                     hearing_date < (func.sysdate() - 3),
+                )
+            )
+        elif current_proceeding_report:
+            # Preserve case rows that have no marked current proceeding. A
+            # requested hearing-date filter still excludes NULL naturally.
+            statement = statement.where(
+                or_(
+                    self._column(ranked, "CaseProceedingId").is_(None),
+                    self._column(ranked, "__latest_rank") == 1,
                 )
             )
         else:
