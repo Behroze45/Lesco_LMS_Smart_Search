@@ -2182,6 +2182,46 @@ def test_every_displayable_physical_oracle_field_is_query_filterable():
             )
 
 
+def test_all_case_report_titles_activate_current_proceeding_marker():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases", metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+    )
+    proceedings = Table(
+        "CaseProceeding", metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+        Column("HearingDateStatus", Numeric),
+    )
+    titles = (
+        "Case Details",
+        "Archived Cases",
+        "Pending Cases",
+        "Unattended Cases",
+        "Initiated Cases",
+        "Decided Cases",
+        "Cases by Reference",
+        "Cases up to 1 Lac",
+    )
+    for title in titles:
+        request = OracleQuery(
+            entity="case",
+            title=title,
+            columns=(OracleFieldReference("case", "case_number"),),
+        )
+        statement = adapter._build_latest_proceeding_statement(
+            {"case": cases, "case_proceeding": proceedings}, request
+        )
+        sql = str(statement.compile(dialect=oracle.dialect())).upper()
+        assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql, title
+        assert "LATEST_CASE_PROCEEDING" in sql, title
+        assert "LEFT OUTER JOIN" in sql, title
+
+
 def test_unattended_report_uses_marked_current_proceeding_and_left_join():
     adapter = _adapter()
     metadata = MetaData()
