@@ -68,3 +68,43 @@ All 380 candidate table/column pairs exist with exact case-sensitive names in th
 - No business row values were selected or included in the export.
 - No Oracle DDL or data modifications were performed.
 - This audit does not approve any new table, field, relationship, or sensitive-data exposure.
+
+
+## Business-rule and authorization evidence from the LMS Developer Guide
+
+The authoritative guide states that Smart Search must reuse shared LMS rules rather than independently redefining them.
+
+### Case categories and status IDs
+
+- Open: not decided and not returned.
+- Initiated: Open with no counsel.
+- Live: Open with counsel.
+- Pending (report/card): status is not 10 or 11.
+- Decided: statuses 10, 11 or 18.
+- Archived: status 12, no counsel, and both filed and entered at least three months ago.
+- Unattended: Live, with no next hearing date or a next hearing date more than three days past.
+- Status IDs: 1–9 and 15–17 are court stages; 10 Decision Against; 11 Decision In Favour; 12 Initiated; 13 Pending; 14 Return; 18 Direction Issued.
+
+The guide explicitly says every screen must use `CaseRules` so category counts remain consistent. The Smart Search repository currently has deterministic predicates in its report code; they are not accepted as parity until compared with the original `CaseRules` implementation.
+
+### Authorization and location scope
+
+- Request flow: `auth:sanctum` login, LMS module access, route permission middleware, controller-side location scope, then BSS activity logging.
+- Permission and location are separate controls; hiding a menu in the frontend is not authorization.
+- All-case roles and office types have broad access; advocates are limited to assigned cases; other users are restricted to locations assigned in BSS admin.
+- An XEN receives the whole division; multiple locations may be combined; no valid location deliberately means no cases.
+- New report queries must reuse `CaseController::partyOfficeScope()`; single-case access must use `caseVisibleTo()`.
+
+### Office-wise report caution
+
+The current Smart Search Office-wise code classifies its `Pending` count as Open cases with counsel (the guide's Live category). The guide separately defines the general Pending report/card as status not in (10, 11). These definitions are not interchangeable. The exact Office-wise controller/report query is still required before changing or accepting the Office-wise `Pending` calculation.
+
+### Other verified rules relevant to report parity
+
+- Stay values: 0 declined, 1 granted, 2 vacated; every change is logged.
+- A recovery-pipeline flag opens for declined/vacated stay or a decision in favour, and closes when paid/settled or when the stay/decision is reversed.
+- New user inputs must use bound parameters. Mixed-case Oracle identifiers must be quoted exactly.
+- Do not wrap indexed `TBL_CUSTOMERS` columns in functions; the guide warns this causes a full scan.
+- The LMS and BSS use separate Oracle sessions; an LMS transaction does not cover BSS users, roles or audit logs.
+
+These rules improve the evidence base for Task 4 but do not close it: original source implementations and representative report fixtures are still required.
