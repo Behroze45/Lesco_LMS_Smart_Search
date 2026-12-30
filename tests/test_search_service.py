@@ -463,8 +463,8 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             {
                 ("case", "case_status_id", "equals", 12),
                 ("case", "advocate_id", "is_null", None),
-                ("case", "filing_date", "less_or_equal", "2026-09-30"),
-                ("case", "added_datetime", "less_or_equal", "2026-09-30"),
+                ("case", "filing_date", "less_than", "2026-10-01"),
+                ("case", "added_datetime", "less_than", "2026-10-01"),
             },
         )
 
