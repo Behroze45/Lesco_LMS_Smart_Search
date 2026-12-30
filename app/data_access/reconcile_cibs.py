@@ -347,7 +347,7 @@ def build_reconcile_aggregate_sql():
     ).replace(
         "/*__RECONCILE_ORDER__*/", "g.CUST_ID ASC"
     )
-    marker = "\\nORDER BY\\ng.CUST_ID ASC\\nOFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY"
+    marker = "\nORDER BY\ng.CUST_ID ASC\nOFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY"
     if marker not in sql:
         raise RuntimeError("Reconcile Cases SQL pagination marker was not found.")
     row_query = sql.replace(marker, "", 1).strip()
