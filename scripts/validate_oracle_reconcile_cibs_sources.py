@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import decimal
 import sys
-from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import text
@@ -1607,15 +1607,15 @@ def main() -> int:
                 ).mappings().one()
                 expected = {
                     "consumer_count": 1_735_204,
-                    "deferred_total": Decimal("145955660682.10"),
-                    "outstanding_total": Decimal("6381501612.71"),
+                    "deferred_total": decimal.Decimal("145955660682.10"),
+                    "outstanding_total": decimal.Decimal("6381501612.71"),
                 }
                 for field, expected_value in expected.items():
                     actual_value = aggregate[field]
                     if field == "consumer_count":
                         delta = int(actual_value or 0) - expected_value
                     else:
-                        delta = Decimal(str(actual_value or 0)) - expected_value
+                        delta = decimal.Decimal(str(actual_value or 0)) - expected_value
                     print(
                         f"  {field}: actual={actual_value}; "
                         f"UI snapshot={expected_value}; delta={delta}"
@@ -1623,9 +1623,9 @@ def main() -> int:
                 aggregate_matches = (
                     int(aggregate["consumer_count"] or 0)
                     == expected["consumer_count"]
-                    and Decimal(str(aggregate["deferred_total"] or 0))
+                    and decimal.Decimal(str(aggregate["deferred_total"] or 0))
                     == expected["deferred_total"]
-                    and Decimal(str(aggregate["outstanding_total"] or 0))
+                    and decimal.Decimal(str(aggregate["outstanding_total"] or 0))
                     == expected["outstanding_total"]
                 )
                 print(
