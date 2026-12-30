@@ -215,3 +215,11 @@ The current repository does not contain the BSS Sanctum middleware/session-valid
 Full-record field visibility remains a separate explicit grant matrix, not a synonym for broad case/location access. The same policy must govern display, detail, filter, sort, and export. A hidden field must not be inferable through filter results. Sensitive values and identifiers must never enter LLM prompts. Until the trusted principal contract and approved field matrix exist, expanded visibility remains denied.
 
 The LMS aggregate audit is complete and should not be repeated without a specific discrepancy. Tasks 1, 6, and 7 remain open for the BSS integration contract, role/position × field matrix, location-scope verification, spoofing/hidden-field negative tests, and end-to-end acceptance. Continue the remaining repository-owned search/report functionality in parallel; do not block unrelated work on unavailable BSS source.
+
+
+### Latest CI checkpoint — 2026-12-30
+
+- Commit `aac06deac532b0eb9288dbec1d731e7c8fb98385`, workflow run 334: Ruff passed; pytest passed (**405 passed, 18 subtests passed**).
+- The Office-wise Unattended predicate now includes pending cases with no row marked `CaseProceeding.HearingDateStatus = 1`, as well as cases whose marked current proceeding has a missing or more-than-three-days-old hearing date. Regression tests cover both the missing-current-marker and marked-current-row conditions.
+- This closes the identified SQL predicate regression only. It does **not** close Office-wise report parity: the original LMS totals, the current-proceeding marker's uniqueness/semantics, linked-office mapping, and Directions Awaited status/source still require read-only Oracle/UI evidence.
+- Do not treat CI success as Oracle acceptance or production readiness. BSS session integration and role/position field grants remain external release gates.
