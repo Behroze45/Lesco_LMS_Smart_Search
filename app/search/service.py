@@ -1128,6 +1128,10 @@ def _apply_oracle_case_report_screen(
             "Report projection contains fields that are not approved for display: "
             + ", ".join(unavailable_fields)
         )
+    if not any(table.base_entity == base_entity for table in plan.result_tables):
+        raise ValueError(
+            f"Report projection has no result table for base entity {base_entity!r}."
+        )
     columns = [
         FieldReference(entity=entity_name, field=field_name)
         for entity_name, field_name in screen_fields
