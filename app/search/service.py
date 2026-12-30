@@ -1165,6 +1165,26 @@ def _oracle_report_columns(
     )
 
 
+def _assistant_work_report_clarification(user_query: str) -> str | None:
+    """Fail closed until Assistant Performance source and aggregation are verified."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(
+        r"\b(?:assistant\s+(?:work|performance)\s+report|assistant\s+performance)\b",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return None
+    return (
+        "Assistant Work/Performance Report ke Assistant aur Date From/To "
+        "filters capture huay hain, lekin assistant identity source, date "
+        "basis, three output columns aur performance aggregation formula "
+        "original report se verify nahi. Kisi LMS user, clerk ya case-entry "
+        "field ko assume karke report execute nahi ki; verified source query "
+        "aur sample totals required hain."
+    )
+
+
 def _up_to_1_lac_summary_clarification(user_query: str) -> str | None:
     """Do not substitute the detail grid for the unimplemented three-table summary."""
     if settings.database_type != "oracle":
@@ -1924,6 +1944,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=up_to_1_lac_summary_clarification,
+        )
+
+    assistant_work_report_clarification = _assistant_work_report_clarification(
+        cleaned_query
+    )
+    if assistant_work_report_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=assistant_work_report_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
