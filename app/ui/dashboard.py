@@ -15,7 +15,7 @@ from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
-from app.security.authentication import authenticate
+
 from app.ui.persistence import (
     create_chat,
     delete_chat,
