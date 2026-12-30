@@ -22,8 +22,8 @@ from app.ui.persistence import (
     initialize_stores,
     list_chats,
     load_chat,
-    recent_audit,
     record_query,
+    recent_audit,
     save_chat,
 )
 
