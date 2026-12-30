@@ -301,3 +301,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Current marker distribution: 51,065 rows have `HearingDateStatus = 1`; 104,911 have `= 0`; no NULL or other marker values. All 51,065 marked rows match an existing case. There are no cases with multiple marked rows. Exactly one case has no marked current proceeding.
 - Result: live Oracle key integrity, one-to-many cardinality, and marker uniqueness/reference checks pass. The one unmarked case is valid under the existing LEFT OUTER JOIN design and must remain represented with NULL current-proceeding fields.
 - This closes the live integrity measurement for the Cases–CaseProceeding relationship and marker uniqueness. It does **not** independently prove that `HearingDateStatus = 1` is the original LMS's authoritative current-proceeding business definition, nor does it prove each report's no-marker behavior, date boundaries, or report totals. Those original-source/UI parity gates remain open.
+
+### Server-owned Case report filter precedence — 2026-12-30
+
+- Found a report-integrity gap: fixed report predicates were appended to planner filters, but contradictory planner conditions could remain in either the ANDed `filters` or ORed `any_of` group. Those conditions could silently narrow or distort a server-defined report.
+- Added one shared override helper that removes planner conditions only for fields governed by the report's server-authored rules, then installs the authoritative conditions. Unrelated user-specified filters remain intact.
+- Applied consistently to Pending, Archived, Initiated, Unattended, Decided, and Cases up to 1 Lac. The existing disputed-amount boundary for Cases up to 1 Lac remains a candidate pending original report-SQL parity; this change does not validate that business formula.
+- Added six focused regression tests covering contradictory AND/OR conditions and preservation of unrelated filters across all six reports.
+- GitHub Actions workflow run 390 at commit `5cbdda28fddd0a40f6073e1ebb94486fec87e315`: Ruff passed; **416 tests passed, 18 subtests passed**.
+- This closes the planner-versus-server filter precedence defect at code level. Original CaseRules/controller parity, exact report dates/formulas, and live Oracle report totals remain separate acceptance gates.
