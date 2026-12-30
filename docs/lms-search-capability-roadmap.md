@@ -507,3 +507,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Updated the Oracle entity manifest to `key_review="declared_primary_key"` and changed the regression test to assert the verified key status. The mapping already contains all 19 physical columns recorded for `TBL_CUSTOMERS`; this correction does not expand field exposure or add a customer join.
 - Consumer search remains exact-identifier anchored (Reference No or Customer ID) to protect the multi-million-row source. The other five UI identity modes, additional customer/billing report sources, data-owner/privacy approval, and field-level role permissions remain open; no unsupported lookup or join was enabled.
 - GitHub Actions workflow run 52726775639 at commit `c2bd04da7acdbb3f9824769047042d0ee17e604e`: Ruff passed; **467 tests passed, 22 subtests passed**. The first run exposed two stale key-status assertions in registry tests; both were corrected and the final run is green.
+
+
+### Billing relationship audit completeness correction — 2026-12-30
+
+- Fixed a metadata-validation defect in `scripts/validate_oracle_billing_relationships.py`: a dictionary comprehension overwrote earlier candidate columns when multiple key candidates belonged to the same Oracle table. The audit now accumulates every required column per table before checking the LMS-Test-DB schema.
+- Extracted the required-column inventory into a pure helper and added regression coverage for multi-column tables (`query_file_information`, `Cases`) and the CIBS/customer source candidates.
+- This makes the read-only audit fail closed when any candidate column is missing; it does not approve a relationship or enable a search module. LMS-Test-DB execution and semantic/UI mapping approval remain outstanding.
