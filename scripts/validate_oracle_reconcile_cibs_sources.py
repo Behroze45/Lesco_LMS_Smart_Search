@@ -1589,7 +1589,7 @@ def main() -> int:
                     build_reconcile_aggregate_sql,
                 )
 
-                print("\\nCURRENT RECONCILE CASES QUERY AGGREGATE")
+                print("\nCURRENT RECONCILE CASES QUERY AGGREGATE")
                 aggregate = connection.execute(
                     build_reconcile_aggregate_sql(),
                     {
@@ -1612,14 +1612,13 @@ def main() -> int:
                 }
                 for field, expected_value in expected.items():
                     actual_value = aggregate[field]
+                    if field == "consumer_count":
+                        delta = int(actual_value or 0) - expected_value
+                    else:
+                        delta = Decimal(str(actual_value or 0)) - expected_value
                     print(
                         f"  {field}: actual={actual_value}; "
-                        f"UI snapshot={expected_value}; "
-                        f"delta={(
-                            Decimal(str(actual_value or 0)) - expected_value
-                            if field != "consumer_count"
-                            else int(actual_value or 0) - expected_value
-                        )}"
+                        f"UI snapshot={expected_value}; delta={delta}"
                     )
                 aggregate_matches = (
                     int(aggregate["consumer_count"] or 0)
