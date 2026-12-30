@@ -172,5 +172,9 @@ def normalize_office_tracking_row(row: Any) -> dict[str, Any]:
         "Pending": int(data.get("pending") or 0),
         "Decided": int(data.get("decided") or 0),
         "Unattended": int(data.get("unattended") or 0),
-        "Directions Awaited": (\n            int(data["directions_awaited"])\n            if data.get("directions_awaited") is not None\n            else None\n        ),
+        "Directions Awaited": (
+            int(data["directions_awaited"])
+            if data.get("directions_awaited") is not None
+            else None
+        ),
     }
