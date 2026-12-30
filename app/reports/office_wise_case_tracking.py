@@ -41,7 +41,10 @@ def case_classification_predicates(cases: Any) -> tuple[Any, Any, Any]:
     LMS report query; do not equate it with the general Pending Cases report.
     """
     active_case = ~cases.c.CaseStatusId.in_(DECIDED_OR_RETURNED_STATUS_IDS)
-    initiated = and_(active_case, cases.c.AdvocateId.is_(None))
+    initiated = and_(
+        cases.c.CaseStatusId == 12,
+        cases.c.AdvocateId.is_(None),
+    )
     pending = and_(active_case, cases.c.AdvocateId.is_not(None))
     decided = cases.c.CaseStatusId.in_(DECIDED_STATUS_IDS)
     return initiated, pending, decided
