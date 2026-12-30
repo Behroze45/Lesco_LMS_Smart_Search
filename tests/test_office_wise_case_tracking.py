@@ -45,12 +45,13 @@ def test_office_tracking_statement_uses_office_address_and_separate_direction_ag
     statement = build_area_office_tracking_statement(
         offices, cases, proceedings, directions, office_code=11561
     )
-    sql = str(statement.compile(dialect=oracle.dialect()))
+    compiled = statement.compile(dialect=oracle.dialect())
+    sql = str(compiled)
     assert "OFFICEADDRESS" in sql.upper()
     assert "DIRECTIONCASES" in sql.upper()
     assert "ACTIONBYOFFICEID" in sql.upper()
     assert "SUBDIVISIONCODE" in sql.upper()
-    assert "11561" in sql
+    assert compiled.params.get("OfficeCode_1") == 11561
     assert "ROW_NUMBER() OVER" in sql.upper()
 
 
@@ -75,7 +76,7 @@ def test_latest_proceeding_is_ranked_per_case_by_descending_id():
         )
     ).upper()
     assert "PARTITION BY" in sql
-    assert "CASEPROCEEDINGID DESC" in sql
+    assert '"CASEPROCEEDINGID" DESC' in sql
 
 
 def test_output_normalization_keeps_zero_direction_counts():
