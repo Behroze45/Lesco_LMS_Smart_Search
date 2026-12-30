@@ -32,7 +32,7 @@ class OfficeWiseCounts:
     pending: int
     decided: int
     unattended: int
-    directions_awaited: int
+    directions_awaited: int | None
 
 
 def case_classification_predicates(cases: Any) -> tuple[Any, Any, Any]:
@@ -156,18 +156,10 @@ def build_area_office_tracking_statement(
         .subquery("office_case_counts")
     )
 
-    direction_rows = (
-        select(
-            direction_cases.c.ActionByOfficeId.label("office_address_id"),
-            func.count(func.distinct(direction_cases.c.DirectionCaseId)).label(
-                "directions_awaited"
-            ),
-        )
-        .where(directions_awaited_predicate(direction_cases))
-        .group_by(direction_cases.c.ActionByOfficeId)
-        .subquery("office_direction_counts")
-    )
-
+    # DirectionCases status values, compliance labels, and the ActionByOfficeId
+    # target are not yet source-verified. Never turn an unverified mapping into
+    # a numeric zero/count: retain an explicit NULL until Oracle evidence closes
+    # the relationship and status-code acceptance gate.
     statement = (
         select(
             offices.c.OfficeName.label("office"),
@@ -178,16 +170,11 @@ def build_area_office_tracking_statement(
             func.coalesce(case_rows.c.pending, 0).label("pending"),
             func.coalesce(case_rows.c.decided, 0).label("decided"),
             func.coalesce(case_rows.c.unattended, 0).label("unattended"),
-            func.coalesce(direction_rows.c.directions_awaited, 0).label(
-                "directions_awaited"
-            ),
+            literal(None).label("directions_awaited"),
         )
         .select_from(
             offices.outerjoin(
                 case_rows, offices.c.OfficeCode == case_rows.c.office_code
-            ).outerjoin(
-                direction_rows,
-                offices.c.OfficeAddressId == direction_rows.c.office_address_id,
             )
         )
     )
@@ -208,5 +195,5 @@ def normalize_office_tracking_row(row: Any) -> dict[str, Any]:
         "Pending": int(data.get("pending") or 0),
         "Decided": int(data.get("decided") or 0),
         "Unattended": int(data.get("unattended") or 0),
-        "Directions Awaited": int(data.get("directions_awaited") or 0),
+        "Directions Awaited": (\n            int(data["directions_awaited"])\n            if data.get("directions_awaited") is not None\n            else None\n        ),
     }
