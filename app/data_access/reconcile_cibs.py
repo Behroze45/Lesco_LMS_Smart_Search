@@ -338,3 +338,22 @@ def validate_reconcile_page(
             )
         normalize_reconcile_amounts(row)
     return data
+
+
+def build_reconcile_aggregate_sql():
+    """Build an unpaged aggregate using the exact report row-selection query."""
+    sql = str(RECONCILE_CASES_SQL).replace(
+        "/*__RECONCILE_FILTERS__*/", ""
+    ).replace(
+        "/*__RECONCILE_ORDER__*/", "g.CUST_ID ASC"
+    )
+    marker = "\\nORDER BY\\ng.CUST_ID ASC\\nOFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY"
+    if marker not in sql:
+        raise RuntimeError("Reconcile Cases SQL pagination marker was not found.")
+    row_query = sql.replace(marker, "", 1).strip()
+    return text(
+        "SELECT COUNT(*) AS consumer_count, "
+        "SUM(report_rows.deferred_amount) AS deferred_total, "
+        "SUM(report_rows.outstanding_deferred) AS outstanding_total "
+        f"FROM ({row_query}) report_rows"
+    )
