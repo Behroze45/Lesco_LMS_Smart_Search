@@ -371,15 +371,6 @@ def test_every_reconcile_sql_field_is_registered_for_filtering_and_sorting():
 
     case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
     for field_name in _RECONCILE_FILTER_FIELDS:
-        with pytest.subtests.test(field=field_name) if hasattr(
-            pytest, "subtests"
-        ) else _null_context():
-            assert field_name in case.fields
-            assert case.fields[field_name].filterable
-            assert case.fields[field_name].sortable
-
-
-def _null_context():
-    from contextlib import nullcontext
-
-    return nullcontext()
+        assert field_name in case.fields
+        assert case.fields[field_name].filterable
+        assert case.fields[field_name].sortable
