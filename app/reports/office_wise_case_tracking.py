@@ -19,8 +19,6 @@ DECIDED_OR_RETURNED_STATUS_IDS = (10, 11, 14, 18)
 DECIDED_STATUS_IDS = (10, 11, 18)
 RETURNED_STATUS_IDS = (14,)
 DEFAULT_UNATTENDED_DAYS = 3
-ACTIVE_DIRECTION_STATUS = 1
-COMPLIED_LABEL = "COMPLIED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,27 +87,6 @@ def unattended_case_predicate(
         ),
     )
     return and_(pending, stale_hearing)
-
-
-def directions_awaited_predicate(
-    direction_cases: Any,
-    *,
-    active_status: int = ACTIVE_DIRECTION_STATUS,
-):
-    """Active office-assigned directions not yet marked Complied.
-
-    DirectionCases.ActionByOfficeId is compared with OfficeAddress.OfficeAddressId
-    by the report query. A NULL compliance status remains awaited; only an
-    explicit Complied value is excluded.
-    """
-    return and_(
-        direction_cases.c.Status == active_status,
-        or_(
-            direction_cases.c.ComplianceStatus.is_(None),
-            func.upper(func.trim(direction_cases.c.ComplianceStatus))
-            != COMPLIED_LABEL,
-        ),
-    )
 
 
 def build_area_office_tracking_statement(
