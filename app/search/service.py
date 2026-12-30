@@ -250,10 +250,12 @@ def _consumer_profile_plan_clarification(plan: SearchPlan) -> str | None:
     for table in plan.result_tables:
         if table.base_entity != "consumer":
             continue
-        conditions = [*table.filters, *table.any_of]
+        # The identity anchor must be mandatory (AND). An identifier inside
+        # any_of (OR) does not bound the customer scan because another OR branch
+        # could match the entire multi-million-row table.
         indexed_conditions = [
             condition
-            for condition in conditions
+            for condition in table.filters
             if condition.entity == "consumer"
             and condition.field in {"customer_id", "reference_number"}
         ]
