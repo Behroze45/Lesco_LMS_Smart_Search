@@ -88,7 +88,15 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     assert ("case", "court_id") not in selected
     assert ("case", "party_office_id") not in selected
     assert ("subdivision_hierarchy", "region_name") not in selected
-    assert not expanded.result_tables[0].filters
+    assert {
+        (item.field, item.operator)
+        for item in expanded.result_tables[0].filters
+    } == {
+        ("case_status_id", "equals"),
+        ("advocate_id", "is_null"),
+        ("filing_date", "less_or_equal"),
+        ("added_datetime", "less_or_equal"),
+    }
 
     # These are the UI's actual searchable/filterable field mappings. The
     # unresolved lookup names are blank placeholders; their IDs stay hidden.
