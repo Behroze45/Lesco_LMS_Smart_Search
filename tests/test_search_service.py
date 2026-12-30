@@ -2371,3 +2371,55 @@ class TestStayOrdersReportSafetyBoundary(unittest.TestCase):
         self.assertIn("Stay Orders > 6 Months", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+class TestNewlyInitiatedReportSafetyBoundary(unittest.TestCase):
+    def test_newly_initiated_report_is_not_assumed_to_be_initiated_cases(self):
+        from app.search.service import _newly_initiated_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            clarification = _newly_initiated_report_clarification(
+                "show newly initiated reports"
+            )
+
+        self.assertIsNotNone(clarification)
+        self.assertIn("status-12 rule", clarification)
+
+    def test_ordinary_initiated_cases_request_is_not_blocked(self):
+        from app.search.service import _newly_initiated_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _newly_initiated_report_clarification(
+                    "show initiated cases"
+                )
+            )
+
+    def test_newly_initiated_report_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show newly initiated reports",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Newly Initiated Report", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
