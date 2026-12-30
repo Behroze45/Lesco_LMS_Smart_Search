@@ -2423,3 +2423,57 @@ class TestNewlyInitiatedReportSafetyBoundary(unittest.TestCase):
         self.assertIn("Newly Initiated Report", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+class TestUpToOneLacSummarySafetyBoundary(unittest.TestCase):
+    def test_summary_request_is_not_substituted_with_detail_grid(self):
+        from app.search.service import _up_to_1_lac_summary_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "show summary for cases up to 1 lac",
+                "cases under 100000 aggregate totals",
+                "show cases up to 1 lakh breakdown",
+            ):
+                clarification = _up_to_1_lac_summary_clarification(query)
+                self.assertIsNotNone(clarification)
+                self.assertIn("three aggregate tables", clarification)
+
+    def test_detail_request_is_not_blocked_as_summary(self):
+        from app.search.service import _up_to_1_lac_summary_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _up_to_1_lac_summary_clarification(
+                    "show cases up to 1 lac"
+                )
+            )
+
+    def test_unimplemented_summary_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show summary for cases up to 1 lac",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("three aggregate tables", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
