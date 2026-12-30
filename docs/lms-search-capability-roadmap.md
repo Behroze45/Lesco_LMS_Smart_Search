@@ -578,3 +578,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The audit now reports marked-current cases, cases with multiple marked rows, Area cases without a marked current row, and missing/stale/recent dates on the marked row. It no longer applies the unverified Pending classification to these proceeding metrics.
 - Added regression coverage to prevent reintroducing latest-history selection or the unverified Pending subset.
 - This aligns audit evidence with the known LMS current-proceeding marker; Office-wise report/controller parity and LMS-Test-DB execution remain outstanding.
+
+
+### Office-wise office-code cardinality audit — 2026-12-30
+
+- Extended the read-only semantics audit to measure `OfficeAddress.OfficeCode` nulls, duplicate groups/excess rows, and coverage against `Cases.SubdivisionCode` in both directions.
+- This directly checks the join key used by Office-wise aggregation: duplicate address rows can duplicate office output rows, while unmatched subdivision codes can omit case populations from office results.
+- Added regression coverage for the new audit outputs.
+- No uniqueness or relationship assumption is promoted to production from this metadata audit. LMS-Test-DB results and original report reconciliation are still required.
