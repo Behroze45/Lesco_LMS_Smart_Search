@@ -92,6 +92,17 @@ def _reference_metrics(
     return non_null, matched, target_duplicates
 
 
+def _required_columns() -> dict[str, set[str]]:
+    """Return every source and target column needed by the relationship audit."""
+    required: dict[str, set[str]] = {}
+    for table_name, column_name in CANDIDATE_KEYS:
+        required.setdefault(table_name, set()).add(column_name)
+    for source, source_column, target, target_column in REFERENCES:
+        required.setdefault(source, set()).add(source_column)
+        required.setdefault(target, set()).add(target_column)
+    return required
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print(
@@ -114,12 +125,7 @@ def main() -> int:
         for source, _, target, _ in REFERENCES
         for table_name in (source, target)
     )
-    required_columns: dict[str, set[str]] = {}
-    for table_name, column_name in CANDIDATE_KEYS:
-        required_columns.setdefault(table_name, set()).add(column_name)
-    for source, source_column, target, target_column in REFERENCES:
-        required_columns.setdefault(source, set()).add(source_column)
-        required_columns.setdefault(target, set()).add(target_column)
+    required_columns = _required_columns()
 
     try:
         inspector = inspect(engine)
