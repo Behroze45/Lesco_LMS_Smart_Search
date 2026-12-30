@@ -65,14 +65,3 @@ def test_every_oracle_filterable_field_accepts_its_supported_operators():
                 checked += 1
     assert checked > 0
 
-
-def test_every_oracle_displayable_field_is_explicitly_classified_for_filtering():
-    unclassified = [
-        f"{entity_name}.{field_name}"
-        for entity_name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
-        for field_name, field in entity.fields.items()
-        if field.displayable and not field.filterable
-    ]
-    # Display and filter permissions are deliberately separate; this list is
-    # an explicit audit target rather than silently promoting every field.
-    assert isinstance(unclassified, list)
