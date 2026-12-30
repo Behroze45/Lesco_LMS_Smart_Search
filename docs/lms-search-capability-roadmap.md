@@ -196,3 +196,23 @@ The Oracle object catalog confirms these LMS authorization candidates exist in t
 Added `scripts/inspect_oracle_authorization_schema.py`, a metadata-only, read-only inspection for exact columns, declared keys, and foreign keys across the candidate authorization and designation objects. Run locally with Oracle configured: `uv run python scripts/inspect_oracle_authorization_schema.py > .local_audit/authorization_schema.txt 2>&1`. It selects no user/role/permission rows and enables no tables. Use its output to determine the actual assignment model; then verify the corresponding original LMS/BSS middleware and role/permission checks. Do not implement or grant full-record access until identity binding, permission semantics, and location scope are proven. The current Smart Search authentication boundary still rejects standalone credentials and the BSS Sanctum/session integration remains outstanding.
 
 This finding advances discovery only. It does not close Tasks 1, 6 or 7, does not approve any auth-table joins, and does not change the fail-closed visibility policy.
+
+
+## Superseding Oracle authorization metadata result — 2026-12-30
+
+The local Oracle metadata-only inspection has now been executed against schema owner `LMS`. This exact-name inspection supersedes the earlier object-catalog assumptions in the preceding authorization investigation section:
+
+- The exact candidate objects `ROLES`, `ROLE_HAS_PERMISSIONS`, `PERMISSIONS`, `MODEL_HAS_ROLES`, `MODEL_HAS_PERMISSIONS`, and `USERROLE` were **not found under those exact names**. Do not implement or document them as confirmed LMS authorization tables.
+- Physical table `Users` exists with `UserId`, `UserName`, `FullName`, `DesignationId`, `CircleCode`, `DivisionCode`, `SubDivisionCode`, `UserRoleId`, and `UserStatus`, among other columns. No declared PK or FK constraints were reported.
+- Physical table `Designation` exists with `DesignationId`, `OfficeId`, `DesignationName`, and `UserType`; no declared PK or FK constraints were reported.
+- Physical table `Menu_Role` exists with `Menu_Role_Id`, `DesignationId`, `MenuId`, and `IsAccess`; no declared PK or FK constraints were reported.
+- Physical table `Menu` exists with `MenuId`, `ParentId`, `MenuName`, `PageUrl`, `SortOrder`, and `IsActive`; no declared PK or FK constraints were reported.
+- Candidate logical joins are `Users.DesignationId → Designation.DesignationId`, `Menu_Role.DesignationId → Designation.DesignationId`, and `Menu_Role.MenuId → Menu.MenuId`. These are not approved relationships: validate uniqueness, nulls, orphan rows, and original LMS behavior first.
+- `Users.UserRoleId` exists, but its meaning and relationship are unknown. Do not equate it with administrator status or full-record privilege.
+- `Menu_Role.IsAccess` appears to be a menu-access flag. Menu visibility/access does not prove field-level, record-level, or export permissions.
+- The inspection selected no user, designation, role, menu, or permission rows. It proves physical metadata only, not which designations are administrators or may see full records.
+- Mixed-case physical object names reported by Oracle are `Users`, `Menu_Role`, `Menu`, and `Designation`.
+
+Next step: prepare a separate, strictly read-only and narrowly scoped Oracle audit of aggregate counts and non-sensitive authorization metadata only. Do not retrieve passwords, emails, contact details, usernames, or identifiable user rows. Establish key uniqueness and orphan counts for the candidate joins; summarize distinct designation IDs and non-sensitive designation names; summarize `Menu_Role.IsAccess` by designation/menu and `Menu.PageUrl`; and profile `Users.UserRoleId` only as distinct non-null numeric values/counts, without associating them with identifiable users. Keep the audit output out of Smart Search and the LLM. Then compare the route/menu map with authenticated LMS behavior and actual server-side middleware/controller checks.
+
+Full-record access remains fail-closed until the original LMS proves the required role/position privilege and record/location scope. This metadata result does not approve candidate joins, prove user-to-session binding, establish field-level permissions, or close Tasks 1, 6, or 7.
