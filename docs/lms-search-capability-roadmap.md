@@ -217,6 +217,14 @@ Full-record field visibility remains a separate explicit grant matrix, not a syn
 The LMS aggregate audit is complete and should not be repeated without a specific discrepancy. Tasks 1, 6, and 7 remain open for the BSS integration contract, role/position × field matrix, location-scope verification, spoofing/hidden-field negative tests, and end-to-end acceptance. Continue the remaining repository-owned search/report functionality in parallel; do not block unrelated work on unavailable BSS source.
 
 
+### Office-wise Directions Awaited fail-closed correction — 2026-12-30
+
+- The Office-wise query previously encoded unverified assumptions for `DirectionCases.Status = 1`, the `ComplianceStatus = 'COMPLIED'` label, and `ActionByOfficeId -> OfficeAddressId`. Those assumptions are not supported by the current source evidence.
+- Removed that speculative aggregate from the report query. `Directions Awaited` is now returned as NULL/unknown, not a misleading numeric zero, until the original LMS direction status and office relationship are verified. The query no longer touches DirectionCases for this metric.
+- Regression tests assert the SQL omits DirectionCases and preserves NULL through output normalization.
+- CI run 352, commit `b8e899b4f554fd8faa7d687386efefe961679c17`: Ruff passed; **406 tests passed, 18 subtests passed**.
+- This is a fail-closed correctness improvement, not completion of Directions Awaited. Oracle source/relationship evidence is still required before implementing its count.
+
 ### Unattended Cases predicate checkpoint — 2026-12-30
 
 - The Unattended Cases screen now enforces the Developer Guide's Live eligibility: `CaseStatusId NOT IN (10, 11, 14, 18)` and `AdvocateId IS NOT NULL`.
