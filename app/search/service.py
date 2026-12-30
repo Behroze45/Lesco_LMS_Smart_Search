@@ -572,26 +572,15 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
         ("case_proceeding", "deferred_amount"),
         ("case_proceeding", "recovered_amount"),
     )
-    case_entity = ORACLE_SCHEMA_REGISTRY.get_entity("case")
-    columns = [
-        FieldReference(entity="case", field=name)
-        for name in case_fields
-        if name in case_entity.fields and case_entity.fields[name].displayable
-    ]
-    for entity_name, field_name in related_fields:
-        entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
-        if field_name in entity.fields and entity.fields[field_name].displayable:
-            columns.append(FieldReference(entity=entity_name, field=field_name))
-
-    updated_tables = [
-        table.model_copy(
-            update={"columns": columns, "title": "Cases by Reference"}
-        )
-        if table.base_entity == "case"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Cases by Reference",
+        base_entity="case",
+        screen_fields=tuple(
+            [("case", field_name) for field_name in case_fields]
+            + list(related_fields)
+        ),
+    )
 
 def _is_reconcile_cases_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Reconcile Cases report on case records."""
