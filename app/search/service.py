@@ -1165,6 +1165,27 @@ def _oracle_report_columns(
     )
 
 
+def _up_to_1_lac_summary_clarification(user_query: str) -> str | None:
+    """Do not substitute the detail grid for the unimplemented three-table summary."""
+    if settings.database_type != "oracle":
+        return None
+    if not any(pattern.search(user_query) for pattern in _UP_TO_1_LAC_PATTERNS):
+        return None
+    if not re.search(
+        r"\b(?:summary|summaries|aggregate|breakdown|totals?|overview)\b",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return None
+    return (
+        "Cases up to 1 Lac ka original summary route teen aggregate tables "
+        "return karta hai. Unki source queries aur formulas abhi verify/"
+        "implement nahi huay; detail-grid result ko summary ke taur par "
+        "return nahi kiya. Original aggregate SQL aur sample totals reconcile "
+        "hone ke baad summary report enable hogi."
+    )
+
+
 def _newly_initiated_report_clarification(user_query: str) -> str | None:
     """Do not conflate Newly Initiated with the separate Initiated Cases report."""
     if settings.database_type != "oracle":
@@ -1891,6 +1912,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=newly_initiated_clarification,
+        )
+
+    up_to_1_lac_summary_clarification = _up_to_1_lac_summary_clarification(
+        cleaned_query
+    )
+    if up_to_1_lac_summary_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=up_to_1_lac_summary_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
