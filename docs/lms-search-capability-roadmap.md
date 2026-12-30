@@ -261,3 +261,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - CI run 365 at commit `7e24ad5488fa143ca648dd73a76a3f6ec6863443` passed Ruff and the full test suite after correcting the regression assertion to compile Oracle SQL with literal binds before checking the `HearingDateStatus = 1` marker (**408 passed, 18 subtests passed**).
 - The adapter's current-proceeding report allowlist currently contains Case Details, Archived Cases, Pending Cases, Unattended Cases, Initiated Cases, Decided Cases, Cases by Reference, and Cases up to 1 Lac. These report paths use a LEFT OUTER join to preserve cases with no marked current proceeding; Unattended additionally applies the missing/undated/or-more-than-three-days-old hearing predicate. Generic historical proceeding searches remain on their historical path.
 - This is CI-verified adapter behavior, not live Oracle acceptance. Still required: verify the exact runtime report titles for every allowlist entry, that `HearingDateStatus=1` is unique/authoritative per case, the original report's no-current-row behavior, exact date boundaries, and live result/count parity. Do not treat CI as proof of those source semantics.
+
+
+## 2026-12-30 — Cases by Reference current-proceeding routing
+
+- Traced the execution path: `execute_search_plan()` copies each `ResultTablePlan.title` directly into `OracleQuery.title`; the adapter's current-proceeding report allowlist is therefore driven by the server-authored screen title, not the original free-form query.
+- Found and fixed a concrete routing gap: `_apply_oracle_cases_by_reference_screen()` previously replaced the grid columns but retained the planner's default title, so the adapter's existing `cases by reference` current-proceeding allowlist entry was not activated for that report. The projection now assigns the deterministic title `Cases by Reference`.
+- Added a regression assertion for the screen title. CI workflow #368 passed: Ruff clean; 408 tests passed; 18 subtests passed.
+- This closes only the title-to-adapter routing gap. Live Oracle marker uniqueness, multiple marked-row semantics, no-current-row behavior, hearing-date boundaries, and original LMS result/count parity remain open evidence gates. No live Oracle data was queried or changed.
