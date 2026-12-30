@@ -905,7 +905,7 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "51,065 marked rows reference existing cases, no case has multiple "
             "marked rows, and exactly one case has no marked current proceeding. "
             "The current-report adapter must therefore retain its LEFT OUTER "
-            "semantics so that the one case without a marked current proceeding " 
+            "semantics so that the one case without a marked current proceeding "
             "remains in the report with NULL proceeding fields. Approved for "
             "INNER JOIN with parent-key pagination and bounded separate child "
             "retrieval; current-proceeding report semantics remain a separate "
