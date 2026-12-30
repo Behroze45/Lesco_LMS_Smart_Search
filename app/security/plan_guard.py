@@ -41,7 +41,7 @@ def validate_sensitive_identifier_usage(
     }
 
     for table in plan.result_tables:
-        for condition in table.filters:
+        for condition in [*table.filters, *table.any_of]:
             values = condition.value if isinstance(condition.value, list) else [condition.value]
             for value in values:
                 if isinstance(value, str) and value in expected_tokens:
