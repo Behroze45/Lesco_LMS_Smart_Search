@@ -295,3 +295,25 @@ def test_reconcile_scalar_filters_bind_dates_and_numbers_with_explicit_types():
     assert "g.OUTSTANDING > " in where_sql
     assert params["reconcile_filter_1"] == date(2025, 1, 1)
     assert params["reconcile_filter_2"] == Decimal("1000.25")
+
+
+@pytest.mark.parametrize(
+    ("field", "operator", "value", "message"),
+    [
+        ("cibs_customer_id", "in", list(range(101)), "at most 100 values"),
+        ("cibs_customer_name", "contains", "x" * 501, "500 characters"),
+        ("cibs_customer_name", "equals", "x" * 501, "500 characters"),
+    ],
+)
+def test_reconcile_query_parts_reject_oversized_filter_values(
+    field, operator, value, message
+):
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    condition = SimpleNamespace(
+        entity="case", field=field, operator=operator, value=value
+    )
+    with pytest.raises(ValueError, match=message):
+        build_reconcile_query_parts([condition])
