@@ -172,32 +172,6 @@ Dropdown option text is deliberately omitted from the refreshed CSV. The raw UI 
 
 The prior first-pass candidate set had 192 `mapped_candidate` row occurrences representing 37 distinct exact table/column pairs; 56 `relationship_backed_candidate` row occurrences representing eight distinct table/column pairs. These remain candidates, not semantic approvals. A source column can exist physically while representing a different business concept.
 
-## Physical schema cross-check — prepared, awaiting local input
+## Physical schema cross-check — completed 2026-12-30
 
-The user's local Oracle exporter previously reported 112 tables and 1,550 columns. The actual JSON export bytes are not attached to this audit session, so this turn has not independently checked the candidate names against all 1,550 physical columns.
-
-An offline validator is now available at `scripts/reconcile_lms_ui_oracle_schema.py`. It consumes the refreshed CSV and `.local_audit/oracle_schema/oracle_full_schema_inventory.json`, checks exact-case table/column existence and reports all columns not mentioned by the current candidate map. It performs no Oracle connection and reads no business rows. Even a candidate that exists in the metadata is reported as metadata existence only; it does not approve the semantic mapping, a join, sensitivity, or Smart Search exposure.
-
-To run it on the workstation after pulling the code, save the downloaded full CSV as `.local_audit/lms_ui_oracle_reconciliation_full.csv` and run:
-
-~~~cmd
-git pull --ff-only origin oracle-readonly-foundation
-uv run python -m scripts.reconcile_lms_ui_oracle_schema
-~~~
-
-Outputs are created locally under `.local_audit/reconciliation/`:
-- `lms_ui_oracle_schema_validation.csv`
-- `oracle_columns_not_referenced_by_ui_candidates.csv`
-- `lms_ui_oracle_schema_validation.md`
-
-These generated audit files should remain local and must not be committed to GitHub.
-
-## Completion status
-
-**First-pass UI route and visible-field inventory: complete for the supplied 37-page capture.**
-
-**Full LMS-to-Oracle field reconciliation: in progress.** The current manifest supports a subset of case, advocate, proceeding, direction, clerk, office and court fields. The remaining physical catalogue and many report/lookup fields are not yet reconciled.
-
-**Smart Search report parity: partial.** Pending Cases has known aggregate evidence and unresolved semantics; other report pages are inventoried but not accepted as parity-complete.
-
-The raw authenticated UI JSON and full Oracle schema export remain local under `.local_audit/`; neither should be committed to the repository.
+The earlier note below is superseded by the completed metadata-only reconciliation recorded in [LMS UI-to-Oracle Physical Reconciliation](lms-ui-oracle-audit-2026-12-30.md): the 112-table / 1,550-column Oracle export was reconciled against the authenticated UI ledger, and all 380 exact-case table/column candidate pairs were confirmed physically present. This confirms metadata existence only; it does not approve semantic mapping, joins, sensitivity, filtering, or exposure. The remaining 1,324 physical columns are not automatically in scope. The local reconciliation script remains available for repeatable offline checks when either source artifact changes.
