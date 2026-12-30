@@ -314,6 +314,7 @@ def main() -> int:
         and unmatched_proceedings == 0
         and inner_join_rows == matched_proceedings
         and cases_with_proceedings + cases_without_proceedings == case_rows
+        and marked_null_case_refs == 0
         and marked_orphan_rows == 0
         and duplicate_marked_groups == 0
     )
@@ -326,7 +327,7 @@ def main() -> int:
     print("PASS: Every proceeding references an existing Cases row.")
     print("PASS: INNER JOIN returns exactly one row per proceeding.")
     print("PASS: Parent cases with and without proceedings are accounted for.")
-    if marked_orphan_rows == 0:
+    if marked_null_case_refs == 0 and marked_orphan_rows == 0:
         print("PASS: Every marked current proceeding references an existing case.")
     if duplicate_marked_groups == 0:
         print("PASS: No case has more than one marked current proceeding.")
