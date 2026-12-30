@@ -461,3 +461,7 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - GitHub Actions workflow run 471 at commit `9537aed1ed846bfef1c0c87437531d28e7cff9ec`: Ruff passed; **455 tests passed, 18 subtests passed**.
 - Restored chats whose original validated plan is no longer in session memory retain client-side paging over their saved rows; a new query in the active session supports on-demand page fetching.
 - LMS-Test-DB execution remains the Oracle integration target for verifying real result-page continuity and row ordering.
+
+
+- Follow-up UI hardening persists page-fetch errors and end-of-results notices in the chat snapshot so feedback survives Streamlit reruns. Exports are explicitly labelled as loaded-row exports rather than implying a full-result download.
+- GitHub Actions workflow run 473 at commit `a81fe6cbf5f2b5e1cf1a71ee7d7235b827db9dcc`: Ruff passed; **455 tests passed, 18 subtests passed**.
