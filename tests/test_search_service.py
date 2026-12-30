@@ -403,6 +403,11 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         ).result_tables[0]
         self.assertEqual(party_offices.title, "Party Offices")
         self.assertEqual(len(party_offices.columns), 3)
+        self.assertEqual(_apply_oracle_case_details_screen(cases).result_tables[0].title, "Case Details")
+        self.assertEqual(_apply_oracle_archived_cases_screen(cases).result_tables[0].title, "Archived Cases")
+        self.assertEqual(_apply_oracle_pending_cases_screen(cases).result_tables[0].title, "Pending Cases")
+        self.assertEqual(_apply_oracle_unattended_cases_screen(cases).result_tables[0].title, "Unattended Cases")
+        self.assertEqual(_apply_oracle_initiated_cases_screen(cases).result_tables[0].title, "Initiated Cases")
         self.assertEqual(len(_apply_oracle_case_details_screen(cases).result_tables[0].columns), 35)
         self.assertEqual(len(_apply_oracle_archived_cases_screen(cases).result_tables[0].columns), 35)
         self.assertEqual(len(_apply_oracle_pending_cases_screen(cases).result_tables[0].columns), 15)
@@ -417,6 +422,9 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             ],
             [("case", "case_status_id", "in", [10, 11, 18])],
         )
+        self.assertEqual(_apply_oracle_decided_cases_screen(cases).result_tables[0].title, "Decided Cases")
+        self.assertEqual(_apply_oracle_cases_by_reference_screen(cases).result_tables[0].title, "Cases by Reference")
+        self.assertEqual(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].title, "Cases up to 1 Lac")
         self.assertEqual(len(_apply_oracle_cases_by_reference_screen(cases).result_tables[0].columns), 41)
         self.assertEqual(len(_apply_oracle_reconcile_cases_screen(cases).result_tables[0].columns), 13)
         self.assertEqual(len(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].columns), 35)
