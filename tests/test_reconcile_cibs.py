@@ -249,3 +249,49 @@ def test_reconcile_in_filters_reject_invalid_typed_values(field, values, message
     )
     with pytest.raises(ValueError, match=message):
         build_reconcile_query_parts([condition])
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("cibs_first_deferral_date", "31/12/2025", "YYYY-MM-DD"),
+        ("cibs_outstanding_deferred", "Infinity", "finite"),
+        ("cibs_customer_name", 123, "string values"),
+    ],
+)
+def test_reconcile_scalar_filters_reject_invalid_typed_values(
+    field, value, message
+):
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    condition = SimpleNamespace(
+        entity="case", field=field, operator="equals", value=value
+    )
+    with pytest.raises(ValueError, match=message):
+        build_reconcile_query_parts([condition])
+
+
+def test_reconcile_scalar_filters_bind_dates_and_numbers_with_explicit_types():
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    filters = [
+        SimpleNamespace(
+            entity="case", field="cibs_first_deferral_date",
+            operator="greater_or_equal", value="2025-01-01",
+        ),
+        SimpleNamespace(
+            entity="case", field="cibs_outstanding_deferred",
+            operator="greater_than", value="1000.25",
+        ),
+    ]
+    where_sql, params, _ = build_reconcile_query_parts(filters)
+
+    assert "g.FIRST_DATE >= " in where_sql
+    assert "g.OUTSTANDING > " in where_sql
+    assert params["reconcile_filter_1"] == date(2025, 1, 1)
+    assert params["reconcile_filter_2"] == Decimal("1000.25")
