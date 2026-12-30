@@ -47,6 +47,7 @@ def test_reconcile_amounts_reject_invalid_or_non_finite_values():
 
 def _valid_row():
     return {
+        "customer_id": 1067683,
         "reference_no": "03113410199600",
         "customer_name": "KHURSHID BEGUM",
         "circle": None,
@@ -105,6 +106,20 @@ def test_reconcile_page_validates_pagination_and_keeps_null_financial_row():
 )
 def test_reconcile_page_rejects_invalid_response_contract(payload, message):
     with pytest.raises(ValueError, match=message):
+        validate_reconcile_page(
+            payload, expected_page=1, expected_per_page=25
+        )
+
+
+def test_reconcile_page_requires_customer_id_returned_by_source_query():
+    row = _valid_row()
+    row.pop("customer_id")
+    payload = {
+        "success": True,
+        "data": [row],
+        "pagination": {"current_page": 1, "per_page": 25},
+    }
+    with pytest.raises(ValueError, match="missing required source fields"):
         validate_reconcile_page(
             payload, expected_page=1, expected_per_page=25
         )
