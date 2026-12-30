@@ -1,34 +1,32 @@
-"""Temporary development authentication for the Smart Search UI.
+"""Explicitly opt-in local development authentication.
 
-Replace these demo credentials with an approved identity provider before production.
+Production/Oracle deployments must integrate the original LMS identity provider.
+This module deliberately refuses local demo credentials in those environments.
 """
 import hashlib
 import hmac
 import os
 
-DEMO_USERS = {
-    "admin": ("admin123", "admin"),
-    "employee": ("employee123", "employee"),
-}
-
 
 def authenticate(username: str, password: str) -> dict | None:
+    """Authenticate only an explicitly enabled non-Oracle development account."""
+    if os.getenv("APP_ENV", "development").strip().lower() == "production":
+        return None
+    if os.getenv("DATABASE_TYPE", "oracle").strip().lower() == "oracle":
+        return None
+    if os.getenv("SMART_SEARCH_ENABLE_DEMO_AUTH", "").strip().lower() != "true":
+        return None
+
     username = username.strip().lower()
     configured = {
-        "admin": (
-            os.getenv("SMART_SEARCH_ADMIN_PASSWORD", DEMO_USERS["admin"][0]),
-            "admin",
-        ),
-        "employee": (
-            os.getenv("SMART_SEARCH_EMPLOYEE_PASSWORD", DEMO_USERS["employee"][0]),
-            "employee",
-        ),
+        "admin": (os.getenv("SMART_SEARCH_ADMIN_PASSWORD", ""), "admin"),
+        "employee": (os.getenv("SMART_SEARCH_EMPLOYEE_PASSWORD", ""), "employee"),
     }
     record = configured.get(username)
-    if not record:
-        # Perform a dummy hash to reduce username timing differences.
-        hashlib.pbkdf2_hmac("sha256", password.encode(), b"lms-demo", 120_000)
+    if not record or not record[0]:
+        hashlib.pbkdf2_hmac("sha256", password.encode(), b"lms-dev-only", 120_000)
         return None
+
     expected, role = record
     candidate = hashlib.pbkdf2_hmac(
         "sha256", password.encode(), username.encode(), 120_000
