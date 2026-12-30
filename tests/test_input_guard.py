@@ -222,5 +222,45 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
             validate_sensitive_identifier_usage(plan, masked.replacements)
 
 
+    def test_validates_and_restores_sensitive_identifier_in_or_filter(self):
+        masked = mask_sensitive_identifiers(
+            "Find advocates with number 03245886954 or name Ahmed"
+        )
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocates",
+                    base_entity="advocate",
+                    columns=[FieldReference(entity="advocate", field="name")],
+                    any_of=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="contact",
+                            operator="equals",
+                            value="__PHONE_1__",
+                        ),
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="contains",
+                            value="Ahmed",
+                        ),
+                    ],
+                )
+            ],
+            explanation="Matching advocates",
+        )
+
+        validate_sensitive_identifier_usage(plan, masked.replacements)
+        restore_sensitive_identifiers(plan, masked.replacements)
+
+        self.assertEqual(
+            plan.result_tables[0].any_of[0].value,
+            "03245886954",
+        )
+
+
+
 if __name__ == "__main__":
     unittest.main()
