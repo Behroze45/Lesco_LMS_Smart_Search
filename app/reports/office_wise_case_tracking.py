@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.sql import Select
 
 
@@ -123,18 +123,18 @@ def build_area_office_tracking_statement(
         select(
             cases.c.SubdivisionCode.label("office_code"),
             func.count(func.distinct(cases.c.CaseId)).label("total"),
-            func.count(func.distinct(func.case((initiated, cases.c.CaseId)))).label(
+            func.count(func.distinct(case((initiated, cases.c.CaseId)))).label(
                 "initiated"
             ),
-            func.count(func.distinct(func.case((pending, cases.c.CaseId)))).label(
+            func.count(func.distinct(case((pending, cases.c.CaseId)))).label(
                 "pending"
             ),
-            func.count(func.distinct(func.case((decided, cases.c.CaseId)))).label(
+            func.count(func.distinct(case((decided, cases.c.CaseId)))).label(
                 "decided"
             ),
             func.count(
                 func.distinct(
-                    func.case((and_(unattended, latest.c.latest_rank == 1), cases.c.CaseId))
+                    case((and_(unattended, latest.c.latest_rank == 1), cases.c.CaseId))
                 )
             ).label("unattended"),
         )
@@ -161,7 +161,7 @@ def build_area_office_tracking_statement(
         select(
             offices.c.OfficeName.label("office"),
             offices.c.OfficeCode.label("office_code"),
-            func.literal("Area").label("basis"),
+            literal("Area").label("basis"),
             func.coalesce(case_rows.c.total, 0).label("total"),
             func.coalesce(case_rows.c.initiated, 0).label("initiated"),
             func.coalesce(case_rows.c.pending, 0).label("pending"),
