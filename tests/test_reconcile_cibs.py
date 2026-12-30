@@ -324,6 +324,8 @@ def test_reconcile_aggregate_query_reuses_unpaged_report_row_selection():
     from app.data_access.reconcile_cibs import build_reconcile_aggregate_sql
 
     sql = str(build_reconcile_aggregate_sql())
+    assert "MAX(d.REFERENCE_NO) KEEP (DENSE_RANK LAST ORDER BY d.DOC_ID)" in sql
+    assert "MAX(d.SUBDIV_CODE) KEEP (DENSE_RANK LAST ORDER BY d.DOC_ID)" in sql
     assert "COUNT(*) AS consumer_count" in sql
     assert "SUM(g.DEFERRED) AS deferred_total" in sql
     assert "SUM(g.OUTSTANDING) AS outstanding_total" in sql
