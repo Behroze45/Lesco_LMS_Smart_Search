@@ -234,6 +234,10 @@ class TestEntityIntent(unittest.TestCase):
                 "app.search.entity_intent.settings",
                 SimpleNamespace(database_type="oracle"),
             ),
+            patch(
+                "app.search.service._three_months_before",
+                return_value=__import__("datetime").date(2026, 9, 30),
+            ),
             patch("app.search.service.validate_search_plan"),
             patch("app.search.service.ask_ollama", return_value=response),
         ):
@@ -865,7 +869,15 @@ class TestEntityIntent(unittest.TestCase):
         self.assertEqual(outcome.action, "search")
         table = outcome.plan.result_tables[0]
         self.assertEqual(table.base_entity, "case")
-        self.assertFalse(table.filters)
+        self.assertEqual(
+            {(item.field, item.operator, item.value) for item in table.filters},
+            {
+                ("case_status_id", "equals", 12),
+                ("advocate_id", "is_null", None),
+                ("filing_date", "less_or_equal", "2026-09-30"),
+                ("added_datetime", "less_or_equal", "2026-09-30"),
+            },
+        )
         selected = {
             (column.entity, column.field)
             for column in table.columns
