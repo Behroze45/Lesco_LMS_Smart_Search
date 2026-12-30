@@ -11,8 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import and_, case, func, literal, or_, select
-from sqlalchemy.sql import Select
+from sqlalchemy import Select, and_, case, func, literal, or_, select
 
 
 # Screenshot-confirmed LMS business rules.
@@ -58,7 +57,10 @@ def latest_proceeding_subquery(proceedings: Any):
             )
             .label("latest_rank"),
         )
-        .where(proceedings.c.CaseId.is_not(None))
+        .where(
+            proceedings.c.CaseId.is_not(None),
+            proceedings.c.HearingDateStatus == 1,
+        )
         .subquery("office_latest_proceeding")
     )
 
