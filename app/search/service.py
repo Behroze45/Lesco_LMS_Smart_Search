@@ -1165,6 +1165,22 @@ def _oracle_report_columns(
     )
 
 
+def _newly_initiated_report_clarification(user_query: str) -> str | None:
+    """Do not conflate Newly Initiated with the separate Initiated Cases report."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\bnewly\s+initiated\b", user_query, re.IGNORECASE):
+        return None
+    return (
+        "Newly Initiated Report ke Institution/Entry/Next Hearing date ranges, "
+        "Advocate aur Include All Stages controls capture huay hain, lekin "
+        "date basis, default stage/status inclusion, counsel-engagement rule "
+        "aur next-hearing selection original report se verify nahi. Isay "
+        "Initiated Cases ke status-12 rule ke barabar assume nahi kiya; "
+        "verified source predicates ke baghair report execute nahi hogi."
+    )
+
+
 def _stay_orders_report_clarification(user_query: str) -> str | None:
     """Fail closed for the captured six-month Stay Orders report until parity is proven."""
     if settings.database_type != "oracle":
@@ -1863,6 +1879,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=stay_orders_clarification,
+        )
+
+    newly_initiated_clarification = _newly_initiated_report_clarification(
+        cleaned_query
+    )
+    if newly_initiated_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=newly_initiated_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
