@@ -542,7 +542,7 @@ def test_oracle_directory_fetches_all_pages_for_party_office_screen(monkeypatch)
 
     def fake_execute_search(request):
         requests.append(request)
-        row_count = 500 if request.offset == 0 else 17
+        row_count = 500 if request.offset in {0, 500} else 17
         rows = [
             {"Party Office Name": f"Party Office {request.offset + index + 1}"}
             for index in range(row_count)
@@ -571,7 +571,7 @@ def test_oracle_directory_fetches_all_pages_for_party_office_screen(monkeypatch)
     assert [request.offset for request in requests] == [500, 1000]
     assert [request.limit for request in requests] == [500, 500]
     assert len(results[0]["table"].rows) == 517
-    assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 1"
+    assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 501"
     assert results[0]["table"].rows[-1]["Party Office Name"] == "Party Office 517"
 
 
