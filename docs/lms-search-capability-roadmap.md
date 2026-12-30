@@ -388,3 +388,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The first CI attempt exposed only a wording mismatch in the assertion; the test was aligned with the Roman Urdu clarification text.
 - GitHub Actions workflow run 422 at commit `1523db66babf0465453a6e9756097a7c9f468588`: Ruff passed; **427 tests passed, 18 subtests passed**.
 - The three aggregate queries/formulas and live sample totals remain unimplemented pending original report SQL and reconciliation.
+
+### Assistant Work / Performance report safety boundary — 2026-12-30
+
+- Added a deterministic preflight for Assistant Work/Performance Report requests. The Assistant and Date From/To controls are captured, but the assistant identity source, date basis, three output columns, and performance aggregation formula are not verified. The request now clarifies rather than guessing whether the assistant is an LMS user, clerk, or another entity.
+- Ordinary case searches mentioning an assistant remain unaffected. Regression tests assert the unverified report never reaches the LLM or database.
+- GitHub Actions workflow run 425 at commit `e82672cce5a91fa3f78cd3878aee0c156c92e05c`: Ruff passed; **430 tests passed, 18 subtests passed**.
+- Assistant Work Report remains open pending original source query and sample-total reconciliation.
