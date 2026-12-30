@@ -27,12 +27,18 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         load_dotenv()
+        app_env = os.getenv("APP_ENV", "development").strip().lower()
         database_type = os.getenv("DATABASE_TYPE", "oracle").strip().lower()
         database_url = os.getenv("DATABASE_URL", "").strip()
         llm_provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
 
-        if database_type not in {"sqlite", "oracle"}:
-            raise ValueError("DATABASE_TYPE must be either 'sqlite' or 'oracle'.")
+        if database_type != "oracle" and not (
+            database_type == "sqlite" and app_env == "test"
+        ):
+            raise ValueError(
+                "Application runtime requires Oracle; SQLite is permitted only "
+                "for isolated tests with APP_ENV=test."
+            )
         if llm_provider not in {"ollama", "groq"}:
             raise ValueError("LLM_PROVIDER must be either 'ollama' or 'groq'.")
 
@@ -56,9 +62,11 @@ class Settings:
             )
 
         return cls(
-            app_env=os.getenv("APP_ENV", "development").strip().lower(),
+            app_env=app_env,
             database_type=database_type,
-            database_url=database_url or "sqlite:///./data/lesco_smart_search.db",
+            database_url=database_url or (
+                "sqlite:///:memory:" if app_env == "test" else ""
+            ),
             oracle_schema=os.getenv("ORACLE_SCHEMA", "").strip() or None,
             ollama_url=os.getenv(
                 "OLLAMA_URL", "http://localhost:11434/api/chat"
