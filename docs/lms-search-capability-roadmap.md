@@ -514,3 +514,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Fixed a metadata-validation defect in `scripts/validate_oracle_billing_relationships.py`: a dictionary comprehension overwrote earlier candidate columns when multiple key candidates belonged to the same Oracle table. The audit now accumulates every required column per table before checking the LMS-Test-DB schema.
 - Extracted the required-column inventory into a pure helper and added regression coverage for multi-column tables (`query_file_information`, `Cases`) and the CIBS/customer source candidates.
 - This makes the read-only audit fail closed when any candidate column is missing; it does not approve a relationship or enable a search module. LMS-Test-DB execution and semantic/UI mapping approval remain outstanding.
+
+
+### Billing relationship candidate-key NULL evidence — 2026-12-30
+
+- Extended the read-only billing/customer/CIBS relationship audit to report NULL candidate-key rows alongside duplicate-key groups and duplicate excess. A column with no duplicates is not sufficient evidence of a usable key if it contains NULLs.
+- Applied the same NULL/duplicate evidence to referenced target columns, and added an isolated in-memory SQL regression test for a candidate key containing both a NULL and a duplicate.
+- This remains metadata/cardinality evidence only. No relationship or Smart Search field is approved by this audit; LMS-Test-DB execution and original UI semantic reconciliation remain required.
