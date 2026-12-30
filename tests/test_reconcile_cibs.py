@@ -203,3 +203,49 @@ def test_oracle_registry_exposes_cibs_fields_as_filter_only():
     assert entity.fields["cibs_customer_id"].filterable
     assert entity.fields["cibs_customer_id"].sortable
     assert not entity.fields["cibs_customer_id"].displayable
+
+
+def test_reconcile_in_filters_bind_dates_and_numbers_as_typed_values():
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    filters = [
+        SimpleNamespace(
+            entity="case", field="cibs_first_deferral_date",
+            operator="in", value=["2025-01-01", "2025-02-01"],
+        ),
+        SimpleNamespace(
+            entity="case", field="cibs_outstanding_deferred",
+            operator="in", value=[1000, "2500.50"],
+        ),
+    ]
+    where_sql, params, _ = build_reconcile_query_parts(filters)
+
+    assert "g.FIRST_DATE IN" in where_sql
+    assert "g.OUTSTANDING IN" in where_sql
+    assert params["reconcile_filter_1"] == date(2025, 1, 1)
+    assert params["reconcile_filter_2"] == date(2025, 2, 1)
+    assert params["reconcile_filter_3"] == Decimal("1000")
+    assert params["reconcile_filter_4"] == Decimal("2500.50")
+
+
+@pytest.mark.parametrize(
+    ("field", "values", "message"),
+    [
+        ("cibs_first_deferral_date", ["01/01/2025"], "YYYY-MM-DD"),
+        ("cibs_outstanding_deferred", ["NaN"], "finite"),
+        ("cibs_customer_name", [123], "text values must be strings"),
+    ],
+)
+def test_reconcile_in_filters_reject_invalid_typed_values(field, values, message):
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    condition = SimpleNamespace(
+        entity="case", field=field, operator="in", value=values
+    )
+    with pytest.raises(ValueError, match=message):
+        build_reconcile_query_parts([condition])
