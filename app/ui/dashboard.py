@@ -238,7 +238,7 @@ def _login_screen():
             st.session_state["transcript"] = []
             st.rerun()
         st.error("Invalid username or password.")
-    st.caption("Original LMS sign-in integration is required for Oracle deployments. Local demo authentication is disabled unless explicitly enabled for non-production SQLite development.")
+    st.warning("Standalone sign-in is disabled. This workspace must be connected to the original BSS/LMS authentication session before users can access records.")
 
 
 def _execution_snapshot(execution, clarification_context=None):
@@ -576,11 +576,7 @@ def main():
                             answer.casefold().strip() in all_entity_answers
                             for answer in clarification_context["answers"]
                         ):
-                            entity_hints = (
-                                {"advocate", "case", "case_proceeding", "direction_case"}
-                                if settings.database_type == "oracle"
-                                else {"advocate", "consumer", "case"}
-                            )
+                            entity_hints = {"advocate", "case", "case_proceeding", "direction_case"}
                         selected_entity = entity_hints or None
                     else:
                         selected_entity = (
