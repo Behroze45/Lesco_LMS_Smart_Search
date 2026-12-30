@@ -1165,6 +1165,29 @@ def _oracle_report_columns(
     )
 
 
+def _stay_orders_report_clarification(user_query: str) -> str | None:
+    """Fail closed for the captured six-month Stay Orders report until parity is proven."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\bstay\s+orders?\b", user_query, re.IGNORECASE):
+        return None
+    if not re.search(
+        r"\b(?:over|more\s+than|older\s+than|greater\s+than|above|"
+        r"6|six|six-month|six\s+months?)\b|>",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return None
+    return (
+        "Stay Orders > 6 Months ka original threshold control capture hua hai, "
+        "lekin StayOrderDate ki exact boundary, Age of Stay/Age of Case "
+        "calculation, aur recoverable/deferred amount, next-hearing aur tariff "
+        "columns ki source semantics abhi original report se reconcile nahi. "
+        "Is liye guessed date filter ya partial grid execute nahi ki; original "
+        "report SQL/verified sample parity ke baad hi yeh report run hogi."
+    )
+
+
 def _is_office_wise_tracking_request(user_query: str) -> bool:
     """Recognize Office-wise Tracking without fabricating unverified aggregates."""
     return (
@@ -1830,6 +1853,16 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=fee_bills_filter_clarification,
+        )
+
+    stay_orders_clarification = _stay_orders_report_clarification(cleaned_query)
+    if stay_orders_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=stay_orders_clarification,
         )
 
     if _is_office_wise_tracking_request(cleaned_query):
