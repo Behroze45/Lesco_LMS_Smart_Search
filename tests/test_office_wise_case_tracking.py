@@ -155,6 +155,20 @@ def test_initiated_requires_status_12_and_no_assigned_advocate():
     assert 'NOT IN (10, 11, 14, 18)' not in sql
 
 
+def test_office_semantics_audit_checks_office_code_cardinality_before_join():
+    from pathlib import Path
+
+    audit = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "validate_oracle_office_wise_semantics.py"
+    ).read_text(encoding="utf-8")
+    assert "Duplicate OfficeCode groups / excess address rows" in audit
+    assert "Cases with unmatched non-null SubdivisionCode" in audit
+    assert "OfficeCode values with no matching Cases.SubdivisionCode" in audit
+    assert "OfficeAddress.OfficeCode cardinality and case-code coverage" in audit
+
+
 def test_office_semantics_audit_uses_current_proceeding_marker_not_latest_history():
     from pathlib import Path
 
