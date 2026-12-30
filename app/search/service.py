@@ -613,20 +613,19 @@ def _apply_oracle_reconcile_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "withdrawn_amount"),
         ("case", "still_deferred_amount"),
     )
-    columns = []
-    for entity_name, field_name in screen_fields:
-        entity = ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
-        field = entity.fields.get(field_name)
-        if field is not None and field.displayable:
-            columns.append(FieldReference(entity=entity_name, field=field_name))
-
+    projected = _apply_oracle_case_report_screen(
+        plan,
+        title="Reconcile Cases",
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
     updated_tables = [
-        table.model_copy(update={"title": "Reconcile Cases", "columns": columns, "limit": min(table.limit, 500)})
+        table.model_copy(update={"limit": min(table.limit, 500)})
         if table.base_entity == "case"
         else table
-        for table in plan.result_tables
+        for table in projected.result_tables
     ]
-    return plan.model_copy(update={"result_tables": updated_tables})
+    return projected.model_copy(update={"result_tables": updated_tables})
 
 
 def _is_unattended_cases_request(user_query: str, plan: SearchPlan) -> bool:
