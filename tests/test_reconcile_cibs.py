@@ -332,3 +332,34 @@ def test_reconcile_aggregate_query_reuses_unpaged_report_row_selection():
     assert "OFFSET :offset" not in sql
     assert "FROM grouped g" in sql
     assert "/*__RECONCILE_FILTERS__*/" not in sql
+
+
+def test_reconcile_in_text_filters_enforce_text_length_limit():
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import build_reconcile_query_parts
+
+    condition = SimpleNamespace(
+        entity="case",
+        field="cibs_customer_name",
+        operator="in",
+        value=["valid", "x" * 501],
+    )
+    with pytest.raises(ValueError, match="500 characters"):
+        build_reconcile_query_parts([condition])
+
+
+def test_reconcile_aggregate_query_keeps_all_report_dimension_joins():
+    from app.data_access.reconcile_cibs import build_reconcile_aggregate_sql
+
+    sql = str(build_reconcile_aggregate_sql())
+    for join in (
+        "JOIN LMS.TBL_CIBS_DEFERMENTS l",
+        "LEFT JOIN MIS.TBL_MD_DEPTCOURTORDER md",
+        "LEFT JOIN LMS.TBL_CIBS_USERS u",
+        "LEFT JOIN LMS.TBL_SUBDIV_HIERARCHY h",
+        "LEFT JOIN LESCOPROD.TBL_CUSTOMERPROFILE p",
+    ):
+        assert join in sql
+    assert "OFFSET :offset" not in sql
+    assert "FETCH NEXT :limit" not in sql
