@@ -217,6 +217,13 @@ Full-record field visibility remains a separate explicit grant matrix, not a syn
 The LMS aggregate audit is complete and should not be repeated without a specific discrepancy. Tasks 1, 6, and 7 remain open for the BSS integration contract, role/position × field matrix, location-scope verification, spoofing/hidden-field negative tests, and end-to-end acceptance. Continue the remaining repository-owned search/report functionality in parallel; do not block unrelated work on unavailable BSS source.
 
 
+### Decided Cases predicate checkpoint — 2026-12-30
+
+- The Decided Cases report now applies the server-authored status predicate `Cases.CaseStatusId IN (10, 11, 18)`, matching the Developer Guide's terminal decision states and excluding returned status 14. It does not trust LLM-generated status text for this report rule.
+- Regression coverage verifies the exact status filter and preserves the captured 31 data columns.
+- CI run 339, commit `82267a76e87e93a0400172c21a544b653653442d`: Ruff passed; **405 tests passed, 18 subtests passed**.
+- Remaining: original UI Decision Status selector mapping (All Decisions / Decision Against / Decision In Favour), canonical decided-date source, fee calculations, office filter relationship, next-hearing selection, and read-only Oracle parity. This is a predicate implementation milestone, not full report acceptance.
+
 ### Latest CI checkpoint — 2026-12-30
 
 - Commit `aac06deac532b0eb9288dbec1d731e7c8fb98385`, workflow run 334: Ruff passed; pytest passed (**405 passed, 18 subtests passed**).
