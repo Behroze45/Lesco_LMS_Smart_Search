@@ -77,7 +77,7 @@ def _reference_metrics(
     source_column: str,
     target: Table,
     target_column: str,
-) -> tuple[int, int, tuple[int, int]]:
+) -> tuple[int, int, tuple[int, int, int]]:
     source_key = source.c[source_column]
     target_key = target.c[target_column]
     non_null = _count(
