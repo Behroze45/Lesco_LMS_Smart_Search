@@ -6,12 +6,12 @@ read-only and aggregate by stable case/direction keys before joining to office
 rows, preventing one-to-many joins from inflating counts.
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import and_, case, func, literal, or_, select  # noqa: I001
+from sqlalchemy import and_, case, func, literal, or_, select
 
 
 # Screenshot-confirmed LMS business rules.
