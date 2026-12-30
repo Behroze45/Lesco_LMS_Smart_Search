@@ -379,6 +379,40 @@ def test_every_reconcile_sql_field_is_registered_for_filtering_and_sorting():
         assert case.fields[field_name].sortable
 
 
+def test_reconcile_page_rejects_duplicate_customer_source_identity():
+    payload = {
+        "success": True,
+        "data": [_valid_row(), _valid_row()],
+        "pagination": {"current_page": 1, "per_page": 25},
+    }
+    with pytest.raises(ValueError, match="duplicate customer source identities"):
+        validate_reconcile_page(payload, expected_page=1, expected_per_page=25)
+
+
+@pytest.mark.parametrize("customer_id", [None, ""])
+def test_reconcile_page_rejects_missing_customer_source_identity(customer_id):
+    row = _valid_row()
+    row["customer_id"] = customer_id
+    payload = {
+        "success": True,
+        "data": [row],
+        "pagination": {"current_page": 1, "per_page": 25},
+    }
+    with pytest.raises(ValueError, match="no customer source identity"):
+        validate_reconcile_page(payload, expected_page=1, expected_per_page=25)
+
+
+def test_reconcile_page_rejects_more_rows_than_requested_page_size():
+    payload = {
+        "success": True,
+        "data": [_valid_row(), _valid_row()],
+        "pagination": {"current_page": 1, "per_page": 1},
+    }
+    payload["data"][1]["customer_id"] = 1067684
+    with pytest.raises(ValueError, match="more rows than the requested page size"):
+        validate_reconcile_page(payload, expected_page=1, expected_per_page=1)
+
+
 def test_reconcile_page_rejects_row_missing_captured_address_field():
     row = _valid_row()
     del row["address"]
