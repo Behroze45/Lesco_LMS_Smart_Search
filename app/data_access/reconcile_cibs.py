@@ -193,6 +193,11 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
                         raise ValueError("'in' numeric values must be finite.")
                 elif not isinstance(value, str):
                     raise ValueError("'in' text values must be strings.")
+                elif len(value) > MAX_RECONCILE_TEXT_LENGTH:
+                    raise ValueError(
+                        "'in' text values cannot exceed "
+                        f"{MAX_RECONCILE_TEXT_LENGTH} characters."
+                    )
                 bind_index += 1
                 name = f"reconcile_filter_{bind_index}"
                 params[name] = value
