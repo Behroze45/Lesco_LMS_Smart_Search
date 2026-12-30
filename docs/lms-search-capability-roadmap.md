@@ -557,3 +557,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Hardened the dedicated CIBS response validator to reject rows with a NULL/blank customer identity, duplicate customer identities within a page, and responses exceeding the requested page size.
 - Added regression coverage for each invariant. These checks detect join fan-out or malformed upstream pagination before duplicated customer records can be presented as valid report rows.
 - This is a response-integrity guard only: cross-page uniqueness, source join cardinality and aggregate totals still require LMS-Test-DB execution and comparison with the original report.
+
+
+### Reconcile Cases lookup-join cardinality protection — 2026-12-30
+
+- Replaced four direct descriptive lookup joins (authority/subtype, RO user, subdivision hierarchy, customer profile) with one-row-only lookup CTEs. Each CTE groups by its candidate lookup key and admits a key only when exactly one source row exists (`HAVING COUNT(*) = 1`).
+- This prevents duplicate lookup keys from multiplying one grouped CIBS customer into multiple result rows and inflating the aggregate count/sums. Ambiguous lookup labels become NULL rather than selecting an arbitrary source value; the underlying customer/deferment aggregates are preserved.
+- Added SQL regression coverage for all four uniqueness gates and the replacement joins. This is a fail-closed cardinality safeguard, not proof that the candidate lookup keys are semantically approved or that LMS-Test-DB totals match the original report.
