@@ -1,6 +1,9 @@
+import calendar
 import re
 from dataclasses import dataclass
+from datetime import date, datetime
 from time import perf_counter
+from zoneinfo import ZoneInfo
 
 from app.core.config import settings
 from app.data_access.interfaces import DataAccess
@@ -429,9 +432,53 @@ def _is_archived_cases_request(user_query: str, plan: SearchPlan) -> bool:
     )
 
 
+def _three_months_before(today: date | None = None) -> date:
+    """Return the calendar-date cutoff three months before LMS local today."""
+    reference = today or datetime.now(ZoneInfo("Asia/Karachi")).date()
+    month_index = reference.year * 12 + reference.month - 1 - 3
+    year, month_offset = divmod(month_index, 12)
+    month = month_offset + 1
+    day = min(reference.day, calendar.monthrange(year, month)[1])
+    return date(year, month, day)
+
+
 def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
-    """Use the same captured 38-header grid as Case Details."""
-    return _apply_oracle_case_details_screen(plan, title="Archived Cases")
+    """Apply the Developer Guide's archived definition and captured case grid."""
+    cutoff = _three_months_before()
+    archived_filters = [
+        FilterCondition(
+            entity="case",
+            field="case_status_id",
+            operator="equals",
+            value=12,
+        ),
+        FilterCondition(
+            entity="case",
+            field="advocate_id",
+            operator="is_null",
+            value=None,
+        ),
+        FilterCondition(
+            entity="case",
+            field="filing_date",
+            operator="less_or_equal",
+            value=cutoff.isoformat(),
+        ),
+        FilterCondition(
+            entity="case",
+            field="added_datetime",
+            operator="less_or_equal",
+            value=cutoff.isoformat(),
+        ),
+    ]
+    updated_tables = [
+        table.model_copy(update={"filters": [*table.filters, *archived_filters]})
+        if table.base_entity == "case"
+        else table
+        for table in plan.result_tables
+    ]
+    projected = plan.model_copy(update={"result_tables": updated_tables})
+    return _apply_oracle_case_details_screen(projected, title="Archived Cases")
 
 def _is_cases_by_reference_request(user_query: str, plan: SearchPlan) -> bool:
     """Recognize the captured Civil & Criminal Cases by Reference screen."""
