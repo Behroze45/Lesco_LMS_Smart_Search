@@ -1,7 +1,12 @@
 from datetime import date
 from unittest.mock import patch
 
-from app.search.schemas import FieldReference, FilterCondition, ResultTablePlan, SearchPlan
+from app.search.schemas import (
+    FieldReference,
+    FilterCondition,
+    ResultTablePlan,
+    SearchPlan,
+)
 from app.search.service import (
     _apply_oracle_archived_cases_screen,
     _apply_oracle_decided_cases_screen,
