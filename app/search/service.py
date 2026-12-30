@@ -1206,11 +1206,20 @@ def _apply_oracle_case_report_screen(
         name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
         for name, _ in screen_fields
     }
+    unavailable_fields = [
+        f"{entity_name}.{field_name}"
+        for entity_name, field_name in screen_fields
+        if field_name not in entities[entity_name].fields
+        or not entities[entity_name].fields[field_name].displayable
+    ]
+    if unavailable_fields:
+        raise ValueError(
+            "Report projection contains fields that are not approved for display: "
+            + ", ".join(unavailable_fields)
+        )
     columns = [
         FieldReference(entity=entity_name, field=field_name)
         for entity_name, field_name in screen_fields
-        if field_name in entities[entity_name].fields
-        and entities[entity_name].fields[field_name].displayable
     ]
     return plan.model_copy(update={"result_tables": [
         table.model_copy(update={"columns": columns, "title": title})
