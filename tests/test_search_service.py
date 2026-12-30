@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import date
 from unittest.mock import MagicMock, patch
 
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
@@ -432,7 +433,7 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(direction_result.title, "Direction Cases")
         self.assertEqual(len(direction_result.columns), 13)
 
-    def test_archived_cases_uses_same_original_lms_grid_projection(self):
+    def test_archived_cases_uses_original_grid_and_verified_eligibility_rules(self):
         from app.search.service import _apply_oracle_archived_cases_screen
 
         plan = SearchPlan(
@@ -445,9 +446,39 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             ],
             explanation="Archived case details.",
         )
-        result = _apply_oracle_archived_cases_screen(plan)
-        self.assertEqual(len(result.result_tables[0].columns), 35)
-        self.assertEqual(result.result_tables[0].title, "Archived Cases")
+        with patch(
+            "app.search.service._three_months_before",
+            return_value=date(2026, 9, 30),
+        ):
+            result = _apply_oracle_archived_cases_screen(plan)
+
+        table = result.result_tables[0]
+        self.assertEqual(len(table.columns), 35)
+        self.assertEqual(table.title, "Archived Cases")
+        self.assertEqual(
+            {
+                (item.entity, item.field, item.operator, item.value)
+                for item in table.filters
+            },
+            {
+                ("case", "case_status_id", "equals", 12),
+                ("case", "advocate_id", "is_null", None),
+                ("case", "filing_date", "less_or_equal", "2026-09-30"),
+                ("case", "added_datetime", "less_or_equal", "2026-09-30"),
+            },
+        )
+
+    def test_three_month_archive_cutoff_uses_calendar_months(self):
+        from app.search.service import _three_months_before
+
+        self.assertEqual(
+            _three_months_before(date(2026, 12, 30)),
+            date(2026, 9, 30),
+        )
+        self.assertEqual(
+            _three_months_before(date(2026, 5, 31)),
+            date(2026, 2, 28),
+        )
 
     def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
