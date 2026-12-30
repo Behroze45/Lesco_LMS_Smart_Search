@@ -1,0 +1,1 @@
+"""Deterministic report query implementations."""
