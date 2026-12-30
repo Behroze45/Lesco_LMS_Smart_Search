@@ -1407,6 +1407,7 @@ def main() -> int:
         inspect_oracle_schema,
     )
 
+    aggregate_parity_ok = False
     try:
         enable_read_only_transactions(engine)
         with engine.connect() as connection:
@@ -1620,7 +1621,7 @@ def main() -> int:
                         f"  {field}: actual={actual_value}; "
                         f"UI snapshot={expected_value}; delta={delta}"
                     )
-                aggregate_matches = (
+                aggregate_parity_ok = (
                     int(aggregate["consumer_count"] or 0)
                     == expected["consumer_count"]
                     and decimal.Decimal(str(aggregate["deferred_total"] or 0))
@@ -1630,7 +1631,7 @@ def main() -> int:
                 )
                 print(
                     "  UI aggregate parity: "
-                    + ("PASS" if aggregate_matches else "REVIEW REQUIRED")
+                    + ("PASS" if aggregate_parity_ok else "REVIEW REQUIRED")
                 )
                 print("\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
                 report_metrics = _deferments_not_in_lms_metrics(
@@ -1671,6 +1672,12 @@ def main() -> int:
 
     print("\nAudit complete. Candidate matches do not approve report semantics by themselves.")
     print("Read-only transaction guard was enabled; no writes were attempted.")
+    if not aggregate_parity_ok:
+        print(
+            "FAILED: Reconcile Cases aggregate did not match the captured LMS-Test-DB "
+            "UI snapshot, or the exact Cases table was unavailable."
+        )
+        return 1
     return 0
 
 
