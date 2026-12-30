@@ -495,6 +495,17 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             _three_months_before(date(2026, 5, 31)),
             date(2026, 2, 28),
         )
+        self.assertEqual(
+            _three_months_before(date(2024, 2, 29)),
+            date(2023, 11, 29),
+        )
+
+    def test_archived_filters_use_institution_and_added_datetime_columns(self):
+        from app.database.oracle_lms_schema import ORACLE_ENTITIES
+
+        case_fields = ORACLE_ENTITIES["case"].fields
+        self.assertEqual(case_fields["filing_date"].column, "InstitutionDate")
+        self.assertEqual(case_fields["added_datetime"].column, "AddedDatetime")
 
     def test_full_detail_plan_uses_all_and_only_approved_display_fields(self):
         from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
