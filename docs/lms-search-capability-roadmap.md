@@ -357,3 +357,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Existing Case Details regression coverage confirms the full 35-column order and preservation of the user's filter.
 - GitHub Actions workflow run 409 at commit `da32c0260fbcc802e7dacc3aad8becf9f2740be3`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - This adds a validation gate for Case Details projection completeness; it does not close original controller parity, role-based field exposure, or Oracle result/export reconciliation.
+
+### Report projection requires the correct base result entity — 2026-12-30
+
+- Hardened the shared report projection helper to reject plans that do not contain the report's required base entity. Previously, a valid field list could be accepted while no matching result table was actually updated.
+- Added a regression test proving a Case report cannot silently pass through an Advocate-only result plan. Missing fields and missing base result tables now both fail closed.
+- GitHub Actions workflow run 409 at commit `da32c0260fbcc802e7dacc3aad8becf9f2740be3`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- GitHub Actions workflow run 412 at commit `e542760451095a57ec98e9f68fde3195e2c92ea2`: Ruff passed; **418 tests passed, 18 subtests passed**.
+- This strengthens plan validation, not source/business-rule parity or production authorization.
