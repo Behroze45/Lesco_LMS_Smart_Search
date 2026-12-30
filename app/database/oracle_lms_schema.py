@@ -899,9 +899,16 @@ ORACLE_RELATIONSHIPS: tuple[OracleRelationshipMapping, ...] = (
             "CaseProceedingId values and zero duplicate groups. All 155,976 "
             "non-null CaseProceeding.CaseId references matched Cases.CaseId; "
             "an INNER JOIN returned exactly 155,976 rows, one per proceeding. "
-            "All 51,066 cases have at least one proceeding. Approved for "
-            "case-to-proceeding INNER JOIN with parent-key pagination and "
-            "bounded separate child retrieval."
+            "All 51,066 cases have at least one proceeding. A separate live "
+            "aggregate audit verified HearingDateStatus: 51,065 rows are marked "
+            "1, 104,911 are marked 0, and there are no NULL or other values; all "
+            "51,065 marked rows reference existing cases, no case has multiple "
+            "marked rows, and exactly one case has no marked current proceeding. "
+            "The current-report adapter must therefore retain its LEFT OUTER "
+            "semantics so that unmarked case. Approved for case-to-proceeding "
+            "INNER JOIN with parent-key pagination and bounded separate child "
+            "retrieval; current-proceeding report semantics remain a separate "
+            "screen-level rule."
         ),
         production_ready=True,
     ),
