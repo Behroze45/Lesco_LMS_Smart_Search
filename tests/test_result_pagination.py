@@ -67,5 +67,6 @@ def test_fetch_result_table_page_executes_only_selected_table_at_requested_offse
 def test_fetch_result_table_page_rejects_invalid_page_coordinates(
     table_index, offset, message
 ):
-    with pytest.raises(ValueError, match=message):
+    error_type = TypeError if message == "integer" else ValueError
+    with pytest.raises(error_type, match=message):
         fetch_result_table_page(SimpleNamespace(), _plan(), table_index, offset)
