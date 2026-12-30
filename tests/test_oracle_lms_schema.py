@@ -218,7 +218,7 @@ def test_consumer_profile_mapping_covers_exact_customer_table_columns():
     }
     assert entity.table == "TBL_CUSTOMERS"
     assert entity.key_columns == ("CUSTOMERID",)
-    assert entity.key_review == "candidate_key_not_declared_primary_key"
+    assert entity.key_review == "declared_primary_key"
     assert {field.column for field in entity.fields.values()} == expected_columns
     assert all(field.displayable for field in entity.fields.values())
     assert {
@@ -731,10 +731,10 @@ def test_oracle_mapping_validation_does_not_conflate_quoted_mixed_case_tables():
     assert "Missing mapped table: DOCUMENTS" in errors
 
 
-def test_consumer_customer_id_is_not_misrepresented_as_declared_primary_key():
+def test_consumer_customer_id_uses_verified_declared_primary_key():
     consumer = ORACLE_ENTITIES["consumer"]
     assert consumer.key_columns == ("CUSTOMERID",)
-    assert consumer.key_review == "candidate_key_not_declared_primary_key"
+    assert consumer.key_review == "declared_primary_key"
 
 
 def test_court_and_document_status_use_live_oracle_datatypes():
