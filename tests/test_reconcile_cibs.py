@@ -227,7 +227,7 @@ def test_reconcile_in_filters_bind_dates_and_numbers_as_typed_values():
     assert "g.OUTSTANDING IN" in where_sql
     assert params["reconcile_filter_1"] == date(2025, 1, 1)
     assert params["reconcile_filter_2"] == date(2025, 2, 1)
-    assert params["reconcile_filter_3"] == Decimal("1000")
+    assert params["reconcile_filter_3"] == Decimal(1000)
     assert params["reconcile_filter_4"] == Decimal("2500.50")
 
 
