@@ -350,3 +350,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - GitHub Actions workflow run 402 at commit `09c0db9defaf570274d824c2fd83f637f0ae0edd`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - The first core-report refactor run identified obsolete local imports; those were removed. GitHub Actions workflow run 407 at commit `8f1ec651eb5b6bd59353a05815039d70b199fbe4`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - This closes silent-column-drop paths in these report projections only. It does not verify the original report formulas, linked-office/lookup semantics, exports, role-specific field access, or live Oracle totals.
+
+### Case Details projection now validates all original grid fields — 2026-12-30
+
+- The 35-column Case Details screen now routes through the shared strict projection helper rather than constructing unchecked field references directly. Every captured field must be registered and explicitly displayable before the query plan is accepted.
+- Existing Case Details regression coverage confirms the full 35-column order and preservation of the user's filter.
+- GitHub Actions workflow run 409 at commit `da32c0260fbcc802e7dacc3aad8becf9f2740be3`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- This adds a validation gate for Case Details projection completeness; it does not close original controller parity, role-based field exposure, or Oracle result/export reconciliation.
