@@ -973,7 +973,7 @@ class OracleReadOnlyDataAccess:
                 continue
 
             batch_size = min(500, settings.query_max_limit)
-            offset = 0
+            offset = request.offset
             combined = None
             while True:
                 batch_request = OracleQuery(
