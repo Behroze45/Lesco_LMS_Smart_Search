@@ -903,13 +903,17 @@ class OracleReadOnlyDataAccess:
         """Translate validated plans into allowlisted Oracle SELECTs with paging."""
         offsets = offsets or {}
         if any(
-            not isinstance(index, int)
+            isinstance(index, bool)
+            or not isinstance(index, int)
             or index < 0
+            or isinstance(offset, bool)
             or not isinstance(offset, int)
-            or offset < 0
+            or not 0 <= offset <= MAX_OFFSET
             for index, offset in offsets.items()
         ):
-            raise ValueError("Result-table offsets must be non-negative integers.")
+            raise ValueError(
+                f"Result-table offsets must be integers between 0 and {MAX_OFFSET}."
+            )
         if any(index >= len(plan.result_tables) for index in offsets):
             raise ValueError("Result-table offset index is outside the search plan.")
 
