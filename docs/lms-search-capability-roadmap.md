@@ -442,3 +442,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The configured **LMS-Test-DB** is the required Oracle integration and report-reconciliation target for development acceptance. Production/live Oracle access is not a prerequisite.
 - Keep acceptance evidence separated: CI unit/regression tests; LMS-Test-DB Oracle execution, schema, row-count and report-parity checks; production rollout checks only when deployment is authorized.
 - Do not describe missing production access as a blocker to completing test-environment validation.
+
+
+### Server-side result-table offset propagation — 2026-12-30
+
+- Added a per-result-table offset argument to the data-access contract without exposing pagination controls to the LLM-generated search-plan schema.
+- Propagated validated offsets through both Oracle and the isolated SQLAlchemy test adapter. Oracle directory batch retrieval now starts from the requested offset, and the dedicated Reconcile Cases query receives the same offset.
+- Added tests for SQLAlchemy page selection, Oracle plan offset propagation, directory continuation from a nonzero offset, and rejection of negative, boolean, out-of-range, or invalid table-index offsets.
+- GitHub Actions workflow run 463 at commit `cefe7749bade21eed58ae51e19879740311cf077`: Ruff passed; **449 tests passed, 18 subtests passed**.
+- This closes backend offset propagation. The Streamlit results UI still paginates within the rows already loaded; interactive page-triggered database fetches and end-to-end LMS-Test-DB page navigation remain to be implemented/verified.
