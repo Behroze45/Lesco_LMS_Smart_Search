@@ -716,6 +716,17 @@ class TestSearchServiceMasking(unittest.TestCase):
             plan.result_tables[0].filters[0].field = "customer_id"
             plan.result_tables[0].filters[0].value = 12345678
             self.assertIsNone(_consumer_profile_plan_clarification(plan))
+
+            # An identifier in the OR group is not a mandatory indexed anchor.
+            plan.result_tables[0].any_of = plan.result_tables[0].filters
+            plan.result_tables[0].filters = []
+            self.assertIn(
+                "Reference No ya Customer ID",
+                _consumer_profile_plan_clarification(plan),
+            )
+            plan.result_tables[0].filters = plan.result_tables[0].any_of
+            plan.result_tables[0].any_of = []
+
             plan.result_tables[0].filters[0].operator = "contains"
             self.assertIn(
                 "exact match",
