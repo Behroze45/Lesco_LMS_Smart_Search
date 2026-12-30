@@ -120,4 +120,39 @@ The complete inventory must reconcile the original authenticated LMS UI with the
 - No module is marked complete from a schema-name match alone. UI inventory, exact source mapping, relationship integrity, query behavior, output/export columns, and report parity remain separate evidence gates.
 - The first authenticated UI capture contains 35 unique LMS routes, 500 result-column labels, 279 form labels, 94 select controls, and 182 input controls. The refreshed local mapping ledger has 1,056 rows and omits dropdown option values to avoid redistributing large personal-name lists.
 - Offline exact-case candidate-to-schema validation is prepared in `scripts/reconcile_lms_ui_oracle_schema.py`. It requires the local mapping CSV and the metadata-only Oracle JSON export; it verifies physical column existence only and does not approve business semantics or exposure. Full physical comparison remains pending because the JSON export itself has not been attached to this audit session.
+## Eight-task delivery ledger (authoritative checkpoint — 2026-12-30)
 
+This ledger prevents metadata discovery, partial code, or unit tests from being mistaken for end-to-end LMS parity. A task is complete only when its acceptance evidence is attached and verified.
+
+| Task | Scope | Current status | Evidence still required to close |
+|---|---|---|---|
+| 1. Repository and integration audit | Architecture, runtime, original LMS integration, configuration, operational dependencies | **In progress** | BSS backend contract, production deployment configuration, and authenticated LMS integration review |
+| 2. Original LMS inventory | Every accessible module, screen, form field, dropdown, report filter, grid column, and export column | **In progress** | Re-run authenticated UI capture against the current LMS; reconcile every captured field and option, including tabs/modals not in the current crawl |
+| 3. Oracle schema and relationships | Physical columns/types/keys, lookup labels, cardinality, nulls, unmatched rows, duplicate behavior | **In progress** | Attach the current metadata-only Oracle export and run the complete physical-column audit; close every UI-backed field mapping and relationship evidence row |
+| 4. Business rules and report parity | Shared LMS predicates, location scoping, status/date semantics, totals, report formulas | **Blocked on source evidence** | Original BSS CaseRules, LmsArea/partyOfficeScope, controller/report query sources, and representative authorized LMS report fixtures |
+| 5. Deep filtering and query execution | Any eligible field, AND/OR combinations, related entities, null/date/numeric/text operators, sorting, bounds | **Implementation present; coverage not accepted** | Field-by-field filterability audit against Task 2; test every eligible field/type/operator and relationship path; Oracle query-plan and live read-only parity evidence |
+| 6. Results and UI fidelity | Full details, original labels/lookups, sensitive authorized display, pagination, exports | **Partial** | Complete screen-by-screen projection/export reconciliation and role-based display checks against original LMS |
+| 7. Security and regression | LMS identity, role/location authorization, prompt isolation, injection, read-only Oracle, tests | **Partial; production blocked** | Original LMS SSO/session contract and server-side location/role scope; full test suite and security regression pass |
+| 8. Final reconciliation and release | End-to-end comparison, acceptance evidence, documentation, release | **Not started** | All prior tasks closed; live read-only report parity and clean CI |
+
+### Confirmed engineering safeguards
+
+- Oracle transactions are configured read-only; database credentials must also have SELECT-only grants.
+- Search fields, filters, sorts, and joins are controlled by the reviewed schema registry and bound SQLAlchemy expressions.
+- The planner receives masked sensitive identifiers; trusted Python restores exact values only for mapped filter conditions.
+- Direct one-to-many relationships use bounded parent-key pagination and separate child retrieval; unapproved multi-hop paths remain blocked.
+- Office-wise tracking remains fail-closed while Linked-office semantics and the Directions Awaited status/source are unresolved. Its current-proceeding selector now requires CaseProceeding.HearingDateStatus = 1; this is a code correction, not report-parity acceptance.
+- Local demo authentication is disabled for Oracle and production deployments, and only available for explicitly enabled non-production SQLite development with configured passwords. This is not the original LMS login integration.
+
+### External evidence required to finish without guessing
+
+The Smart Search repository does not contain the original BSS authentication and authorization implementation. The following source files or their exact equivalents are required to implement and verify production integration:
+
+- Modules/Lms/Support/CaseRules
+- Modules/Lms/Support/LmsArea and partyOfficeScope
+- CaseController (including authenticated case-search/detail endpoints)
+- AmendmentReport and relevant report query/controller sources
+- Routes/api.php and the LMS authentication/session middleware
+- Current authenticated UI capture and metadata-only Oracle schema export from the same test environment
+
+Until these are supplied or found in an accessible BSS repository, SSO, role scope, location scope, and exact report formulas must remain explicit blockers—not approximations.
