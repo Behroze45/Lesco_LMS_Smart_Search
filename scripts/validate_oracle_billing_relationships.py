@@ -44,8 +44,15 @@ def _count(connection, statement) -> int:
     return int(connection.execute(statement).scalar_one() or 0)
 
 
-def _duplicate_metrics(connection, table: Table, column_name: str) -> tuple[int, int]:
+def _key_metrics(
+    connection, table: Table, column_name: str
+) -> tuple[int, int, int]:
+    """Return NULL rows and duplicate-key groups/excess for a candidate key."""
     column = table.c[column_name]
+    null_rows = _count(
+        connection,
+        select(func.count()).select_from(table).where(column.is_(None)),
+    )
     duplicates = (
         select(
             column.label("duplicate_key"),
@@ -61,7 +68,7 @@ def _duplicate_metrics(connection, table: Table, column_name: str) -> tuple[int,
         connection,
         select(func.coalesce(func.sum(duplicates.c.duplicate_excess), 0)),
     )
-    return groups, excess
+    return null_rows, groups, excess
 
 
 def _reference_metrics(
@@ -88,7 +95,7 @@ def _reference_metrics(
         .select_from(source)
         .where(source_key.is_not(None), target_match),
     )
-    target_duplicates = _duplicate_metrics(connection, target, target_column)
+    target_duplicates = _key_metrics(connection, target, target_column)
     return non_null, matched, target_duplicates
 
 
@@ -181,7 +188,7 @@ def main() -> int:
                 for name in required_tables
             }
             key_results = {
-                (name, column): _duplicate_metrics(
+                (name, column): _key_metrics(
                     connection, tables[name], column
                 )
                 for name, column in CANDIDATE_KEYS
@@ -213,20 +220,22 @@ def main() -> int:
 
     print("\nCandidate key duplicate checks (groups / excess):")
     for name, column in CANDIDATE_KEYS:
-        groups, excess = key_results[(name, column)]
-        print(f"  {name}.{column}: {groups:,} / {excess:,}")
+        null_rows, groups, excess = key_results[(name, column)]
+        print(
+            f"  {name}.{column}: {null_rows:,} / {groups:,} / {excess:,}"
+        )
 
     print("\nCandidate reference coverage:")
     for source, source_column, target, target_column in REFERENCES:
         non_null, matched, target_duplicates = reference_results[
             (source, source_column, target, target_column)
         ]
-        groups, excess = target_duplicates
+        null_rows, groups, excess = target_duplicates
         print(
             f"  {source}.{source_column} -> {target}.{target_column}: "
             f"non-null={non_null:,}, matched={matched:,}, "
             f"unmatched={non_null - matched:,}; "
-            f"target duplicate groups/excess={groups:,}/{excess:,}"
+            f"target NULLs/duplicate groups/excess={null_rows:,}/{groups:,}/{excess:,}"
         )
 
     print("\nRead-only transaction guard was enabled; no writes were attempted.")
