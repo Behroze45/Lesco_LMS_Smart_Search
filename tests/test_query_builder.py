@@ -823,5 +823,46 @@ class TestQueryBuilder(unittest.TestCase):
 
 
 
+    def test_result_table_offset_returns_the_requested_server_side_page(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Cases",
+                base_entity="case",
+                columns=[
+                    FieldReference(entity="case", field="case_number"),
+                ],
+                sort_by=[
+                    SortCondition(
+                        entity="case", field="case_number", direction="asc"
+                    )
+                ],
+                limit=1,
+            )
+        )
+
+        first = execute_search_plan(self.db, plan)[0]["table"].rows
+        second = execute_search_plan(
+            self.db, plan, offsets={0: 1}
+        )[0]["table"].rows
+
+        self.assertEqual(first[0]["Case Number"], "LESCO-2025-001")
+        self.assertEqual(second[0]["Case Number"], "LESCO-2025-002")
+
+    def test_result_table_offsets_reject_invalid_indexes_and_values(self):
+        plan = self.make_plan(
+            self.make_table(
+                title="Cases",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+            )
+        )
+
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            execute_search_plan(self.db, plan, offsets={0: -1})
+        with self.assertRaisesRegex(ValueError, "outside"):
+            execute_search_plan(self.db, plan, offsets={1: 0})
+
+
+
 if __name__ == "__main__":
     unittest.main()
