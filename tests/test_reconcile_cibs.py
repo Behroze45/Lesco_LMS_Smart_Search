@@ -50,6 +50,7 @@ def _valid_row():
         "customer_id": 1067683,
         "reference_no": "03113410199600",
         "customer_name": "KHURSHID BEGUM",
+        "address": None,
         "circle": None,
         "division": None,
         "sub_division": None,
@@ -374,3 +375,17 @@ def test_every_reconcile_sql_field_is_registered_for_filtering_and_sorting():
         assert field_name in case.fields
         assert case.fields[field_name].filterable
         assert case.fields[field_name].sortable
+
+
+def test_reconcile_page_rejects_row_missing_captured_address_field():
+    row = _valid_row()
+    del row["address"]
+    payload = {
+        "success": True,
+        "data": [row],
+        "pagination": {"current_page": 1, "per_page": 25},
+    }
+    with pytest.raises(ValueError, match="missing required source fields"):
+        validate_reconcile_page(
+            payload, expected_page=1, expected_per_page=25
+        )
