@@ -185,7 +185,7 @@ def main() -> int:
             # Current-proceeding marker audit. Keep all outputs aggregate-only:
             # no case identifiers or proceeding business values are selected.
             marker_column = proceedings.c["HearingDateStatus"]
-            marked_proceedings = proceedings.where(marker_column == 1)
+            marked_proceedings = select(proceedings).where(marker_column == 1)
             marked_proceeding_rows = _count(
                 connection,
                 select(func.count()).select_from(marked_proceedings),
