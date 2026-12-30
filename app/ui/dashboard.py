@@ -277,7 +277,7 @@ def _render_snapshot(snapshot, turn_index, username):
         )
         metrics = st.columns(2)
         metrics[0].metric("Reports" if is_monthly_dues else "Result sets", len(tables))
-        metrics[1].metric("Cases" if is_monthly_dues else "Records returned", total)
+        metrics[1].metric("Cases" if is_monthly_dues else "Records loaded", total)
         explanation = snapshot.get("explanation")
         if explanation:
             st.caption("AI interpretation")
@@ -375,6 +375,9 @@ def _render_snapshot(snapshot, turn_index, username):
                                     save_chat(username, chat_id, transcript)
                                 else:
                                     table["has_more"] = False
+                                    transcript = st.session_state["transcript"]
+                                    transcript[turn_index]["response"] = snapshot
+                                    save_chat(username, chat_id, transcript)
                                     st.info("No additional records are available.")
                             except (SQLAlchemyError, ValueError, TypeError) as error:
                                 st.error(f"Could not load the next page: {error}")
@@ -396,10 +399,14 @@ def _render_snapshot(snapshot, turn_index, username):
                     hide_index=True,
                     height=min(720, max(240, 48 * (len(page_frame) + 1))),
                 )
+                st.caption(
+                    "Exports include records loaded so far. Load additional pages "
+                    "before exporting more results."
+                )
                 export_col, copy_col = st.columns(2)
                 with export_col:
                     st.download_button(
-                        "Download CSV",
+                        "Download loaded rows (CSV)",
                         frame.to_csv(index=False).encode("utf-8-sig"),
                         file_name=f"lesco_search_results_{index}.csv",
                         mime="text/csv",
@@ -408,7 +415,7 @@ def _render_snapshot(snapshot, turn_index, username):
                     )
                 with copy_col:
                     st.download_button(
-                        "Download Excel-compatible TSV",
+                        "Download loaded rows (TSV)",
                         frame.to_csv(index=False, sep="\t").encode("utf-8-sig"),
                         file_name=f"lesco_search_results_{index}.tsv",
                         mime="text/tab-separated-values",
