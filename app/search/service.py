@@ -315,8 +315,7 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
         if table.base_entity != "case":
             updated_tables.append(table)
             continue
-        filters = list(table.filters)
-        for required in (
+        required_filters = [
             FilterCondition(
                 entity="case_proceeding",
                 field="disputed_amount",
@@ -329,12 +328,38 @@ def _apply_oracle_up_to_1_lac_screen(plan: SearchPlan) -> SearchPlan:
                 operator="less_or_equal",
                 value=100000,
             ),
-        ):
-            if required not in filters:
-                filters.append(required)
-        updated_tables.append(table.model_copy(update={"filters": filters}))
+        ]
+        updated_tables.append(
+            _replace_case_report_filters(
+                table,
+                controlled_fields={("case_proceeding", "disputed_amount")},
+                required_filters=required_filters,
+            )
+        )
     return projected.model_copy(update={"result_tables": updated_tables})
 
+
+
+def _replace_case_report_filters(
+    table: ResultTablePlan,
+    *,
+    controlled_fields: set[tuple[str, str]],
+    required_filters: list[FilterCondition],
+) -> ResultTablePlan:
+    """Replace planner conditions on fields governed by a server-authored report rule."""
+    def is_controlled(condition: FilterCondition) -> bool:
+        return (condition.entity, condition.field) in controlled_fields
+
+    return table.model_copy(
+        update={
+            "filters": [
+                condition for condition in table.filters if not is_controlled(condition)
+            ] + required_filters,
+            "any_of": [
+                condition for condition in table.any_of if not is_controlled(condition)
+            ],
+        }
+    )
 
 
 def _is_pending_cases_request(user_query: str, plan: SearchPlan) -> bool:
@@ -388,37 +413,26 @@ def _apply_oracle_pending_cases_screen(plan: SearchPlan) -> SearchPlan:
         # Cases.CaseStatusId NOT IN (10, 11), not the lookup label "Pending".
         # Keep these as ANDed numeric exclusions; the label lookup is only for
         # displaying the row's status.
-        filters = [
-            item
-            for item in table.filters
-            if not (
-                (item.entity == "case" and item.field in {"status", "case_status_id"})
-                or (
-                    item.entity == "case_status"
-                    and item.field == "case_status_name"
-                )
+        required_filters = [
+            FilterCondition(
+                entity="case",
+                field="case_status_id",
+                operator="not_equals",
+                value=status_id,
             )
+            for status_id in (10, 11)
         ]
-        filters.extend(
-            condition
-            for condition in (
-                FilterCondition(
-                    entity="case",
-                    field="case_status_id",
-                    operator="not_equals",
-                    value=10,
-                ),
-                FilterCondition(
-                    entity="case",
-                    field="case_status_id",
-                    operator="not_equals",
-                    value=11,
-                ),
-            )
-            if condition not in filters
+        updated = _replace_case_report_filters(
+            table,
+            controlled_fields={
+                ("case", "status"),
+                ("case", "case_status_id"),
+                ("case_status", "case_status_name"),
+            },
+            required_filters=required_filters,
         )
         updated_tables.append(
-            table.model_copy(update={"columns": columns, "filters": filters, "title": "Pending Cases"})
+            updated.model_copy(update={"columns": columns, "title": "Pending Cases"})
         )
     return plan.model_copy(update={"result_tables": updated_tables})
 
@@ -472,7 +486,16 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         ),
     ]
     updated_tables = [
-        table.model_copy(update={"filters": [*table.filters, *archived_filters]})
+        _replace_case_report_filters(
+            table,
+            controlled_fields={
+                ("case", "case_status_id"),
+                ("case", "advocate_id"),
+                ("case", "filing_date"),
+                ("case", "added_datetime"),
+            },
+            required_filters=archived_filters,
+        )
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -701,13 +724,14 @@ def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
         )
     )
     updated_tables = [
-        table.model_copy(
-            update={
-                "columns": columns,
-                "filters": [*table.filters, *unattended_filters],
-                "title": "Unattended Cases",
-            }
-        )
+        _replace_case_report_filters(
+            table,
+            controlled_fields={
+                ("case", "case_status_id"),
+                ("case", "advocate_id"),
+            },
+            required_filters=unattended_filters,
+        ).model_copy(update={"columns": columns, "title": "Unattended Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -775,13 +799,14 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
         ),
     ]
     updated_tables = [
-        table.model_copy(
-            update={
-                "columns": columns,
-                "filters": [*table.filters, *initiated_filters],
-                "title": "Initiated Cases",
-            }
-        )
+        _replace_case_report_filters(
+            table,
+            controlled_fields={
+                ("case", "case_status_id"),
+                ("case", "advocate_id"),
+            },
+            required_filters=initiated_filters,
+        ).model_copy(update={"columns": columns, "title": "Initiated Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
@@ -860,13 +885,11 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
         )
     ]
     updated_tables = [
-        table.model_copy(
-            update={
-                "columns": columns,
-                "filters": [*table.filters, *decided_filters],
-                "title": "Decided Cases",
-            }
-        )
+        _replace_case_report_filters(
+            table,
+            controlled_fields={("case", "case_status_id")},
+            required_filters=decided_filters,
+        ).model_copy(update={"columns": columns, "title": "Decided Cases"})
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
