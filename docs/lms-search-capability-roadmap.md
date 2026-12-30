@@ -491,3 +491,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Corrected the report projection comment: the dedicated CIBS query supplies the captured 13 data columns; aggregate source semantics remain subject to the LMS-Test-DB comparison.
 - GitHub Actions workflow run 497 at commit `43b34018e7c31d3ae2bc58368d65883a39d0fdf8`: Ruff passed; **464 tests passed, 22 subtests passed**.
 - Test-DB parity is still pending execution of the read-only aggregate audit; the captured UI baseline is not treated as a confirmed match.
+
+
+### Reconcile Cases filter-boundary and registry parity hardening — 2026-12-30
+
+- Closed a second text-size bypass: text values inside `IN` lists now enforce the same 500-character maximum as scalar text and pattern filters. Added regression coverage.
+- Added a registry-to-SQL parity test over every dedicated Reconcile Cases SQL filter/sort field, ensuring each is present in the Case registry and explicitly filterable/sortable. Added aggregate-query coverage confirming the same report dimension joins are retained and pagination is removed for whole-result totals.
+- GitHub Actions workflow run 502 at commit `431a9803a759fd41ca9fac676cddb304af9ccdf1`: Ruff passed; **467 tests passed, 22 subtests passed**.
+- The read-only aggregate comparison remains prepared for LMS-Test-DB; its output has not been supplied/executed in this development session, so report-total parity remains open.
