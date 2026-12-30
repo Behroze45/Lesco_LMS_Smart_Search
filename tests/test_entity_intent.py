@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -236,7 +237,7 @@ class TestEntityIntent(unittest.TestCase):
             ),
             patch(
                 "app.search.service._three_months_before",
-                return_value=__import__("datetime").date(2026, 9, 30),
+                return_value=date(2026, 9, 30),
             ),
             patch("app.search.service.validate_search_plan"),
             patch("app.search.service.ask_ollama", return_value=response),
