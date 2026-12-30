@@ -956,22 +956,15 @@ def _is_court_directory_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_court_directory_screen(plan: SearchPlan) -> SearchPlan:
     """Project Court Name and preserve unresolved Category as a NULL column."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    court = ORACLE_SCHEMA_REGISTRY.get_entity("court")
-    screen_fields = ("category_label", "court_name")
-    columns = [
-        FieldReference(entity="court", field=name)
-        for name in screen_fields
-        if name in court.fields and court.fields[name].displayable
-    ]
-    updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Add Court"})
-        if table.base_entity == "court"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Add Court",
+        base_entity="court",
+        screen_fields=(
+            ("court", "category_label"),
+            ("court", "court_name"),
+        ),
+    )
 
 
 def _is_direction_cases_request(user_query: str, plan: SearchPlan) -> bool:
@@ -985,38 +978,29 @@ def _is_direction_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_direction_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Project every captured Direction Cases data column from reviewed fields."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    screen_fields = (
-        "file_number",
-        "writ_petition_number",
-        "title",
-        "court_order_date",
-        "time_limit",
-        "received_on",
-        "nature_of_case",
-        "action_by",
-        "forwarded_on",
-        "concerned_office_remarks",
-        "connected_file_number",
-        "remarks",
-        "compliance_status",
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Direction Cases",
+        base_entity="direction_case",
+        screen_fields=tuple(
+            ("direction_case", field_name)
+            for field_name in (
+                "file_number",
+                "writ_petition_number",
+                "title",
+                "court_order_date",
+                "time_limit",
+                "received_on",
+                "nature_of_case",
+                "action_by",
+                "forwarded_on",
+                "concerned_office_remarks",
+                "connected_file_number",
+                "remarks",
+                "compliance_status",
+            )
+        ),
     )
-    entity = ORACLE_SCHEMA_REGISTRY.get_entity("direction_case")
-    columns = [
-        FieldReference(entity="direction_case", field=name)
-        for name in screen_fields
-        if name in entity.fields and entity.fields[name].displayable
-    ]
-    updated_tables = [
-        table.model_copy(
-            update={"columns": columns, "title": "Direction Cases"}
-        )
-        if table.base_entity == "direction_case"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
 
 
 def _is_court_clerk_report_request(user_query: str, plan: SearchPlan) -> bool:
@@ -1121,26 +1105,16 @@ def _is_party_offices_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_party_offices_screen(plan: SearchPlan) -> SearchPlan:
     """Preserve the original Party Offices grid, including unresolved labels."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    screen_fields = (
-        "party_office_name",
-        "hierarchy_label",
-        "instructions_label",
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Party Offices",
+        base_entity="party_office",
+        screen_fields=(
+            ("party_office", "party_office_name"),
+            ("party_office", "hierarchy_label"),
+            ("party_office", "instructions_label"),
+        ),
     )
-    entity = ORACLE_SCHEMA_REGISTRY.get_entity("party_office")
-    columns = [
-        FieldReference(entity="party_office", field=name)
-        for name in screen_fields
-        if name in entity.fields and entity.fields[name].displayable
-    ]
-    updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Party Offices"})
-        if table.base_entity == "party_office"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
 
 
 def _is_court_clerk_info_request(user_query: str, plan: SearchPlan) -> bool:
