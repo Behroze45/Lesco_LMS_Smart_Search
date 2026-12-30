@@ -352,18 +352,30 @@ def test_reconcile_in_text_filters_enforce_text_length_limit():
         build_reconcile_query_parts([condition])
 
 
-def test_reconcile_aggregate_query_keeps_all_report_dimension_joins():
+def test_reconcile_aggregate_query_uses_cardinality_safe_lookup_ctes():
     from app.data_access.reconcile_cibs import build_reconcile_aggregate_sql
 
     sql = str(build_reconcile_aggregate_sql())
+    for lookup in (
+        "md_lookup AS",
+        "user_lookup AS",
+        "subdivision_lookup AS",
+        "customer_lookup AS",
+    ):
+        assert lookup in sql
+    assert sql.count("HAVING COUNT(*) = 1") == 4
     for join in (
         "JOIN LMS.TBL_CIBS_DEFERMENTS l",
-        "LEFT JOIN MIS.TBL_MD_DEPTCOURTORDER md",
-        "LEFT JOIN LMS.TBL_CIBS_USERS u",
-        "LEFT JOIN LMS.TBL_SUBDIV_HIERARCHY h",
-        "LEFT JOIN LESCOPROD.TBL_CUSTOMERPROFILE p",
+        "LEFT JOIN md_lookup md",
+        "LEFT JOIN user_lookup u",
+        "LEFT JOIN subdivision_lookup h",
+        "LEFT JOIN customer_lookup p",
     ):
         assert join in sql
+    assert "LEFT JOIN MIS.TBL_MD_DEPTCOURTORDER" not in sql
+    assert "LEFT JOIN LMS.TBL_CIBS_USERS" not in sql
+    assert "LEFT JOIN LMS.TBL_SUBDIV_HIERARCHY" not in sql
+    assert "LEFT JOIN LESCOPROD.TBL_CUSTOMERPROFILE" not in sql
     assert "OFFSET :offset" not in sql
     assert "FETCH NEXT :limit" not in sql
 
