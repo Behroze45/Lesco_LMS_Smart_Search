@@ -7,6 +7,7 @@ from app.search.schemas import (
     ResultTablePlan,
     SearchPlan,
 )
+from app.security.identifier_enforcer import enforce_identifier_routes
 from app.security.input_guard import (
     mask_sensitive_identifiers,
     restore_sensitive_identifiers,
@@ -257,6 +258,47 @@ class TestSensitiveIdentifierMasking(unittest.TestCase):
 
         self.assertEqual(
             plan.result_tables[0].any_of[0].value,
+            "03245886954",
+        )
+
+
+
+    def test_identifier_enforcer_routes_sensitive_identifier_in_or_filter(self):
+        masked = mask_sensitive_identifiers(
+            "Find advocates with number 03245886954 or name Ahmed"
+        )
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocates",
+                    base_entity="advocate",
+                    columns=[FieldReference(entity="advocate", field="name")],
+                    any_of=[
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="contains",
+                            value="Ahmed",
+                        ),
+                        FilterCondition(
+                            entity="advocate",
+                            field="name",
+                            operator="equals",
+                            value="__PHONE_1__",
+                        ),
+                    ],
+                )
+            ],
+            explanation="Matching advocates",
+        )
+
+        enforce_identifier_routes(plan, masked.replacements)
+
+        self.assertEqual(plan.result_tables[0].any_of[0].value, "Ahmed")
+        self.assertEqual(plan.result_tables[0].any_of[1].field, "contact")
+        self.assertEqual(
+            plan.result_tables[0].any_of[1].value,
             "03245886954",
         )
 
