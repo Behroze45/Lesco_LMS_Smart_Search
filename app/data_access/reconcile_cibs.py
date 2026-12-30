@@ -275,7 +275,7 @@ def validate_reconcile_page(
     if pagination.get("per_page") != expected_per_page:
         raise ValueError("CIBS Reconcile Cases returned an unexpected page size.")
     required = {
-        "reference_no", "customer_name", "circle", "division", "sub_division",
+        "customer_id", "reference_no", "customer_name", "circle", "division", "sub_division,
         "orders", "court_orders", "first_deferral_date", "last_deferral_date",
         "deferred_amount", "released_amount", "released_in_consumer_favour",
         "outstanding_deferred", "last_authority_type", "last_authority",
