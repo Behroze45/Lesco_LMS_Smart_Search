@@ -11,7 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Select, and_, case, func, literal, or_, select
+from sqlalchemy import and_, case, func, literal, or_, select
+from sqlalchemy.sql import Select
 
 
 # Screenshot-confirmed LMS business rules.
@@ -45,7 +46,7 @@ def case_classification_predicates(cases: Any) -> tuple[Any, Any, Any]:
 
 
 def latest_proceeding_subquery(proceedings: Any):
-    """Select exactly one latest proceeding per case using LMS proceeding ID."""
+    """Select the LMS-marked current proceeding, ranked defensively per case."""
     return (
         select(
             proceedings.c.CaseId.label("CaseId"),
