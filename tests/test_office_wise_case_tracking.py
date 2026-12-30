@@ -29,6 +29,7 @@ def _tables():
         Column("CaseProceedingId", Integer, primary_key=True),
         Column("CaseId", Integer),
         Column("DateOfHearing", Date),
+        Column("HearingDateStatus", Integer),
     )
     directions = Table(
         "DirectionCases", metadata,
@@ -77,6 +78,7 @@ def test_latest_proceeding_is_ranked_per_case_by_descending_id():
     ).upper()
     assert "PARTITION BY" in sql
     assert '"CASEPROCEEDINGID" DESC' in sql
+    assert '"HEARINGDATESTATUS" = 1' in sql
 
 
 def test_output_normalization_keeps_zero_direction_counts():
