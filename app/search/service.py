@@ -731,8 +731,28 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
             and entities[entity_name].fields[field_name].displayable
         )
     ]
+    initiated_filters = [
+        FilterCondition(
+            entity="case",
+            field="case_status_id",
+            operator="equals",
+            value=12,
+        ),
+        FilterCondition(
+            entity="case",
+            field="advocate_id",
+            operator="is_null",
+            value=None,
+        ),
+    ]
     updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Initiated Cases"})
+        table.model_copy(
+            update={
+                "columns": columns,
+                "filters": [*table.filters, *initiated_filters],
+                "title": "Initiated Cases",
+            }
+        )
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
