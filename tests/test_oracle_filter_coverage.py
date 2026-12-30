@@ -1,8 +1,8 @@
 import pytest
 
+from app.search import validator
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.search.schemas import FilterCondition
-import app.search.validator as validator
 
 
 @pytest.fixture(autouse=True)
