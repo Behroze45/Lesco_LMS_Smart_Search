@@ -324,10 +324,11 @@ def test_reconcile_aggregate_query_reuses_unpaged_report_row_selection():
 
     sql = str(build_reconcile_aggregate_sql())
     assert "COUNT(*) AS consumer_count" in sql
-    assert "SUM(report_rows.deferred_amount) AS deferred_total" in sql
-    assert "SUM(report_rows.outstanding_deferred) AS outstanding_total" in sql
+    assert "SUM(g.DEFERRED) AS deferred_total" in sql
+    assert "SUM(g.OUTSTANDING) AS outstanding_total" in sql
     assert 'c."CustomerId" = d.CUST_ID' in sql
     assert 'TRIM(c."ReferenceNo") = TRIM(d.REFERENCE_NO)' in sql
     assert "HAVING SUM(d.DEFERRED_AMOUNT" in sql
     assert "OFFSET :offset" not in sql
+    assert "FROM grouped g" in sql
     assert "/*__RECONCILE_FILTERS__*/" not in sql
