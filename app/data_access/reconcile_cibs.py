@@ -207,11 +207,27 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
         if sql_operator is None or item.value is None:
             raise ValueError(f"Unsupported Reconcile Cases filter operator: {operator}.")
         value = item.value
-        if data_type == "date" and isinstance(value, str):
+        if data_type == "date":
             from datetime import date
-            value = date.fromisoformat(value)
-        if data_type == "numeric":
-            value = Decimal(str(value))
+
+            if not isinstance(value, str):
+                raise ValueError("Date filters must use YYYY-MM-DD strings.")
+            try:
+                parsed_value = date.fromisoformat(value)
+            except ValueError:
+                raise ValueError("Date filters must use YYYY-MM-DD strings.") from None
+            if parsed_value.isoformat() != value:
+                raise ValueError("Date filters must use YYYY-MM-DD strings.")
+            value = parsed_value
+        elif data_type == "numeric":
+            try:
+                value = Decimal(str(value))
+            except (InvalidOperation, ValueError):
+                raise ValueError("Numeric filters must be valid numbers.") from None
+            if not value.is_finite():
+                raise ValueError("Numeric filters must be finite.")
+        elif not isinstance(value, str):
+            raise ValueError("Text filters must use string values.")
         bind_index += 1
         name = f"reconcile_filter_{bind_index}"
         params[name] = value
