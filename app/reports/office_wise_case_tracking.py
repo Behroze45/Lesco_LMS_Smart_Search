@@ -108,8 +108,9 @@ def build_area_office_tracking_statement(
 ):
     """Build one aggregate row per OfficeAddress using SubdivisionCode.
 
-    Directions Awaited is intentionally NULL until its source status and
-    office relationship are verified; DirectionCases is not joined.
+    Basis and Directions Awaited remain NULL until their original LMS
+    options, calculation, and source relationships are verified.
+    DirectionCases is not joined for the unverified Directions Awaited metric.
     """
     initiated, pending, decided = case_classification_predicates(cases)
     latest = latest_proceeding_subquery(proceedings)
@@ -149,7 +150,7 @@ def build_area_office_tracking_statement(
         select(
             offices.c.OfficeName.label("office"),
             offices.c.OfficeCode.label("office_code"),
-            literal("Area").label("basis"),
+            literal(None).label("basis"),
             func.coalesce(case_rows.c.total, 0).label("total"),
             func.coalesce(case_rows.c.initiated, 0).label("initiated"),
             func.coalesce(case_rows.c.pending, 0).label("pending"),
