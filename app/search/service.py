@@ -1,7 +1,7 @@
 import calendar
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from time import perf_counter
 from zoneinfo import ZoneInfo
 
@@ -444,7 +444,7 @@ def _three_months_before(today: date | None = None) -> date:
 
 def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Apply the Developer Guide's archived definition and captured case grid."""
-    cutoff = _three_months_before()
+    cutoff_exclusive = (_three_months_before() + timedelta(days=1)).isoformat()
     archived_filters = [
         FilterCondition(
             entity="case",
@@ -461,8 +461,8 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         FilterCondition(
             entity="case",
             field="filing_date",
-            operator="less_or_equal",
-            value=cutoff.isoformat(),
+            operator="less_than",
+            value=cutoff_exclusive,
         ),
         FilterCondition(
             entity="case",
