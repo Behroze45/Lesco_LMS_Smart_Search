@@ -75,11 +75,20 @@ def unattended_case_predicate(
     if isinstance(days, bool) or not isinstance(days, int) or days < 0:
         raise ValueError("Unattended days must be a non-negative integer.")
     _, pending, _ = case_classification_predicates(cases)
+    # The LEFT OUTER JOIN produces a NULL rank when a case has no row
+    # marked HearingDateStatus=1. That is also a missing current hearing and
+    # must qualify as unattended; requiring rank=1 here would drop it.
     stale_hearing = or_(
-        latest_proceedings.c.DateOfHearing.is_(None),
-        latest_proceedings.c.DateOfHearing < (func.sysdate() - days),
+        latest_proceedings.c.latest_rank.is_(None),
+        and_(
+            latest_proceedings.c.latest_rank == 1,
+            or_(
+                latest_proceedings.c.DateOfHearing.is_(None),
+                latest_proceedings.c.DateOfHearing < (func.sysdate() - days),
+            ),
+        ),
     )
-    return and_(pending, latest_proceedings.c.latest_rank == 1, stale_hearing)
+    return and_(pending, stale_hearing)
 
 
 def directions_awaited_predicate(
@@ -136,7 +145,7 @@ def build_area_office_tracking_statement(
             ),
             func.count(
                 func.distinct(
-                    case((and_(unattended, latest.c.latest_rank == 1), cases.c.CaseId))
+                    case((unattended, cases.c.CaseId))
                 )
             ).label("unattended"),
         )
