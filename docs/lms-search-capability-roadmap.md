@@ -120,6 +120,21 @@ The complete inventory must reconcile the original authenticated LMS UI with the
 - No module is marked complete from a schema-name match alone. UI inventory, exact source mapping, relationship integrity, query behavior, output/export columns, and report parity remain separate evidence gates.
 - The first authenticated UI capture contains 35 unique LMS routes, 500 result-column labels, 279 form labels, 94 select controls, and 182 input controls. The refreshed local mapping ledger has 1,056 rows and omits dropdown option values to avoid redistributing large personal-name lists.
 - Offline exact-case candidate-to-schema validation is prepared in `scripts/reconcile_lms_ui_oracle_schema.py`. It requires the local mapping CSV and the metadata-only Oracle JSON export; it verifies physical column existence only and does not approve business semantics or exposure. Full physical comparison remains pending because the JSON export itself has not been attached to this audit session.
+
+## Verified UI/Oracle reconciliation checkpoint — 2026-12-30
+
+The source artifacts were located in the project Library and cross-checked together; see [LMS UI-to-Oracle Physical Reconciliation](lms-ui-oracle-audit-2026-12-30.md).
+
+- Authenticated UI capture: 37 pages captured; 35 unique routes in the 1,056-row reconciliation ledger; 500 grid headers, 279 form labels, 94 select controls, 182 input controls, and one explicit capture-gap row.
+- Oracle metadata export: 112 tables and 1,550 columns from `ALL_TABLES`, `ALL_TAB_COLUMNS`, `ALL_CONSTRAINTS`, and `ALL_INDEXES`; no business rows selected and no schema changes made.
+- Exact-case physical-column check: all 380 table/column candidate pairs in the UI ledger exist in the physical Oracle export. This is existence validation only, not business-source or relationship approval.
+- Physical coverage: 226 columns are currently allowlisted; 1,324 columns remain outside the registry and not exposed.
+- Task 2 remains in progress because select option values, hidden/conditional controls, tabs/modals and export columns still need authenticated reconciliation.
+- Task 3 remains in progress because business semantics, keys/cardinality, lookup labels, unmatched/duplicate behavior and relationship authorization still need validation.
+- Task 5 remains in progress because each eligible field still needs filter/operator/type coverage; physical column existence does not grant filterability.
+- CI run 287 at commit `5179cfaf93cdaa9fa6faebcf48452c8a360d1cb8`: Ruff passed and the complete pytest step passed. This confirms repository regression checks only; it does not establish Oracle live parity or production authentication.
+
+
 ## Eight-task delivery ledger (authoritative checkpoint — 2026-12-30)
 
 This ledger prevents metadata discovery, partial code, or unit tests from being mistaken for end-to-end LMS parity. A task is complete only when its acceptance evidence is attached and verified.
