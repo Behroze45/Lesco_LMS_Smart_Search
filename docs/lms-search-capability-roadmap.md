@@ -333,3 +333,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Existing regression coverage confirms all six Advocate Fees & Advances columns and all fifteen Advocate Efficiency columns remain present.
 - GitHub Actions workflow run 398 at commit `6c3e7f0af55b6c443886f7918a364784c8325da4`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - The helper now prevents silent column loss across case-based and these Advocate reports. Original LMS source parity, authorization-based sensitive display, derived-value formulas, and export reconciliation remain open.
+
+### Strict projections extended to additional LMS directories and reports — 2026-12-30
+
+- Extended the shared fail-closed report projection helper to Add Court, Direction Cases, Party Offices, and Cases by Reference. These screens previously silently skipped missing or non-displayable requested columns.
+- Each captured field is now required to exist in the approved registry and be explicitly displayable (including an approved virtual NULL placeholder where the source is unresolved); otherwise projection fails with the exact unavailable field names. This prevents a partial grid from masquerading as a complete original-LMS result.
+- GitHub Actions workflow run 400 at commit `b9684ccf3104451c0e2d480f54d6d864b0901dc4`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- The first Cases by Reference CI attempt exposed one obsolete import; it was removed. GitHub Actions workflow run 402 at commit `09c0db9defaf570274d824c2fd83f637f0ae0edd`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- This is a projection-completeness control, not proof that unresolved lookup relationships, source formulas, filters, exports, or original report totals are reconciled. Those remain open acceptance gates.
