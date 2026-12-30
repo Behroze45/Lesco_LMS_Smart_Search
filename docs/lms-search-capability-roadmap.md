@@ -310,3 +310,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added six focused regression tests covering contradictory AND/OR conditions and preservation of unrelated filters across all six reports.
 - GitHub Actions workflow run 390 at commit `5cbdda28fddd0a40f6073e1ebb94486fec87e315`: Ruff passed; **416 tests passed, 18 subtests passed**.
 - This closes the planner-versus-server filter precedence defect at code level. Original CaseRules/controller parity, exact report dates/formulas, and live Oracle report totals remain separate acceptance gates.
+
+### Office-wise unverified Basis fail-closed correction — 2026-12-30
+
+- The Office-wise query previously hardcoded `Basis = 'Area'` even though the original report's Basis options and calculation semantics have not been verified.
+- Changed Basis to an explicit NULL until authenticated UI option values and the original report's Basis behavior are captured. Output normalization preserves the unknown value instead of presenting a guessed label.
+- Extended SQL compilation and normalization regression tests to assert `NULL AS BASIS` and preserve NULL in the returned row.
+- GitHub Actions workflow run 392 at commit `33c1639390abf1dd07b34a17f95093e31ac9b58f`: Ruff passed; **416 tests passed, 18 subtests passed**.
+- This is a fail-closed accuracy correction only. Office-wise Basis options/semantics, subdivision-to-office mapping, Pending/Unattended parity, Directions Awaited, export parity, and live Oracle totals remain open.
