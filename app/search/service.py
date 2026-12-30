@@ -638,7 +638,6 @@ def _is_unattended_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Select verified Unattended Cases columns; do not infer unattended status."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("case", "office_name"),
@@ -730,7 +729,6 @@ def _is_initiated_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Select only mapped Initiated Cases columns and the approved advocate relation."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("case", "file_number"),
@@ -799,7 +797,6 @@ def _is_decided_cases_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
     """Select only Decided Cases columns with direct or approved relationship mappings."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("case", "office_name"),
@@ -876,7 +873,6 @@ def _is_daily_diary_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
     """Add only the Daily Diary columns backed by reviewed, displayable fields."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("case_proceeding", "hearing_date"),
@@ -976,7 +972,6 @@ def _is_court_clerk_report_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
     """Select only Court Clerk Report fields backed by direct/approved mappings."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("court_clerk", "user_name"),
@@ -1014,7 +1009,6 @@ def _is_color_wise_report_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_color_wise_report_screen(plan: SearchPlan) -> SearchPlan:
     """Project the Color Wise Cases grid with unresolved color code retained."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("case", "case_number"),
@@ -1078,7 +1072,6 @@ def _is_court_clerk_info_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_court_clerk_info_screen(plan: SearchPlan) -> SearchPlan:
     """Project Court Clerk Info fields, retaining unresolved user name as NULL."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
     screen_fields = (
         ("court_clerk", "clerk_name"),
