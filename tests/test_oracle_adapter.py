@@ -1888,6 +1888,7 @@ def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
         Column("CaseProceedingId", Numeric, primary_key=True),
         Column("CaseId", Numeric),
         Column("DateOfHearing", Date),
+        Column("HearingDateStatus", Numeric),
     )
     request = OracleQuery(
         entity="case",
