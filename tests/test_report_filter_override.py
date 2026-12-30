@@ -29,7 +29,12 @@ def _case_plan(*, filters=(), any_of=()):
 
 def _conditions(items):
     return {
-        (item.entity, item.field, item.operator, item.value)
+        (
+            item.entity,
+            item.field,
+            item.operator,
+            tuple(item.value) if isinstance(item.value, list) else item.value,
+        )
         for item in items
     }
 
