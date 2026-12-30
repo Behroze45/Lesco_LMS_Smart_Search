@@ -278,3 +278,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The audit requires the marker column to exist, fails on orphan marked rows or more than one marked row per case, and deliberately does not require every case to have a marked row (the report adapter uses a LEFT OUTER join). It does not expose case identifiers, case numbers, or proceeding business values and does not enable a registry relationship.
 - CI workflow #372 passed: Ruff clean; **408 tests passed, 18 subtests passed**.
 - Still required: run this script against the configured read-only LMS Oracle connection and inspect the aggregate output. CI validates code quality only; marker authority, original UI no-marker behavior, date boundaries, and report count parity remain unverified until Oracle/UI evidence is available.
+
+
+### Current-proceeding report-title contract tests — 2026-12-30
+
+- Added explicit screen-title assertions for all eight Case Management projections that must use current proceedings: Case Details, Archived Cases, Pending Cases, Unattended Cases, Initiated Cases, Decided Cases, Cases by Reference, and Cases up to 1 Lac.
+- Added adapter-level regression coverage that compiles the SQL for all eight exact titles and verifies the `HearingDateStatus = 1` filter, ranked current-proceeding source, and LEFT OUTER join are activated for each.
+- CI workflow #375 passed: Ruff clean; **409 tests passed, 18 subtests passed**.
+- This closes the code-level title/allowlist mismatch risk for these projections. It does not validate live marker integrity or source report semantics; run the aggregate Oracle audit before claiming report parity.
