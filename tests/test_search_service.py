@@ -408,7 +408,15 @@ class TestOracleFullDetailSelection(unittest.TestCase):
         self.assertEqual(len(_apply_oracle_pending_cases_screen(cases).result_tables[0].columns), 15)
         self.assertEqual(len(_apply_oracle_unattended_cases_screen(cases).result_tables[0].columns), 34)
         self.assertEqual(len(_apply_oracle_initiated_cases_screen(cases).result_tables[0].columns), 18)
-        self.assertEqual(len(_apply_oracle_decided_cases_screen(cases).result_tables[0].columns), 31)
+        decided = _apply_oracle_decided_cases_screen(cases).result_tables[0]
+        self.assertEqual(len(decided.columns), 31)
+        self.assertEqual(
+            [
+                (item.entity, item.field, item.operator, item.value)
+                for item in decided.filters
+            ],
+            [("case", "case_status_id", "in", [10, 11, 18])],
+        )
         self.assertEqual(len(_apply_oracle_cases_by_reference_screen(cases).result_tables[0].columns), 41)
         self.assertEqual(len(_apply_oracle_reconcile_cases_screen(cases).result_tables[0].columns), 13)
         self.assertEqual(len(_apply_oracle_up_to_1_lac_screen(cases).result_tables[0].columns), 35)
