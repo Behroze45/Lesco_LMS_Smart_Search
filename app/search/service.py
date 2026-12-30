@@ -1475,31 +1475,22 @@ def _is_non_panel_advances_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_non_panel_advances_screen(plan: SearchPlan) -> SearchPlan:
     """Project the Advocate Fees & Advances grid with its unverified count retained."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    screen_fields = (
-        "name",
-        "advocate_type",
-        "total_cases_label",
-        "total_fee",
-        "advance_fee",
-        "remaining_fee",
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Advocate Fees & Advances",
+        base_entity="advocate",
+        screen_fields=tuple(
+            ("advocate", field_name)
+            for field_name in (
+                "name",
+                "advocate_type",
+                "total_cases_label",
+                "total_fee",
+                "advance_fee",
+                "remaining_fee",
+            )
+        ),
     )
-    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
-    columns = [
-        FieldReference(entity="advocate", field=name)
-        for name in screen_fields
-        if name in advocate.fields and advocate.fields[name].displayable
-    ]
-    updated_tables = [
-        table.model_copy(
-            update={"columns": columns, "title": "Advocate Fees & Advances"}
-        )
-        if table.base_entity == "advocate"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
 
 
 def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
@@ -1519,38 +1510,31 @@ def _is_advocate_efficiency_request(user_query: str, plan: SearchPlan) -> bool:
 
 def _apply_oracle_advocate_efficiency_screen(plan: SearchPlan) -> SearchPlan:
     """Select only Advocate Efficiency columns with direct reviewed field mappings."""
-    from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
-
-    screen_fields = (
-        "advocate_type",
-        "name",
-        "father_name",
-        "contact_no",
-        "station_label",
-        "appointment_type",
-        "appointment_date",
-        "expiry_date",
-        "status",
-        "total_cases_label",
-        "win_count_label",
-        "loss_count_label",
-        "win_percentage_label",
-        "assigned_in_year_label",
-        "activity_label",
+    return _apply_oracle_case_report_screen(
+        plan,
+        title="Advocate Efficiency Report",
+        base_entity="advocate",
+        screen_fields=tuple(
+            ("advocate", field_name)
+            for field_name in (
+                "advocate_type",
+                "name",
+                "father_name",
+                "contact_no",
+                "station_label",
+                "appointment_type",
+                "appointment_date",
+                "expiry_date",
+                "status",
+                "total_cases_label",
+                "win_count_label",
+                "loss_count_label",
+                "win_percentage_label",
+                "assigned_in_year_label",
+                "activity_label",
+            )
+        ),
     )
-    advocate = ORACLE_SCHEMA_REGISTRY.get_entity("advocate")
-    columns = [
-        FieldReference(entity="advocate", field=name)
-        for name in screen_fields
-        if name in advocate.fields and advocate.fields[name].displayable
-    ]
-    updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Advocate Efficiency Report"})
-        if table.base_entity == "advocate"
-        else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
 
 
 def _is_advocate_directory_request(user_query: str, plan: SearchPlan) -> bool:
