@@ -482,3 +482,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The aggregate parity script is ready for execution against LMS-Test-DB; no Test-DB result is claimed until that Oracle query has actually run.
 
 - Hardened the aggregate audit outcome: the read-only validator now exits nonzero when the exact LMS `Cases` object is unavailable or any of the three Reconcile Cases totals differs from the captured UI baseline, rather than merely printing a warning. GitHub Actions workflow run 493 at commit `a143adf5051a365b63f8737a3ab3429ab25115ea`: Ruff passed; **461 tests passed, 18 subtests passed**.
+
+
+### Reconcile Cases captured-filter safety boundary — 2026-12-30
+
+- Reconciled the captured UI controls against the current query: Circle, Division, Sub-Division, Reference No, aggregate amount filters and supported sorting have mapped paths; Party Office, source-row Deferred Date ranges, non-Court authority scope, and disabling the Still Deferred positive-balance scope do not yet have verified semantics.
+- Added deterministic pre-LLM clarification guards for those unsupported control requests. They do not execute a guessed query or touch the database. Ordinary Reconcile Cases searches and verified geography/reference filters remain eligible.
+- Corrected the report projection comment: the dedicated CIBS query supplies the captured 13 data columns; aggregate source semantics remain subject to the LMS-Test-DB comparison.
+- GitHub Actions workflow run 497 at commit `43b34018e7c31d3ae2bc58368d65883a39d0fdf8`: Ruff passed; **464 tests passed, 22 subtests passed**.
+- Test-DB parity is still pending execution of the read-only aggregate audit; the captured UI baseline is not treated as a confirmed match.
