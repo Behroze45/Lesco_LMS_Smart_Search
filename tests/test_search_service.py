@@ -2292,3 +2292,28 @@ class TestReportProjectionCompleteness(unittest.TestCase):
                     ("case", "unmapped_original_ui_column"),
                 ),
             )
+
+    def test_report_projection_rejects_missing_base_result_table(self):
+        from app.search.service import _apply_oracle_case_report_screen
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Advocate result",
+                    base_entity="advocate",
+                    columns=[FieldReference(entity="advocate", field="name")],
+                )
+            ],
+            explanation="Base entity mismatch regression.",
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "no result table for base entity 'case'",
+        ):
+            _apply_oracle_case_report_screen(
+                plan,
+                title="Case Details",
+                base_entity="case",
+                screen_fields=(("case", "case_number"),),
+            )
