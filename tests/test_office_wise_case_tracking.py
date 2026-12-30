@@ -3,7 +3,6 @@ from sqlalchemy.dialects import oracle
 
 from app.reports.office_wise_case_tracking import (
     build_area_office_tracking_statement,
-    directions_awaited_predicate,
     latest_proceeding_subquery,
     normalize_office_tracking_row,
 )
@@ -49,24 +48,25 @@ def test_office_tracking_statement_uses_office_address_and_separate_direction_ag
     compiled = statement.compile(dialect=oracle.dialect())
     sql = str(compiled)
     assert "OFFICEADDRESS" in sql.upper()
-    assert "DIRECTIONCASES" in sql.upper()
-    assert "ACTIONBYOFFICEID" in sql.upper()
+    assert "DIRECTIONCASES" not in sql.upper()
+    assert "DIRECTIONS_AWAITED" in sql.upper()
     assert "SUBDIVISIONCODE" in sql.upper()
     assert compiled.params.get("OfficeCode_1") == 11561
     assert "ROW_NUMBER() OVER" in sql.upper()
 
 
-def test_directions_awaited_excludes_only_complied_and_requires_active():
-    _, _, _, directions = _tables()
-    predicate = directions_awaited_predicate(directions)
+def test_directions_awaited_is_explicitly_unknown_until_mapping_is_verified():
+    offices, cases, proceedings, directions = _tables()
+    statement = build_area_office_tracking_statement(
+        offices, cases, proceedings, directions, office_code=11561
+    )
     sql = str(
-        predicate.compile(
+        statement.compile(
             dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
         )
     ).upper()
-    assert '"DIRECTIONCASES"."STATUS" = 1' in sql
-    assert "COMPLIED" in sql
-    assert "COMPLIANCESTATUS" in sql
+    assert "DIRECTIONCASES" not in sql
+    assert "NULL AS DIRECTIONS_AWAITED" in sql
 
 
 def test_latest_proceeding_is_ranked_per_case_by_descending_id():
@@ -81,7 +81,7 @@ def test_latest_proceeding_is_ranked_per_case_by_descending_id():
     assert '"HEARINGDATESTATUS" = 1' in sql
 
 
-def test_output_normalization_keeps_zero_direction_counts():
+def test_output_normalization_preserves_unknown_direction_counts():
     row = normalize_office_tracking_row(
         {
             "office": "Sample Office",
@@ -95,7 +95,7 @@ def test_output_normalization_keeps_zero_direction_counts():
             "directions_awaited": None,
         }
     )
-    assert row["Directions Awaited"] == 0
+    assert row["Directions Awaited"] is None
     assert row["Total"] == 67
     assert row["Unattended"] == 57
 
