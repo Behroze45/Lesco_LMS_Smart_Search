@@ -270,3 +270,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added a regression assertion for the screen title. CI workflow #368 passed: Ruff clean; 408 tests passed; 18 subtests passed.
 - Added an adapter-level SQL assertion proving that the resulting `Cases by Reference` title activates the `HearingDateStatus = 1` ranked-proceeding path. CI workflow #370 passed: Ruff clean; 408 tests passed; 18 subtests passed.
 - This closes only the title-to-adapter routing gap. Live Oracle marker uniqueness, multiple marked-row semantics, no-current-row behavior, hearing-date boundaries, and original LMS result/count parity remain open evidence gates. No live Oracle data was queried or changed.
+
+
+## 2026-12-30 — Current-proceeding marker integrity audit added
+
+- Extended `scripts/validate_oracle_case_proceedings.py` with aggregate-only checks for `HearingDateStatus`: NULL/zero/one/other distributions, marked-row references with NULL or orphan CaseId, number of cases with/without a marked row, and per-case duplicate marker groups/excess rows.
+- The audit requires the marker column to exist, fails on orphan marked rows or more than one marked row per case, and deliberately does not require every case to have a marked row (the report adapter uses a LEFT OUTER join). It does not expose case identifiers, case numbers, or proceeding business values and does not enable a registry relationship.
+- CI workflow #372 passed: Ruff clean; **408 tests passed, 18 subtests passed**.
+- Still required: run this script against the configured read-only LMS Oracle connection and inspect the aggregate output. CI validates code quality only; marker authority, original UI no-marker behavior, date boundaries, and report count parity remain unverified until Oracle/UI evidence is available.
