@@ -536,3 +536,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Relationship coverage now uses an existence check, counts source-side NULLs explicitly, and reports target-side NULL and duplicate-key metrics. This keeps each source row counted at most once while preserving evidence of target cardinality defects.
 - Added isolated in-memory regression coverage for duplicate target keys, unmatched source keys and NULLs on both sides.
 - No customer/CIBS join or searchable mapping is enabled by this audit. LMS-Test-DB execution and business-semantic/UI approval remain outstanding.
+
+
+### Reconcile Cases response-field contract — 2026-12-30
+
+- Tightened the CIBS Reconcile Cases page validator to require the address key as part of every returned row. The query already selects the address, and the user-defined result contract includes it; previously a malformed/incomplete row could pass validation without it.
+- Added a regression test proving that omission of the address field is rejected while NULL address values remain valid (presence is required; data itself may be NULL).
+- This validates response shape only; it does not claim address source completeness or authorize any new customer joins.
