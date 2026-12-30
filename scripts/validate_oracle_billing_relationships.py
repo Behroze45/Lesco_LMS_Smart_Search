@@ -77,9 +77,13 @@ def _reference_metrics(
     source_column: str,
     target: Table,
     target_column: str,
-) -> tuple[int, int, tuple[int, int, int]]:
+) -> tuple[int, int, int, tuple[int, int, int]]:
     source_key = source.c[source_column]
     target_key = target.c[target_column]
+    source_nulls = _count(
+        connection,
+        select(func.count()).select_from(source).where(source_key.is_(None)),
+    )
     non_null = _count(
         connection,
         select(func.count()).select_from(source).where(source_key.is_not(None)),
@@ -96,7 +100,7 @@ def _reference_metrics(
         .where(source_key.is_not(None), target_match),
     )
     target_duplicates = _key_metrics(connection, target, target_column)
-    return non_null, matched, target_duplicates
+    return source_nulls, non_null, matched, target_duplicates
 
 
 def _required_columns() -> dict[str, set[str]]:
@@ -227,14 +231,14 @@ def main() -> int:
 
     print("\nCandidate reference coverage:")
     for source, source_column, target, target_column in REFERENCES:
-        non_null, matched, target_duplicates = reference_results[
+        source_nulls, non_null, matched, target_duplicates = reference_results[
             (source, source_column, target, target_column)
         ]
         null_rows, groups, excess = target_duplicates
         print(
             f"  {source}.{source_column} -> {target}.{target_column}: "
-            f"non-null={non_null:,}, matched={matched:,}, "
-            f"unmatched={non_null - matched:,}; "
+            f"source NULLs={source_nulls:,}, non-null={non_null:,}, "
+            f"matched={matched:,}, unmatched={non_null - matched:,}; "
             f"target NULLs/duplicate groups/excess={null_rows:,}/{groups:,}/{excess:,}"
         )
 
