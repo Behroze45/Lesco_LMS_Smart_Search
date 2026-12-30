@@ -11,7 +11,6 @@ import streamlit as st
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.config import settings
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
