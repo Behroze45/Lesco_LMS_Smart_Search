@@ -45,6 +45,8 @@ class SQLAlchemyDataAccess:
         if self._oracle_adapter is not None:
             return self._oracle_adapter.execute_search_plan(plan, offsets=offsets)
         with self.session_scope() as session:
+            if offsets is None:
+                return execute_search_plan(session, plan)
             return execute_search_plan(session, plan, offsets=offsets)
 
 
