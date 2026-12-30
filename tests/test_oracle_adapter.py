@@ -2305,3 +2305,54 @@ def test_case_detail_report_uses_marked_current_proceeding_and_preserves_cases_w
     assert "LATEST_RANK" in sql
     assert "= 1" in sql
 
+
+
+
+def test_reconcile_cases_uses_requested_offset_for_page_two():
+    class FakeResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return []
+
+    class FakeConnection:
+        def __init__(self):
+            self.params = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def begin(self):
+            return self
+
+        def execute(self, _statement, params):
+            self.params = params
+            return FakeResult()
+
+    class FakeEngine:
+        def __init__(self):
+            self.connection = FakeConnection()
+
+        def connect(self):
+            return self.connection
+
+    adapter = _adapter()
+    engine = FakeEngine()
+    adapter._engine = engine
+    request = OracleQuery(
+        entity="case",
+        title="Reconcile Cases",
+        columns=("reference_number",),
+        limit=25,
+        offset=25,
+    )
+
+    results = adapter._execute_reconcile_cases(request)
+
+    assert results[0]["table"].rows == []
+    assert engine.connection.params["offset"] == 25
+    assert engine.connection.params["limit"] == 25
