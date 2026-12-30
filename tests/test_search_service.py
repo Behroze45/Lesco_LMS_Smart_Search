@@ -2477,3 +2477,56 @@ class TestUpToOneLacSummarySafetyBoundary(unittest.TestCase):
         self.assertIn("teen aggregate tables", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+class TestAssistantWorkReportSafetyBoundary(unittest.TestCase):
+    def test_assistant_work_report_is_recognized_and_fail_closed(self):
+        from app.search.service import _assistant_work_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query in (
+                "show assistant work report",
+                "assistant performance report for this month",
+            ):
+                clarification = _assistant_work_report_clarification(query)
+                self.assertIsNotNone(clarification)
+                self.assertIn("aggregation formula", clarification)
+
+    def test_unrelated_assistant_case_search_is_not_blocked(self):
+        from app.search.service import _assistant_work_report_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _assistant_work_report_clarification(
+                    "show cases entered by assistant Ahmed"
+                )
+            )
+
+    def test_unverified_assistant_report_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show assistant work report",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Assistant Work/Performance Report", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
