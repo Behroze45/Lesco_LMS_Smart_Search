@@ -483,13 +483,7 @@ class TestEntityIntent(unittest.TestCase):
             ("case", "document_name"),
         }
         self.assertEqual(selected, expected)
-        self.assertEqual(
-            [
-                (item.entity, item.field, item.operator, item.value)
-                for item in table.filters
-            ],
-            [("case", "case_status_id", "in", [10, 11, 18])],
-        )
+        self.assertFalse(table.filters)
         self.assertNotIn(("case", "status"), selected)
         self.assertNotIn(("case", "court_id"), selected)
         self.assertNotIn(("case", "party_office_id"), selected)
@@ -637,7 +631,13 @@ class TestEntityIntent(unittest.TestCase):
             ("case", "remaining_fee"),
         }
         self.assertEqual(selected, expected)
-        self.assertFalse(table.filters)
+        self.assertEqual(
+            [
+                (item.entity, item.field, item.operator, item.value)
+                for item in table.filters
+            ],
+            [("case", "case_status_id", "in", [10, 11, 18])],
+        )
         self.assertNotIn(("case", "status"), selected)
         self.assertNotIn(("case", "court_id"), selected)
         self.assertIn(("case", "file_number"), selected)
