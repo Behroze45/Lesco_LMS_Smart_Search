@@ -166,6 +166,27 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
                 raise ValueError("'in' requires a non-empty list.")
             names = []
             for value in values:
+                if data_type == "date":
+                    from datetime import date
+
+                    if not isinstance(value, str):
+                        raise ValueError("'in' date values must use YYYY-MM-DD strings.")
+                    try:
+                        parsed_value = date.fromisoformat(value)
+                    except ValueError:
+                        raise ValueError("'in' date values must use YYYY-MM-DD strings.") from None
+                    if parsed_value.isoformat() != value:
+                        raise ValueError("'in' date values must use YYYY-MM-DD strings.")
+                    value = parsed_value
+                elif data_type == "numeric":
+                    try:
+                        value = Decimal(str(value))
+                    except (InvalidOperation, ValueError):
+                        raise ValueError("'in' numeric values must be valid numbers.") from None
+                    if not value.is_finite():
+                        raise ValueError("'in' numeric values must be finite.")
+                elif not isinstance(value, str):
+                    raise ValueError("'in' text values must be strings.")
                 bind_index += 1
                 name = f"reconcile_filter_{bind_index}"
                 params[name] = value
