@@ -564,3 +564,9 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Replaced four direct descriptive lookup joins (authority/subtype, RO user, subdivision hierarchy, customer profile) with one-row-only lookup CTEs. Each CTE groups by its candidate lookup key and admits a key only when exactly one source row exists (`HAVING COUNT(*) = 1`).
 - This prevents duplicate lookup keys from multiplying one grouped CIBS customer into multiple result rows and inflating the aggregate count/sums. Ambiguous lookup labels become NULL rather than selecting an arbitrary source value; the underlying customer/deferment aggregates are preserved.
 - Added SQL regression coverage for all four uniqueness gates and the replacement joins. This is a fail-closed cardinality safeguard, not proof that the candidate lookup keys are semantically approved or that LMS-Test-DB totals match the original report.
+
+
+### Office-wise audit status-classification safety — 2026-12-30
+
+- Removed hardcoded `PENDING_STATUS_IDS=(2, 13)` and sample-derived status labels from the read-only Office-wise semantics audit. The audit now reports raw status IDs (and the actual `CaseStatus` lookup label when that lookup is available) plus reminder presence by status; it no longer labels cases Pending or computes a reminder subset from an unverified status list.
+- Added a regression guard against reintroducing the hardcoded classification. This corrects audit evidence quality only; Office-wise report predicates and original-controller parity remain unverified.
