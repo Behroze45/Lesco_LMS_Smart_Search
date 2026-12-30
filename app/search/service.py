@@ -467,8 +467,8 @@ def _apply_oracle_archived_cases_screen(plan: SearchPlan) -> SearchPlan:
         FilterCondition(
             entity="case",
             field="added_datetime",
-            operator="less_or_equal",
-            value=cutoff.isoformat(),
+            operator="less_than",
+            value=cutoff_exclusive,
         ),
     ]
     updated_tables = [
