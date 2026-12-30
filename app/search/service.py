@@ -676,18 +676,12 @@ def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("lms_user", "user_name"),
         ("case", "document_name"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Unattended Cases",
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
     # Developer Guide definition: Live cases (not decided/returned) with
     # counsel assigned, whose current marked hearing is missing or >3 days old.
     # The current-proceeding date predicate is enforced in the Oracle adapter
@@ -758,18 +752,12 @@ def _apply_oracle_initiated_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("subdivision_hierarchy", "circle_name"),
         ("subdivision_hierarchy", "region_name"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Initiated Cases",
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
     initiated_filters = [
         FilterCondition(
             entity="case",
@@ -846,18 +834,12 @@ def _apply_oracle_decided_cases_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "full_fee"),
         ("case", "remaining_fee"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Decided Cases",
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
     # Developer Guide decision states: Decision In Favour, Decision Against,
     # and the third terminal decision state are IDs 10, 11, and 18. Returned
     # (14) is intentionally excluded. Keep this server-authored predicate
@@ -908,18 +890,12 @@ def _apply_oracle_daily_diary_screen(plan: SearchPlan) -> SearchPlan:
         ("proceeding_case_status", "case_status_name"),
         ("case", "remarks"),
     )
-    columns_by_entity = {
-        entity_name: ORACLE_SCHEMA_REGISTRY.get_entity(entity_name)
-        for entity_name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in columns_by_entity[entity_name].fields
-            and columns_by_entity[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Daily Diary",
+        base_entity="case_proceeding",
+        screen_fields=screen_fields,
+    )
     updated_tables = [
         table.model_copy(update={"columns": columns, "title": "Daily Diary"})
         if table.base_entity == "case_proceeding"
@@ -1010,18 +986,12 @@ def _apply_oracle_court_clerk_report_screen(plan: SearchPlan) -> SearchPlan:
         ("court_clerk", "clerk_name"),
         ("court_clerk", "mobile_no"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Court Clerk Report",
+        base_entity="court_clerk",
+        screen_fields=screen_fields,
+    )
     updated_tables = [
         table.model_copy(update={"columns": columns, "title": "Court Clerk Report"})
         if table.base_entity == "court_clerk"
@@ -1057,18 +1027,12 @@ def _apply_oracle_color_wise_report_screen(plan: SearchPlan) -> SearchPlan:
         ("case", "color_code_label"),
         ("case_proceeding", "disputed_amount"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Color Wise Cases Report",
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
     updated_tables = [
         table.model_copy(
             update={"columns": columns, "title": "Color Wise Cases Report"}
@@ -1122,18 +1086,12 @@ def _apply_oracle_court_clerk_info_screen(plan: SearchPlan) -> SearchPlan:
         ("court_clerk_designation", "designation_name"),
         ("court_clerk", "mobile_no"),
     )
-    entities = {
-        name: ORACLE_SCHEMA_REGISTRY.get_entity(name)
-        for name, _ in screen_fields
-    }
-    columns = [
-        FieldReference(entity=entity_name, field=field_name)
-        for entity_name, field_name in screen_fields
-        if (
-            field_name in entities[entity_name].fields
-            and entities[entity_name].fields[field_name].displayable
-        )
-    ]
+    columns = _oracle_report_columns(
+        plan,
+        title="Court Clerk Info",
+        base_entity="court_clerk",
+        screen_fields=screen_fields,
+    )
     updated_tables = [
         table.model_copy(
             update={"columns": columns, "title": "Court Clerk Info"}
@@ -1186,6 +1144,28 @@ def _apply_oracle_case_report_screen(
         if table.base_entity == base_entity else table
         for table in plan.result_tables
     ]})
+
+
+def _oracle_report_columns(
+    plan: SearchPlan,
+    *,
+    title: str,
+    base_entity: str,
+    screen_fields: tuple[tuple[str, str], ...],
+) -> list[FieldReference]:
+    """Return a complete approved report projection or reject missing fields."""
+    projected = _apply_oracle_case_report_screen(
+        plan,
+        title=title,
+        base_entity=base_entity,
+        screen_fields=screen_fields,
+    )
+    for table in projected.result_tables:
+        if table.base_entity == base_entity:
+            return table.columns
+    raise ValueError(
+        f"Report projection has no result table for base entity {base_entity!r}."
+    )
 
 
 def _is_office_wise_tracking_request(user_query: str) -> bool:
