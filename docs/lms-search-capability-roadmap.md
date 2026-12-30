@@ -435,3 +435,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression coverage for valid typed date/number comparisons and invalid date, non-finite numeric, and non-text scalar inputs.
 - GitHub Actions workflow run 445 at commit `48bb252e79e559bdb85af44b2918773735031b5b`: Ruff passed; **443 tests passed, 18 subtests passed**.
 - This completes consistent scalar/list bind validation for the currently mapped CIBS filter fields. It does not prove the original BSS endpoint's report totals, predicates, dropdowns, export, or live Oracle data parity.
+
+
+### Oracle validation environment clarification — 2026-12-30
+
+- The configured **LMS-Test-DB** is the required Oracle integration and report-reconciliation target for development acceptance. Production/live Oracle access is not a prerequisite.
+- Keep acceptance evidence separated: CI unit/regression tests; LMS-Test-DB Oracle execution, schema, row-count and report-parity checks; production rollout checks only when deployment is authorized.
+- Do not describe missing production access as a blocker to completing test-environment validation.
