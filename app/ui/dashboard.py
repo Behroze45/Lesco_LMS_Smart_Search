@@ -224,21 +224,14 @@ st.markdown(
 def _login_screen():
     st.markdown('<div class="brand">LESCO · IT DIRECTORATE</div>', unsafe_allow_html=True)
     st.markdown('<div class="main-title">Smart Search</div>', unsafe_allow_html=True)
-    st.caption("Sign in to access the Legal Management System search workspace.")
-    with st.form("login_form"):
-        username = st.text_input("Username", placeholder="Enter username")
-        password = st.text_input("Password", type="password", placeholder="Enter password")
-        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
-    if submitted:
-        user = authenticate(username, password)
-        if user:
-            st.session_state["user"] = user
-            st.session_state["chat_id"] = None
-            st.session_state["transcript"] = []
-            st.rerun()
-        st.error("Invalid username or password.")
-    st.warning("Standalone sign-in is disabled. This workspace must be connected to the original BSS/LMS authentication session before users can access records.")
-
+    st.warning(
+        "Access is blocked until this workspace is opened through an authenticated "
+        "BSS/LMS session. Standalone sign-in is disabled; do not enter LMS credentials here."
+    )
+    st.caption(
+        "The BSS auth:sanctum session, LMS module access, role permissions and "
+        "server-side location scope must be validated before search is enabled."
+    )
 
 def _execution_snapshot(execution, clarification_context=None):
     if execution.action == "search" and execution.plan is not None:
