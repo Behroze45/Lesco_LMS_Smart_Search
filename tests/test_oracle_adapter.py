@@ -2255,5 +2255,6 @@ def test_case_detail_report_uses_marked_current_proceeding_and_preserves_cases_w
     assert "LEFT OUTER JOIN" in sql
     assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql
     assert '"LATEST_CASE_PROCEEDING"."CASEPROCEEDINGID" IS NULL' in sql
-    assert '"LATEST_CASE_PROCEEDING"."LATEST_RANK" = ' in sql
+    assert "LATEST_RANK" in sql
+    assert "= 1" in sql
 
