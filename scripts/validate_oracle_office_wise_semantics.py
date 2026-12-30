@@ -3,7 +3,7 @@
 Checks the verified Area sample against reminder-log coverage, tests the
 lowercase tbl_partiesinfo assignment population, and discovers additional
 Oracle objects/source references for Directions Awaited and Unattended.
-Only aggregate counts, status IDs, object names, and column names are emitted.
+Only aggregate counts, status IDs, object names, and column names are emitted.\nStatus IDs are not classified as Pending/Decided/Initiated without verified report predicates.
 No case titles, party/customer identifiers, reminder recipients, or free text
 are selected. No joins are enabled by this audit.
 """
@@ -22,8 +22,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core.config import settings
 
 AREA_OFFICE_CODE = 11561
-# Confirmed against the original populated Office-wise UI sample and the
-# mixed-case CaseStatus lookup. ID 2 is counted as Pending in that sample.
 METADATA_TERMS = (
     "DIRECTION", "AWAIT", "UNATTENDED", "REMINDER", "COMPLIANCE",
     "ACTION", "PARTYOFFICE", "PARTIESINFO", "OFFICEADDRESS",
