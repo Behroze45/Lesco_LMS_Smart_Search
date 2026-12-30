@@ -2222,3 +2222,37 @@ def test_unattended_report_uses_marked_current_proceeding_and_left_join():
     assert "SYSDATE - " in sql
     assert '"CASES"."CASESTATUSID" != ' in sql
     assert '"CASES"."ADVOCATEID" IS NOT NULL' in sql
+
+
+def test_case_detail_report_uses_marked_current_proceeding_and_preserves_cases_without_one():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases", metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+    )
+    proceedings = Table(
+        "CaseProceeding", metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+        Column("HearingDateStatus", Numeric),
+    )
+    request = OracleQuery(
+        entity="case",
+        title="Case Details",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+    )
+    statement = adapter._build_latest_proceeding_statement(
+        {"case": cases, "case_proceeding": proceedings}, request
+    )
+    sql = str(statement.compile(dialect=oracle.dialect())).upper()
+    assert "LEFT OUTER JOIN" in sql
+    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql
+    assert '"LATEST_CASE_PROCEEDING"."CASEPROCEEDINGID" IS NULL' in sql
+    assert '"LATEST_CASE_PROCEEDING"."LATEST_RANK" = ' in sql
+
