@@ -123,7 +123,7 @@ def format_value(value) -> str:
     return str(value)
 
 
-def search_table_records(db, table_plan):
+def search_table_records(db, table_plan, *, offset: int = 0):
     base_entity = table_plan.base_entity
     base_model = get_model(base_entity)
     required_entities = {
