@@ -136,3 +136,18 @@ def test_unattended_current_proceeding_requires_marked_row_and_stale_or_missing_
     assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = 1' in latest_sql
     assert "OFFICE_LATEST_PROCEEDING.LATEST_RANK = 1" in sql
     assert "SYSDATE - 3" in sql
+
+
+def test_initiated_requires_status_12_and_no_assigned_advocate():
+    _, cases, _, _ = _tables()
+    from app.reports.office_wise_case_tracking import case_classification_predicates
+
+    initiated, _, _ = case_classification_predicates(cases)
+    sql = str(
+        initiated.compile(
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    ).upper()
+    assert '"CASES"."CASESTATUSID" = 12' in sql
+    assert '"CASES"."ADVOCATEID" IS NULL' in sql
+    assert 'NOT IN (10, 11, 14, 18)' not in sql
