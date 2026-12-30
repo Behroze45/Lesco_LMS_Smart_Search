@@ -66,6 +66,7 @@ def test_directions_awaited_is_explicitly_unknown_until_mapping_is_verified():
         )
     ).upper()
     assert "DIRECTIONCASES" not in sql
+    assert "NULL AS BASIS" in sql
     assert "NULL AS DIRECTIONS_AWAITED" in sql
 
 
@@ -86,7 +87,7 @@ def test_output_normalization_preserves_unknown_direction_counts():
         {
             "office": "Sample Office",
             "office_code": 11561,
-            "basis": "Area",
+            "basis": None,
             "total": 67,
             "initiated": 9,
             "pending": 57,
@@ -95,6 +96,7 @@ def test_output_normalization_preserves_unknown_direction_counts():
             "directions_awaited": None,
         }
     )
+    assert row["Basis"] is None
     assert row["Directions Awaited"] is None
     assert row["Total"] == 67
     assert row["Unattended"] == 57
