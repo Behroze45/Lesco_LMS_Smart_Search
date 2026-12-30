@@ -38,12 +38,14 @@ class SQLAlchemyDataAccess:
         finally:
             session.close()
 
-    def execute_search(self, plan: SearchPlan) -> list[dict]:
-        """Execute a validated search plan using the SQLAlchemy query builder."""
+    def execute_search(
+        self, plan: SearchPlan, *, offsets: dict[int, int] | None = None
+    ) -> list[dict]:
+        """Execute a validated plan with server-side offsets per result table."""
         if self._oracle_adapter is not None:
-            return self._oracle_adapter.execute_search_plan(plan)
+            return self._oracle_adapter.execute_search_plan(plan, offsets=offsets)
         with self.session_scope() as session:
-            return execute_search_plan(session, plan)
+            return execute_search_plan(session, plan, offsets=offsets)
 
 
 data_access: DataAccess = SQLAlchemyDataAccess()
