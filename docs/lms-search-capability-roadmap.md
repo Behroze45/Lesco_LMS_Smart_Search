@@ -419,3 +419,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added a regression test asserting that a page-two request (offset 25, limit 25) reaches the SQL execution parameters unchanged.
 - GitHub Actions workflow run 437 at commit `198bf557e976a8df72bf89a85a2ea318c181dc52`: Ruff passed; **435 tests passed, 18 subtests passed**.
 - This fixes page selection in the executor; it does not establish total-count/page-count reporting, BSS API parity, or production UI pagination integration.
+
+
+### Reconcile Cases typed multi-value filters — 2026-12-30
+
+- Hardened the dedicated CIBS filter builder's `in` operator. Date lists are now parsed as strict ISO dates, numeric lists are bound as finite `Decimal` values, and text lists reject non-string values. This avoids Oracle NLS-dependent implicit date conversion and inconsistent numeric binding.
+- Added positive coverage for date and decimal lists plus negative tests for malformed dates, non-finite numbers and non-text values.
+- GitHub Actions workflow run 442 at commit `ef7a9ab78fb1468eba0f791f9520f9581e123067`: Ruff passed; **439 tests passed, 18 subtests passed**.
+- The earlier pagination correction remains verified by workflow run 437. CIBS source totals, full BSS parity, exact original filter controls and export reconciliation remain open.
