@@ -11,6 +11,7 @@ from app.search.validator import validate_search_plan
 
 def test_settings_load_configurable_query_limits():
     environment = {
+        "APP_ENV": "test",
         "DATABASE_TYPE": "sqlite",
         "QUERY_DEFAULT_LIMIT": "25",
         "QUERY_MAX_LIMIT": "75",
@@ -39,7 +40,7 @@ def test_settings_load_configurable_query_limits():
     ],
 )
 def test_settings_reject_limits_above_supported_bounds(environment, message):
-    base_environment = {"DATABASE_TYPE": "sqlite", **environment}
+    base_environment = {"APP_ENV": "test", "DATABASE_TYPE": "sqlite", **environment}
     with (
         patch.dict(os.environ, base_environment, clear=True),
         patch("app.core.config.load_dotenv"),
