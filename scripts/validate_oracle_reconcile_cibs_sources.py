@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
 import sys
+from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import text
