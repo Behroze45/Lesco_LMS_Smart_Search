@@ -238,7 +238,7 @@ Captured filters: Office Name/Code and Office Level:
 - PartyOffices has three populated subdivision codes (11724, 11751, 11752), which match 474, 921 and 293 cases respectively. This proves those subdivision codes occur in Cases, but does not establish the report's Linked head-office join.
 - The exact row grain, all-office aggregation, Unattended predicate and Directions Awaited source/formula remain unverified.
 
-**Implementation boundary:** retain the fail-closed Office-wise execution guard. The verified Area sample and its three status buckets are documented as reconciliation evidence, not generalized into a production aggregate. Do not invent Linked counts, Unattended logic or Directions Awaited.
+**Implementation boundary:** retain the fail-closed Office-wise execution guard. The verified Area sample and its three status buckets are documented as reconciliation evidence, not generalized into a production aggregate. Do not invent Linked counts, Unattended logic or Directions Awaited. The standalone query primitive now emits NULL for Directions Awaited and does not query DirectionCases until its active-status, compliance-state and office-key relationship are verified; the screenshot's zero is not treated as proof that the correct count is zero.
 
 
 ## Audit closeout — four additional reports
