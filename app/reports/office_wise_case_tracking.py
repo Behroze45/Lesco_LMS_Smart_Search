@@ -11,7 +11,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import Select, and_, case, func, literal, or_, select
+from sqlalchemy.sql import Select
+
+from sqlalchemy import and_, case, func, literal, or_, select
 
 
 # Screenshot-confirmed LMS business rules.
