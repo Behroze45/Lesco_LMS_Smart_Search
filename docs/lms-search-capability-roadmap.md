@@ -472,3 +472,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Closed an identifier-handling gap for plans that place a protected identifier inside the any_of (OR) filter group. The guard now scans both AND and OR conditions, and the legacy restore helper restores values in both groups.
 - The production identifier enforcer already preserves OR semantics and routes placeholders to Python-approved fields; added regression coverage proving a masked phone token in an OR condition is routed to the verified advocate contact field without changing the other OR condition.
 - GitHub Actions workflow run 478 at commit `f1daad3f12a276312bcf852229f50723073897c5`: Ruff passed; **457 tests passed, 18 subtests passed**.
+
+
+### Reconcile Cases aggregate parity and filter bounds — 2026-12-30
+
+- Added defensive limits inside the dedicated CIBS SQL builder: at most 100 values per `IN` predicate and at most 500 characters per text comparison, including `contains`/`starts_with`. This duplicates the public search-plan bounds at the SQL boundary so direct adapter callers cannot bypass them.
+- Added an unpaged aggregate query derived from the same CIBS report CTE, row predicates and joins. The read-only Test-DB audit script now prints actual consumer count, deferred total and outstanding total beside the captured Reconcile Cases UI snapshot (1,735,204; 145,955,660,682.10; 6,381,501,612.71), with deltas and a parity result. It prints aggregate values only, not customer identifiers.
+- Added SQL-construction and filter-bound regression tests. GitHub Actions workflow run 490 at commit `2db62593f6faf3d97b49105c2c8a896285c1b85c`: Ruff passed; **461 tests passed, 18 subtests passed**.
+- The aggregate parity script is ready for execution against LMS-Test-DB; no Test-DB result is claimed until that Oracle query has actually run.
