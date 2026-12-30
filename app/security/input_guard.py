@@ -169,7 +169,7 @@ def restore_sensitive_identifiers(
         return value
 
     for table in plan.result_tables:
-        for condition in table.filters:
+        for condition in [*table.filters, *table.any_of]:
             condition.value = restore_value(condition.value)
 
     return plan
