@@ -875,8 +875,8 @@ class TestEntityIntent(unittest.TestCase):
             {
                 ("case_status_id", "equals", 12),
                 ("advocate_id", "is_null", None),
-                ("filing_date", "less_or_equal", "2026-09-30"),
-                ("added_datetime", "less_or_equal", "2026-09-30"),
+                ("filing_date", "less_than", "2026-10-01"),
+                ("added_datetime", "less_than", "2026-10-01"),
             },
         )
         selected = {
