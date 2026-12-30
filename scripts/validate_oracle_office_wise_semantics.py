@@ -286,7 +286,126 @@ def main() -> int:
             else:
                 print("  Required tbl_partiesinfo / OfficeAddress / Cases columns unavailable.")
 
-            print("\n4. Direction and unattended candidate table counts")
+            print("\n4. Screenshot-defined Office-wise formulas — Area sample")
+            if cases is not None and {"AdvocateId", "CaseStatusId", "CaseId", "SubdivisionCode"}.issubset(columns["Cases"]):
+                not_decided_or_returned = ~cases.c.CaseStatusId.in_((10, 11, 14, 18))
+                initiated_count = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId))).where(
+                        area, not_decided_or_returned,
+                        cases.c.AdvocateId.is_(None),
+                    ),
+                )
+                pending_count = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId))).where(
+                        area, not_decided_or_returned,
+                        cases.c.AdvocateId.is_not(None),
+                    ),
+                )
+                decided_count = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId))).where(
+                        area, cases.c.CaseStatusId.in_((10, 11, 18)),
+                    ),
+                )
+                returned_count = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId))).where(
+                        area, cases.c.CaseStatusId == 14,
+                    ),
+                )
+                print(f"  Initiated (not decided/returned + AdvocateId NULL): {initiated_count}")
+                print(f"  Pending (not decided/returned + AdvocateId NOT NULL): {pending_count}")
+                print(f"  Decided (status 10, 11, 18): {decided_count}")
+                print(f"  Returned (status 14; excluded from initiated/pending): {returned_count}")
+                print("  AdvocateId zero-value count (check whether 0 is used as unassigned): "
+                      f"{_count(connection, select(func.count()).select_from(cases).where(area, cases.c.AdvocateId == 0))}")
+
+            proceedings = tables.get("CaseProceeding")
+            if proceedings is not None and {"CaseId", "CaseProceedingId", "DateOfHearing"}.issubset(columns["CaseProceeding"]):
+                latest_ids = (
+                    select(
+                        proceedings.c.CaseId,
+                        func.max(proceedings.c.CaseProceedingId).label("latest_id"),
+                    )
+                    .where(proceedings.c.CaseId.is_not(None))
+                    .group_by(proceedings.c.CaseId)
+                    .subquery()
+                )
+                latest = latest_ids.join(
+                    proceedings,
+                    proceedings.c.CaseProceedingId == latest_ids.c.latest_id,
+                )
+                latest_area = latest.join(cases, proceedings.c.CaseId == cases.c.CaseId)
+                pending_rule = (
+                    cases.c.SubdivisionCode == AREA_OFFICE_CODE,
+                    ~cases.c.CaseStatusId.in_((10, 11, 14, 18)),
+                    cases.c.AdvocateId.is_not(None),
+                )
+                latest_no_hearing = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(latest_area)
+                    .where(*pending_rule, proceedings.c.DateOfHearing.is_(None)),
+                )
+                latest_old_hearing = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(latest_area)
+                    .where(
+                        *pending_rule,
+                        proceedings.c.DateOfHearing.is_not(None),
+                        proceedings.c.DateOfHearing < (func.sysdate() - 3),
+                    ),
+                )
+                latest_recent_hearing = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(latest_area)
+                    .where(
+                        *pending_rule,
+                        proceedings.c.DateOfHearing.is_not(None),
+                        proceedings.c.DateOfHearing >= (func.sysdate() - 3),
+                    ),
+                )
+                print("  Latest proceeding chosen by MAX(CaseProceedingId) — verify against LMS ordering:")
+                print(f"    Pending with no latest hearing date: {latest_no_hearing}")
+                print(f"    Pending with latest hearing date >3 days old: {latest_old_hearing}")
+                print(f"    Pending with latest hearing date within 3 days: {latest_recent_hearing}")
+            else:
+                print("  CaseProceeding latest-hearing test blocked: expected columns unavailable.")
+
+            directions = tables.get("DirectionCases")
+            if directions is not None:
+                direction_columns = columns["DirectionCases"]
+                if "Status" in direction_columns:
+                    status_counts = connection.execute(
+                        select(directions.c.Status, func.count())
+                        .group_by(directions.c.Status).order_by(directions.c.Status)
+                    ).all()
+                    print(f"  DirectionCases.Status distribution: {status_counts}")
+                if "ComplianceStatus" in direction_columns:
+                    compliance_counts = connection.execute(
+                        select(directions.c.ComplianceStatus, func.count())
+                        .group_by(directions.c.ComplianceStatus)
+                        .order_by(directions.c.ComplianceStatus)
+                    ).all()
+                    print(f"  DirectionCases.ComplianceStatus distribution: {compliance_counts}")
+                if "ActionByOfficeId" in direction_columns:
+                    print("  DirectionCases.ActionByOfficeId non-null: "
+                          f"{_count(connection, select(func.count()).select_from(directions).where(directions.c.ActionByOfficeId.is_not(None)))}")
+                    for target_name, target_col in (("OfficeAddress", "OfficeAddressId"), ("Offices", "OfficeId")):
+                        target = tables.get(target_name)
+                        if target is not None and target_col in columns[target_name]:
+                            matched = _count(
+                                connection,
+                                select(func.count()).select_from(
+                                    directions.join(target, directions.c.ActionByOfficeId == target.c[target_col])
+                                ),
+                            )
+                            print(f"  ActionByOfficeId matches {target_name}.{target_col}: {matched}")
+            print("\n5. Direction and unattended candidate table counts")
             for name in (
                 "DirectionCases", "DirectionCaseActions",
                 "PartyOfficeInstructions", "MultiOfcCases",
@@ -299,7 +418,7 @@ def main() -> int:
                     )
                     print(f"  {name}: {count} rows")
 
-            print("\n5. Stored source references visible to this LMS account")
+            print("\n6. Stored source references visible to this LMS account")
             try:
                 refs = _source_references(connection, owner)
                 if refs:
@@ -310,7 +429,7 @@ def main() -> int:
             except SQLAlchemyError as error:
                 print(f"  ALL_SOURCE unavailable: {type(error).__name__}: {error}")
 
-            print("\n6. Case metadata coverage")
+            print("\n7. Case metadata coverage")
             if cases is not None and "PartiesInfo" in columns["Cases"]:
                 populated = _count(
                     connection,
