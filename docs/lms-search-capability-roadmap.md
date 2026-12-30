@@ -543,3 +543,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Tightened the CIBS Reconcile Cases page validator to require the address key as part of every returned row. The query already selects the address, and the user-defined result contract includes it; previously a malformed/incomplete row could pass validation without it.
 - Added a regression test proving that omission of the address field is rejected while NULL address values remain valid (presence is required; data itself may be NULL).
 - This validates response shape only; it does not claim address source completeness or authorize any new customer joins.
+
+
+### Reconcile Cases last-deferment dimension consistency — 2026-12-30
+
+- Corrected the grouped CIBS row so its displayed/reference-filter and subdivision dimensions are selected from the same maximum DOC_ID rank already used to identify the last authority/RO record. Plain MAX(REFERENCE_NO) and MAX(SUBDIV_CODE) could independently select values from unrelated deferment rows for the same customer.
+- Used Oracle KEEP (DENSE_RANK LAST ORDER BY DOC_ID) aggregates and added SQL regression assertions. No new join, source field, or report predicate was introduced.
+- This aligns dimensions with the existing last-document selection; it does not independently prove that DOC_ID is the original LMS definition of “latest”, resolve duplicate DOC_ID ties, or close the LMS-Test-DB aggregate parity gate.
