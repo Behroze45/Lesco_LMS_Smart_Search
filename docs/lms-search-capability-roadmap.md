@@ -286,3 +286,9 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added adapter-level regression coverage that compiles the SQL for all eight exact titles and verifies the `HearingDateStatus = 1` filter, ranked current-proceeding source, and LEFT OUTER join are activated for each.
 - CI workflow #375 passed: Ruff clean; **409 tests passed, 18 subtests passed**.
 - This closes the code-level title/allowlist mismatch risk for these projections. It does not validate live marker integrity or source report semantics; run the aggregate Oracle audit before claiming report parity.
+
+
+### Marker audit null-reference fail-closed correction — 2026-12-30
+
+- Tightened the read-only current-proceeding audit: a row marked `HearingDateStatus = 1` with a NULL `CaseId` now fails validation, just like an orphan reference or multiple marked rows for one case. Previously it was counted and reported but not included in the fail-closed integrity condition.
+- CI workflow #377 passed: Ruff clean; **409 tests passed, 18 subtests passed**.
