@@ -570,3 +570,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 
 - Removed hardcoded `PENDING_STATUS_IDS=(2, 13)` and sample-derived status labels from the read-only Office-wise semantics audit. The audit now reports raw status IDs (and the actual `CaseStatus` lookup label when that lookup is available) plus reminder presence by status; it no longer labels cases Pending or computes a reminder subset from an unverified status list.
 - Added a regression guard against reintroducing the hardcoded classification. This corrects audit evidence quality only; Office-wise report predicates and original-controller parity remain unverified.
+
+
+### Office-wise current-proceeding audit alignment — 2026-12-30
+
+- Corrected the read-only Office-wise semantics audit to identify the current hearing using the LMS `HearingDateStatus=1` marker, rather than taking `MAX(CaseProceedingId)` across all historical proceedings.
+- The audit now reports marked-current cases, cases with multiple marked rows, Area cases without a marked current row, and missing/stale/recent dates on the marked row. It no longer applies the unverified Pending classification to these proceeding metrics.
+- Added regression coverage to prevent reintroducing latest-history selection or the unverified Pending subset.
+- This aligns audit evidence with the known LMS current-proceeding marker; Office-wise report/controller parity and LMS-Test-DB execution remain outstanding.
