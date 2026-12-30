@@ -329,6 +329,8 @@ def validate_reconcile_page(
         raise ValueError("CIBS Reconcile Cases returned an unexpected page number.")
     if pagination.get("per_page") != expected_per_page:
         raise ValueError("CIBS Reconcile Cases returned an unexpected page size.")
+    if len(data) > expected_per_page:
+        raise ValueError("CIBS Reconcile Cases returned more rows than the requested page size.")
     required = {
         "customer_id", "reference_no", "customer_name", "address", "circle", "division", "sub_division",
         "orders", "court_orders", "first_deferral_date", "last_deferral_date",
@@ -336,11 +338,23 @@ def validate_reconcile_page(
         "outstanding_deferred", "last_authority_type", "last_authority",
         "last_authority_name", "last_ro_name", "last_authority_type_name",
     }
+    seen_customer_ids: set[str] = set()
     for index, row in enumerate(data):
         if not isinstance(row, dict) or not required.issubset(row):
             raise ValueError(
                 f"CIBS Reconcile Cases row {index} is missing required source fields."
             )
+        customer_id = row["customer_id"]
+        if customer_id is None or str(customer_id).strip() == "":
+            raise ValueError(
+                f"CIBS Reconcile Cases row {index} has no customer source identity."
+            )
+        normalized_customer_id = str(customer_id).strip()
+        if normalized_customer_id in seen_customer_ids:
+            raise ValueError(
+                "CIBS Reconcile Cases page contains duplicate customer source identities."
+            )
+        seen_customer_ids.add(normalized_customer_id)
         normalize_reconcile_amounts(row)
     return data
 
