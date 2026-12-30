@@ -1434,6 +1434,7 @@ class TestOracleCasesByReferenceScreen(unittest.TestCase):
         from app.search.service import _apply_oracle_cases_by_reference_screen
 
         expanded = _apply_oracle_cases_by_reference_screen(self._plan())
+        self.assertEqual(expanded.result_tables[0].title, "Cases by Reference")
         actual = {
             (item.entity, item.field)
             for item in expanded.result_tables[0].columns
