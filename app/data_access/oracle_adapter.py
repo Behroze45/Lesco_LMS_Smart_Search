@@ -1380,13 +1380,26 @@ class OracleReadOnlyDataAccess:
         if not {"case", "case_proceeding"}.issubset(tables):
             raise ValueError("Latest-proceeding search requires case and proceeding tables.")
         cases, proceedings = tables["case"], tables["case_proceeding"]
-        ranked = select(
+        unattended_report = (
+            request.entity == "case"
+            and "unattended cases" in request.title.casefold()
+        )
+        ranked_statement = select(
             *proceedings.c,
             func.row_number().over(
                 partition_by=self._column(proceedings, "CaseId"),
                 order_by=self._column(proceedings, "CaseProceedingId").desc(),
             ).label("__latest_rank"),
-        ).subquery(quoted_name("latest_case_proceeding", True))
+        )
+        if unattended_report:
+            # The LMS marks the current hearing explicitly. Rank only marked
+            # rows; do not substitute MAX(CaseProceedingId) across all history.
+            ranked_statement = ranked_statement.where(
+                self._column(proceedings, "HearingDateStatus") == 1
+            )
+        ranked = ranked_statement.subquery(
+            quoted_name("latest_case_proceeding", True)
+        )
 
         # CaseProceeding is joined through its ranked latest-row subquery.
         # Lookups attached to Cases and lookups attached to the latest
@@ -1473,16 +1486,29 @@ class OracleReadOnlyDataAccess:
                     f"result_{index}"
                 )
             )
-        statement = (
-            select(*selected)
-            .select_from(
-                cases.join(
-                    ranked,
-                    self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
+        case_proceeding_join = (
+            cases.outerjoin(
+                ranked,
+                self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
+            )
+            if unattended_report
+            else cases.join(
+                ranked,
+                self._column(cases, "CaseId") == self._column(ranked, "CaseId"),
+            )
+        )
+        statement = select(*selected).select_from(case_proceeding_join)
+        if unattended_report:
+            hearing_date = self._column(ranked, "DateOfHearing")
+            statement = statement.where(
+                or_(
+                    self._column(ranked, "CaseProceedingId").is_(None),
+                    hearing_date.is_(None),
+                    hearing_date < (func.sysdate() - 3),
                 )
             )
-            .where(self._column(ranked, "__latest_rank") == 1)
-        )
+        else:
+            statement = statement.where(self._column(ranked, "__latest_rank") == 1)
         joined_entities = {"case", "case_proceeding"}
         for relationship in ordered_relationships:
             left = (
