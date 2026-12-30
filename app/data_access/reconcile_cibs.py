@@ -211,7 +211,6 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
             from datetime import date
             value = date.fromisoformat(value)
         if data_type == "numeric":
-            from decimal import Decimal
             value = Decimal(str(value))
         bind_index += 1
         name = f"reconcile_filter_{bind_index}"
