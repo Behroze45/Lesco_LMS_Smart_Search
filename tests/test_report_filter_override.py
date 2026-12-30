@@ -142,7 +142,7 @@ def test_decided_report_replaces_planner_status_conditions():
     ).result_tables[0]
 
     assert _conditions(table.filters) == {
-        ("case", "case_status_id", "in", [10, 11, 18]),
+        ("case", "case_status_id", "in", (10, 11, 18)),
         ("case", "plaintiff", "contains", "Ali"),
     }
     assert table.any_of == [unrelated]
