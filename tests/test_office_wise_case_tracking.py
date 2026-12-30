@@ -98,3 +98,37 @@ def test_output_normalization_keeps_zero_direction_counts():
     assert row["Directions Awaited"] == 0
     assert row["Total"] == 67
     assert row["Unattended"] == 57
+
+
+
+def test_unattended_includes_cases_without_a_current_marked_proceeding():
+    _, cases, proceedings, _ = _tables()
+    from app.reports.office_wise_case_tracking import unattended_case_predicate
+
+    latest = latest_proceeding_subquery(proceedings)
+    predicate = unattended_case_predicate(cases, latest)
+    sql = str(
+        predicate.compile(
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    ).upper()
+    assert "LATEST_RANK" in sql
+    assert "IS NULL" in sql
+    assert "SYSDATE" in sql
+    assert '"CASES"."ADVOCATEID" IS NOT NULL' in sql
+
+
+def test_unattended_current_proceeding_requires_marked_row_and_stale_or_missing_date():
+    _, cases, proceedings, _ = _tables()
+    from app.reports.office_wise_case_tracking import unattended_case_predicate
+
+    latest = latest_proceeding_subquery(proceedings)
+    predicate = unattended_case_predicate(cases, latest)
+    sql = str(
+        predicate.compile(
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    ).upper()
+    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = 1' in sql
+    assert '"OFFICE_LATEST_PROCEEDING"."LATEST_RANK" = 1' in sql
+    assert "SYSDATE - 3" in sql
