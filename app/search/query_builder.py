@@ -160,7 +160,7 @@ def search_table_records(db, table_plan, *, offset: int = 0):
             column.desc() if sort.direction == "desc" else column.asc()
         )
 
-    query = query.distinct().limit(
+    query = query.distinct().offset(offset).limit(
         min(table_plan.limit, settings.query_max_limit)
     )
     records = query.all()
