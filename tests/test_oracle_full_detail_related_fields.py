@@ -94,8 +94,8 @@ def test_archived_cases_screen_includes_verified_case_type_code_without_guessing
     } == {
         ("case_status_id", "equals"),
         ("advocate_id", "is_null"),
-        ("filing_date", "less_or_equal"),
-        ("added_datetime", "less_or_equal"),
+        ("filing_date", "less_than"),
+        ("added_datetime", "less_than"),
     }
 
     # These are the UI's actual searchable/filterable field mappings. The
