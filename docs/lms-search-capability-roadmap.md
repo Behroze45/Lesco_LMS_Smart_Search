@@ -292,3 +292,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 
 - Tightened the read-only current-proceeding audit: a row marked `HearingDateStatus = 1` with a NULL `CaseId` now fails validation, just like an orphan reference or multiple marked rows for one case. Previously it was counted and reported but not included in the fail-closed integrity condition.
 - CI workflow #377 passed: Ruff clean; **409 tests passed, 18 subtests passed**.
+
+
+### Live Oracle CaseProceeding integrity validation — 2026-12-30
+
+- The user executed `scripts/validate_oracle_case_proceedings.py` against the configured read-only LMS Oracle connection. The aggregate-only validation completed successfully; no business values were selected or displayed and no writes were attempted.
+- Parent/child integrity: 51,066 Cases; 155,976 CaseProceeding rows; zero NULL CaseId values on either side; zero NULL or duplicate CaseProceedingId values; all 155,976 proceeding references matched an existing case; zero orphan references; INNER JOIN returned exactly 155,976 rows. All 51,066 cases have at least one proceeding.
+- Current marker distribution: 51,065 rows have `HearingDateStatus = 1`; 104,911 have `= 0`; no NULL or other marker values. All 51,065 marked rows match an existing case. There are no cases with multiple marked rows. Exactly one case has no marked current proceeding.
+- Result: live Oracle key integrity, one-to-many cardinality, and marker uniqueness/reference checks pass. The one unmarked case is valid under the existing LEFT OUTER JOIN design and must remain represented with NULL current-proceeding fields.
+- This closes the live integrity measurement for the Cases–CaseProceeding relationship and marker uniqueness. It does **not** independently prove that `HearingDateStatus = 1` is the original LMS's authoritative current-proceeding business definition, nor does it prove each report's no-marker behavior, date boundaries, or report totals. Those original-source/UI parity gates remain open.
