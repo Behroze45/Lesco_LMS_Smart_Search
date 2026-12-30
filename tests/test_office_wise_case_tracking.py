@@ -100,7 +100,6 @@ def test_output_normalization_keeps_zero_direction_counts():
     assert row["Unattended"] == 57
 
 
-
 def test_unattended_includes_cases_without_a_current_marked_proceeding():
     _, cases, proceedings, _ = _tables()
     from app.reports.office_wise_case_tracking import unattended_case_predicate
@@ -135,5 +134,5 @@ def test_unattended_current_proceeding_requires_marked_row_and_stale_or_missing_
         )
     ).upper()
     assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = 1' in latest_sql
-    assert '"OFFICE_LATEST_PROCEEDING"."LATEST_RANK" = 1' in sql
+    assert "OFFICE_LATEST_PROCEEDING.LATEST_RANK = 1" in sql
     assert "SYSDATE - 3" in sql
