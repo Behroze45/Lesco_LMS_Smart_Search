@@ -341,19 +341,28 @@ def validate_reconcile_page(
 
 
 def build_reconcile_aggregate_sql():
-    """Build an unpaged aggregate using the exact report row-selection query."""
+    """Build an unpaged aggregate using the exact report joins and row filters."""
     sql = str(RECONCILE_CASES_SQL).replace(
         "/*__RECONCILE_FILTERS__*/", ""
     ).replace(
         "/*__RECONCILE_ORDER__*/", "g.CUST_ID ASC"
     )
-    marker = "\nORDER BY\ng.CUST_ID ASC\nOFFSET :offset ROWS FETCH NEXT :limit ROWS ONLY"
-    if marker not in sql:
-        raise RuntimeError("Reconcile Cases SQL pagination marker was not found.")
-    row_query = sql.replace(marker, "", 1).strip()
-    return text(
+    select_marker = "SELECT g.CUST_ID AS customer_id,"
+    from_marker = "\nFROM grouped g"
+    select_start = sql.find(select_marker)
+    from_start = sql.find(from_marker, select_start)
+    if select_start < 0 or from_start < 0:
+        raise RuntimeError("Reconcile Cases aggregate query markers were not found.")
+    aggregate_select = (
         "SELECT COUNT(*) AS consumer_count, "
-        "SUM(report_rows.deferred_amount) AS deferred_total, "
-        "SUM(report_rows.outstanding_deferred) AS outstanding_total "
-        f"FROM ({row_query}) report_rows"
+        "SUM(g.DEFERRED) AS deferred_total, "
+        "SUM(g.OUTSTANDING) AS outstanding_total"
     )
+    sql = sql[:select_start] + aggregate_select + sql[from_start:]
+    pagination_marker = (
+        "\nORDER BY\ng.CUST_ID ASC\nOFFSET :offset ROWS "
+        "FETCH NEXT :limit ROWS ONLY"
+    )
+    if pagination_marker not in sql:
+        raise RuntimeError("Reconcile Cases SQL pagination marker was not found.")
+    return text(sql.replace(pagination_marker, "", 1).strip())
