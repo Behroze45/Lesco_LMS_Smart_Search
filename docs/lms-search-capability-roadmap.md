@@ -157,7 +157,7 @@ This ledger prevents metadata discovery, partial code, or unit tests from being 
 - The planner receives masked sensitive identifiers; trusted Python restores exact values only for mapped filter conditions.
 - Direct one-to-many relationships use bounded parent-key pagination and separate child retrieval; unapproved multi-hop paths remain blocked.
 - Office-wise tracking remains fail-closed while Linked-office semantics and the Directions Awaited status/source are unresolved. Its current-proceeding selector now requires CaseProceeding.HearingDateStatus = 1; this is a code correction, not report-parity acceptance.
-- Standalone authentication now rejects all local credentials; the login screen is blocked until the original BSS `auth:sanctum` session is integrated. This is fail-closed, not completed SSO. The current repository still contains SQLite runtime/test-adapter branches in configuration and data access; these remain an Oracle-only compliance gap and must be removed/reworked without weakening read-only Oracle validation.
+- Standalone authentication now rejects all local credentials; the login screen is blocked until the original BSS `auth:sanctum` session is integrated. This is fail-closed, not completed SSO. Application configuration now rejects SQLite unless `APP_ENV=test`; the test fixture uses only `sqlite:///:memory:`. SQLite ORM code remains a test adapter and is not selectable in development or production application runtime. Oracle still requires `SET TRANSACTION READ ONLY` plus SELECT-only database grants.
 
 ### External evidence required to finish without guessing
 
