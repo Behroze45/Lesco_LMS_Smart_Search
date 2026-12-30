@@ -395,3 +395,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Ordinary case searches mentioning an assistant remain unaffected. Regression tests assert the unverified report never reaches the LLM or database.
 - GitHub Actions workflow run 425 at commit `e82672cce5a91fa3f78cd3878aee0c156c92e05c`: Ruff passed; **430 tests passed, 18 subtests passed**.
 - Assistant Work Report remains open pending original source query and sample-total reconciliation.
+
+### Cases by Reference filter semantics guard — 2026-12-30
+
+- Added preflight protection for the captured Civil & Criminal Cases by Reference report when users request a single Civil/Criminal classification, Entry Date range, or Next Hearing date range. Those code mappings, date basis/boundaries, and report-specific proceeding selection remain unverified; the request now clarifies rather than guessing.
+- The default combined Civil and Criminal report remains available, and ordinary unfiltered Cases by Reference requests are not blocked. Regression tests also verify blocked filters never reach the LLM or database.
+- An initial matcher treated the report's default combined Civil-and-Criminal wording as a single-class filter; the matcher was narrowed to actual single-class intent and the regression test now covers both paths.
+- GitHub Actions workflow run 430 at commit `0e005bc35f28319371ab41a11aaba57e300fa8fe`: Ruff passed; **433 tests passed, 18 subtests passed**.
+- This guard does not close the remaining report filters, source formulas, export parity, or Oracle sample reconciliation.
