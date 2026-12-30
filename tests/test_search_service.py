@@ -2533,7 +2533,9 @@ class TestAssistantWorkReportSafetyBoundary(unittest.TestCase):
 
 class TestCasesByReferenceFilterSafetyBoundary(unittest.TestCase):
     def test_unverified_classification_and_date_filters_request_clarification(self):
-        from app.search.service import _cases_by_reference_unverified_filter_clarification
+        from app.search.service import (
+            _cases_by_reference_unverified_filter_clarification,
+        )
 
         with patch(
             "app.search.service.settings",
@@ -2552,7 +2554,9 @@ class TestCasesByReferenceFilterSafetyBoundary(unittest.TestCase):
                 self.assertIn(expected, clarification)
 
     def test_unfiltered_cases_by_reference_request_remains_available(self):
-        from app.search.service import _cases_by_reference_unverified_filter_clarification
+        from app.search.service import (
+            _cases_by_reference_unverified_filter_clarification,
+        )
 
         with patch(
             "app.search.service.settings",
