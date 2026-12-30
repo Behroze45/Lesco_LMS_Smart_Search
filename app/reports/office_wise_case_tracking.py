@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import and_, case, func, literal, or_, select
-from sqlalchemy.sql import Select
 
 
 # Screenshot-confirmed LMS business rules.
@@ -112,7 +111,7 @@ def build_area_office_tracking_statement(
     *,
     unattended_days: int = DEFAULT_UNATTENDED_DAYS,
     office_code: int | None = None,
-) -> Select:
+):
     """Build one aggregate row per OfficeAddress using SubdivisionCode.
 
     DirectionCases is independently pre-aggregated by ActionByOfficeId before
