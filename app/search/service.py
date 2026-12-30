@@ -1739,16 +1739,12 @@ def _apply_oracle_case_details_screen(
         ("subdivision_hierarchy", "subdivision_name"),
         ("case", "party_office_name"),
     )
-    columns = [
-        FieldReference(entity=entity, field=field)
-        for entity, field in screen_fields
-    ]
-    updated_tables = [
-        table.model_copy(update={"columns": columns, "title": title})
-        if table.base_entity == "case" else table
-        for table in plan.result_tables
-    ]
-    return plan.model_copy(update={"result_tables": updated_tables})
+    return _apply_oracle_case_report_screen(
+        plan,
+        title=title,
+        base_entity="case",
+        screen_fields=screen_fields,
+    )
 
 
 def _apply_oracle_full_detail_columns(plan: SearchPlan) -> SearchPlan:
