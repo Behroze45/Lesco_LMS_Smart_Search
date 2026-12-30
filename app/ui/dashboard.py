@@ -15,6 +15,7 @@ from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
+from app.ui.result_pagination import fetch_result_table_page
 
 from app.ui.persistence import (
     create_chat,
@@ -244,6 +245,10 @@ def _execution_snapshot(execution, clarification_context=None):
                     "columns": item["table"].columns,
                     "rows": item["table"].rows,
                     "limit": execution.plan.result_tables[index].limit,
+                    "has_more": (
+                        len(item["table"].rows)
+                        == execution.plan.result_tables[index].limit
+                    ),
                 }
                 for index, item in enumerate(execution.results)
             ],
@@ -261,7 +266,7 @@ def _execution_snapshot(execution, clarification_context=None):
     return snapshot
 
 
-def _render_snapshot(snapshot, turn_index):
+def _render_snapshot(snapshot, turn_index, username):
     action = snapshot.get("action")
     if action == "search":
         tables = snapshot.get("tables", [])
@@ -327,6 +332,10 @@ def _render_snapshot(snapshot, turn_index):
                 page_count = max(1, (len(frame) + page_size - 1) // page_size)
                 current_page = min(st.session_state.get(page_key, 1), page_count)
                 st.session_state[page_key] = current_page
+                chat_id = st.session_state.get("chat_id")
+                plans = st.session_state.get("search_plans", {})
+                search_plan = plans.get((chat_id, turn_index))
+                has_more = bool(table.get("has_more")) and search_plan is not None
                 first_col, previous_col, nav_status, next_col, last_col = st.columns([1, 1, 3, 1, 1])
                 with first_col:
                     if st.button("First", key=f"{page_key}_first", disabled=current_page <= 1, width="stretch"):
@@ -337,17 +346,43 @@ def _render_snapshot(snapshot, turn_index):
                         st.session_state[page_key] = current_page - 1
                         st.rerun()
                 with nav_status:
+                    page_suffix = "+" if has_more else ""
                     st.caption(
-                        f"Page {current_page} of {page_count} · "
+                        f"Page {current_page} of {page_count}{page_suffix} · "
                         f"Showing {(current_page - 1) * page_size + 1}–"
-                        f"{min(current_page * page_size, len(frame))} of {len(frame)} records"
+                        f"{min(current_page * page_size, len(frame))} of "
+                        f"{len(frame)} loaded records"
                     )
                 with next_col:
-                    if st.button("→", key=f"{page_key}_next", disabled=current_page >= page_count, width="stretch"):
-                        st.session_state[page_key] = current_page + 1
+                    can_advance = current_page < page_count or has_more
+                    if st.button("→", key=f"{page_key}_next", disabled=not can_advance, width="stretch"):
+                        if current_page >= page_count and has_more:
+                            offset = len(rows)
+                            try:
+                                with st.spinner("Loading the next result page..."):
+                                    next_result = fetch_result_table_page(
+                                        data_access, search_plan, index - 1, offset
+                                    )
+                                next_rows = next_result["table"].rows
+                                if next_rows:
+                                    rows.extend(next_rows)
+                                    table["has_more"] = (
+                                        len(next_rows) == table.get("limit")
+                                    )
+                                    st.session_state[page_key] = current_page + 1
+                                    transcript = st.session_state["transcript"]
+                                    transcript[turn_index]["response"] = snapshot
+                                    save_chat(username, chat_id, transcript)
+                                else:
+                                    table["has_more"] = False
+                                    st.info("No additional records are available.")
+                            except (SQLAlchemyError, ValueError, TypeError) as error:
+                                st.error(f"Could not load the next page: {error}")
+                        else:
+                            st.session_state[page_key] = current_page + 1
                         st.rerun()
                 with last_col:
-                    if st.button("Last", key=f"{page_key}_last", disabled=current_page >= page_count, width="stretch"):
+                    if st.button("Last", key=f"{page_key}_last", disabled=has_more or current_page >= page_count, width="stretch"):
                         st.session_state[page_key] = page_count
                         st.rerun()
                 page_frame = frame.iloc[
@@ -532,7 +567,7 @@ def main():
             if turn["response"].get("action") == "error":
                 st.error(turn["response"].get("message", "Search failed."))
             else:
-                _render_snapshot(turn["response"], turn_index)
+                _render_snapshot(turn["response"], turn_index, user["username"])
 
     prompt = st.chat_input("Ask anything about LMS records...")
     if prompt:
@@ -586,6 +621,11 @@ def main():
                         cleaned,
                         show_llm_metrics=True,
                         data_access=data_access,
+                    )
+                if execution.action == "search" and execution.plan is not None:
+                    plans = st.session_state.setdefault("search_plans", {})
+                    plans[(st.session_state["chat_id"], len(transcript) - 1)] = (
+                        execution.plan
                     )
                 if execution.action == "clarify":
                     if clarification_context is None:
