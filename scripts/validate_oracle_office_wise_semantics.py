@@ -24,15 +24,6 @@ from app.core.config import settings
 AREA_OFFICE_CODE = 11561
 # Confirmed against the original populated Office-wise UI sample and the
 # mixed-case CaseStatus lookup. ID 2 is counted as Pending in that sample.
-SAMPLE_STATUS_LABELS = {
-    2: "Pending (Written Statement)",
-    11: "Decided",
-    12: "Initiated",
-    13: "Pending",
-}
-PENDING_STATUS_IDS = (2, 13)
-DECIDED_STATUS_IDS = (11,)
-INITIATED_STATUS_IDS = (12,)
 METADATA_TERMS = (
     "DIRECTION", "AWAIT", "UNATTENDED", "REMINDER", "COMPLIANCE",
     "ACTION", "PARTYOFFICE", "PARTIESINFO", "OFFICEADDRESS",
@@ -149,8 +140,7 @@ def main() -> int:
                         .where(area).group_by(cases.c.CaseStatusId).order_by(cases.c.CaseStatusId)
                     ).all()
                     for status_id, count in status_rows:
-                        label = SAMPLE_STATUS_LABELS.get(status_id, "Unmapped status")
-                        print(f"  StatusId={status_id} ({label}): {count}")
+                        print(f"  StatusId={status_id}: {count}")
 
                 if reminders is not None and "CaseId" in columns["UnattendedReminderLog"]:
                     joined = cases.join(reminders, cases.c.CaseId == reminders.c.CaseId)
@@ -159,26 +149,7 @@ def main() -> int:
                         select(func.count(func.distinct(cases.c.CaseId)))
                         .select_from(joined).where(area),
                     )
-                    pending_with_reminders = _count(
-                        connection,
-                        select(func.count(func.distinct(cases.c.CaseId)))
-                        .select_from(joined).where(
-                            area, cases.c.CaseStatusId.in_(PENDING_STATUS_IDS)
-                        ),
-                    )
-                    pending_without_reminders = _count(
-                        connection,
-                        select(func.count(func.distinct(cases.c.CaseId)))
-                        .select_from(cases.outerjoin(
-                            reminders, cases.c.CaseId == reminders.c.CaseId
-                        )).where(
-                            area, cases.c.CaseStatusId.in_(PENDING_STATUS_IDS),
-                            reminders.c.CaseId.is_(None),
-                        ),
-                    )
                     print(f"  Distinct Area cases with any reminder log: {with_reminders}")
-                    print(f"  Pending Area cases with any reminder log: {pending_with_reminders}")
-                    print(f"  Pending Area cases without reminder log: {pending_without_reminders}")
                     if "Level" in columns["UnattendedReminderLog"]:
                         level_rows = connection.execute(
                             select(
@@ -268,7 +239,7 @@ def main() -> int:
                 for status_id, count in status_rows:
                     print(
                         f"    StatusId={status_id} "
-                        f"({SAMPLE_STATUS_LABELS.get(status_id, 'Unmapped status')}): {count}"
+                        f": {count}"
                     )
                 if reminders is not None:
                     pi_reminder = area_pi.outerjoin(
