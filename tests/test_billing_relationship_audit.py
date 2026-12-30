@@ -2,20 +2,12 @@
 
 import unittest
 
-from scripts.validate_oracle_billing_relationships import (
-    CANDIDATE_KEYS,
-    REFERENCES,
-)
+from scripts.validate_oracle_billing_relationships import _required_columns
 
 
 class BillingRelationshipAuditTests(unittest.TestCase):
     def test_required_column_inventory_retains_all_candidate_columns(self):
-        required_columns: dict[str, set[str]] = {}
-        for table_name, column_name in CANDIDATE_KEYS:
-            required_columns.setdefault(table_name, set()).add(column_name)
-        for source, source_column, target, target_column in REFERENCES:
-            required_columns.setdefault(source, set()).add(source_column)
-            required_columns.setdefault(target, set()).add(target_column)
+        required_columns = _required_columns()
 
         self.assertEqual(
             required_columns["query_file_information"],
