@@ -292,58 +292,93 @@ def main() -> int:
                       f"{_count(connection, select(func.count()).select_from(cases).where(area, cases.c.AdvocateId == 0))}")
 
             proceedings = tables.get("CaseProceeding")
-            if proceedings is not None and {"CaseId", "CaseProceedingId", "DateOfHearing"}.issubset(columns["CaseProceeding"]):
-                latest_ids = (
+            if proceedings is not None and {
+                "CaseId", "CaseProceedingId", "DateOfHearing", "HearingDateStatus"
+            }.issubset(columns["CaseProceeding"]):
+                # Current hearing is explicitly marked by the LMS flag. Do not
+                # substitute the newest historical row across all proceedings.
+                marked_rows = (
                     select(
-                        proceedings.c.CaseId,
-                        func.max(proceedings.c.CaseProceedingId).label("latest_id"),
+                        proceedings.c.CaseId.label("case_id"),
+                        func.max(proceedings.c.CaseProceedingId).label("marked_id"),
+                        func.count().label("marked_rows"),
                     )
-                    .where(proceedings.c.CaseId.is_not(None))
-                    .group_by(proceedings.c.CaseId)
-                    .subquery()
-                )
-                latest = latest_ids.join(
-                    proceedings,
-                    proceedings.c.CaseProceedingId == latest_ids.c.latest_id,
-                )
-                latest_area = latest.join(cases, proceedings.c.CaseId == cases.c.CaseId)
-                pending_rule = (
-                    cases.c.SubdivisionCode == AREA_OFFICE_CODE,
-                    ~cases.c.CaseStatusId.in_((10, 11, 14, 18)),
-                    cases.c.AdvocateId.is_not(None),
-                )
-                latest_no_hearing = _count(
-                    connection,
-                    select(func.count(func.distinct(cases.c.CaseId)))
-                    .select_from(latest_area)
-                    .where(*pending_rule, proceedings.c.DateOfHearing.is_(None)),
-                )
-                latest_old_hearing = _count(
-                    connection,
-                    select(func.count(func.distinct(cases.c.CaseId)))
-                    .select_from(latest_area)
                     .where(
-                        *pending_rule,
+                        proceedings.c.CaseId.is_not(None),
+                        proceedings.c.HearingDateStatus == 1,
+                    )
+                    .group_by(proceedings.c.CaseId)
+                    .subquery("office_marked_current")
+                )
+                marked_join = marked_rows.join(
+                    proceedings,
+                    proceedings.c.CaseProceedingId == marked_rows.c.marked_id,
+                ).join(cases, proceedings.c.CaseId == cases.c.CaseId)
+                marked_area = cases.c.SubdivisionCode == AREA_OFFICE_CODE
+                marked_count = _count(
+                    connection,
+                    select(func.count()).select_from(marked_rows),
+                )
+                duplicate_marked_cases = _count(
+                    connection,
+                    select(func.count()).select_from(marked_rows)
+                    .where(marked_rows.c.marked_rows > 1),
+                )
+                area_with_marker = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(marked_join).where(marked_area),
+                )
+                area_without_marker = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(cases)
+                    .where(
+                        marked_area,
+                        ~select(1).select_from(marked_rows).where(
+                            marked_rows.c.case_id == cases.c.CaseId
+                        ).exists(),
+                    ),
+                )
+                area_no_hearing = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(marked_join)
+                    .where(marked_area, proceedings.c.DateOfHearing.is_(None)),
+                )
+                area_old_hearing = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .select_from(marked_join)
+                    .where(
+                        marked_area,
                         proceedings.c.DateOfHearing.is_not(None),
                         proceedings.c.DateOfHearing < (func.sysdate() - 3),
                     ),
                 )
-                latest_recent_hearing = _count(
+                area_recent_hearing = _count(
                     connection,
                     select(func.count(func.distinct(cases.c.CaseId)))
-                    .select_from(latest_area)
+                    .select_from(marked_join)
                     .where(
-                        *pending_rule,
+                        marked_area,
                         proceedings.c.DateOfHearing.is_not(None),
                         proceedings.c.DateOfHearing >= (func.sysdate() - 3),
                     ),
                 )
-                print("  Latest proceeding chosen by MAX(CaseProceedingId) — verify against LMS ordering:")
-                print(f"    Pending with no latest hearing date: {latest_no_hearing}")
-                print(f"    Pending with latest hearing date >3 days old: {latest_old_hearing}")
-                print(f"    Pending with latest hearing date within 3 days: {latest_recent_hearing}")
+                print("  LMS current-proceeding marker audit (HearingDateStatus=1):")
+                print(f"    Cases with at least one marked current proceeding: {marked_count}")
+                print(f"    Cases with multiple marked current proceedings: {duplicate_marked_cases}")
+                print(f"    Area cases with a marked current proceeding: {area_with_marker}")
+                print(f"    Area cases without a marked current proceeding: {area_without_marker}")
+                print(f"    Area marked proceedings with no hearing date: {area_no_hearing}")
+                print(f"    Area marked proceedings with hearing date >3 days old: {area_old_hearing}")
+                print(f"    Area marked proceedings with hearing date within 3 days: {area_recent_hearing}")
             else:
-                print("  CaseProceeding latest-hearing test blocked: expected columns unavailable.")
+                print(
+                    "  Current-proceeding audit blocked: CaseProceeding must expose "
+                    "CaseId, CaseProceedingId, DateOfHearing, and HearingDateStatus."
+                )
 
             directions = tables.get("DirectionCases")
             if directions is not None:
