@@ -2530,3 +2530,60 @@ class TestAssistantWorkReportSafetyBoundary(unittest.TestCase):
         self.assertIn("Assistant Work/Performance Report", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+class TestCasesByReferenceFilterSafetyBoundary(unittest.TestCase):
+    def test_unverified_classification_and_date_filters_request_clarification(self):
+        from app.search.service import _cases_by_reference_unverified_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            cases = {
+                "show only civil cases by reference": "Civil/Criminal",
+                "cases by reference with entry date between 2026-01-01 and 2026-01-31": "Entry Date",
+                "cases by reference with next hearing date after 2026-01-01": "Next Hearing",
+            }
+            for query, expected in cases.items():
+                clarification = _cases_by_reference_unverified_filter_clarification(
+                    query
+                )
+                self.assertIsNotNone(clarification)
+                self.assertIn(expected, clarification)
+
+    def test_unfiltered_cases_by_reference_request_remains_available(self):
+        from app.search.service import _cases_by_reference_unverified_filter_clarification
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _cases_by_reference_unverified_filter_clarification(
+                    "show civil and criminal cases by reference"
+                )
+            )
+
+    def test_unverified_cases_by_reference_filter_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show cases by reference with entry date between 2026-01-01 and 2026-01-31",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Entry Date", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
