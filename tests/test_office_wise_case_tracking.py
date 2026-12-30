@@ -73,7 +73,7 @@ def test_latest_proceeding_is_ranked_per_case_by_descending_id():
     _, _, proceedings, _ = _tables()
     sql = str(
         latest_proceeding_subquery(proceedings).select().compile(
-            dialect=oracle.dialect()
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
         )
     ).upper()
     assert "PARTITION BY" in sql
