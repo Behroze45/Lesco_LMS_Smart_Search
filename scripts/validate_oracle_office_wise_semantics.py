@@ -106,6 +106,74 @@ def main() -> int:
                 if hits or name_hit:
                     print(f"  {name}: {','.join(hits) if hits else '(table-name match)'}")
 
+            print("\n2. OfficeAddress.OfficeCode cardinality and case-code coverage")
+            if (
+                addresses is not None and cases is not None
+                and "OfficeCode" in columns["OfficeAddress"]
+                and "SubdivisionCode" in columns["Cases"]
+            ):
+                office_codes = (
+                    select(
+                        addresses.c.OfficeCode.label("office_code"),
+                        func.count().label("address_rows"),
+                    )
+                    .where(addresses.c.OfficeCode.is_not(None))
+                    .group_by(addresses.c.OfficeCode)
+                    .subquery("office_code_cardinality")
+                )
+                address_rows = _count(
+                    connection, select(func.count()).select_from(addresses)
+                )
+                null_office_codes = _count(
+                    connection,
+                    select(func.count()).select_from(addresses)
+                    .where(addresses.c.OfficeCode.is_(None)),
+                )
+                distinct_office_codes = _count(
+                    connection,
+                    select(func.count()).select_from(office_codes),
+                )
+                duplicate_office_groups = _count(
+                    connection,
+                    select(func.count()).select_from(office_codes)
+                    .where(office_codes.c.address_rows > 1),
+                )
+                duplicate_office_excess = _count(
+                    connection,
+                    select(func.coalesce(func.sum(office_codes.c.address_rows - 1), 0))
+                    .where(office_codes.c.address_rows > 1),
+                )
+                unmatched_case_codes = _count(
+                    connection,
+                    select(func.count(func.distinct(cases.c.CaseId)))
+                    .where(
+                        cases.c.SubdivisionCode.is_not(None),
+                        ~select(1).select_from(addresses).where(
+                            addresses.c.OfficeCode == cases.c.SubdivisionCode
+                        ).exists(),
+                    ),
+                )
+                office_codes_without_cases = _count(
+                    connection,
+                    select(func.count()).select_from(office_codes)
+                    .where(
+                        ~select(1).select_from(cases).where(
+                            cases.c.SubdivisionCode == office_codes.c.office_code
+                        ).exists(),
+                    ),
+                )
+                print(f"  OfficeAddress rows: {address_rows}")
+                print(f"  NULL OfficeCode rows: {null_office_codes}")
+                print(f"  Distinct non-null OfficeCode values: {distinct_office_codes}")
+                print(
+                    "  Duplicate OfficeCode groups / excess address rows: "
+                    f"{duplicate_office_groups} / {duplicate_office_excess}"
+                )
+                print(f"  Cases with unmatched non-null SubdivisionCode: {unmatched_case_codes}")
+                print(f"  OfficeCode values with no matching Cases.SubdivisionCode: {office_codes_without_cases}")
+            else:
+                print("  OfficeCode/SubdivisionCode cardinality audit blocked: expected columns unavailable.")
+
             print("\n2. Verified Area sample — Cases status distribution")
             cases = tables.get("Cases")
             addresses = tables.get("OfficeAddress")
