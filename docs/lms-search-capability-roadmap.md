@@ -119,7 +119,7 @@ The complete inventory must reconcile the original authenticated LMS UI with the
 - Tests added for hash-based SPA routes, same-origin navigation, and destructive/export route exclusion. They still require execution on the workstation before acceptance.
 - No module is marked complete from a schema-name match alone. UI inventory, exact source mapping, relationship integrity, query behavior, output/export columns, and report parity remain separate evidence gates.
 - The first authenticated UI capture contains 35 unique LMS routes, 500 result-column labels, 279 form labels, 94 select controls, and 182 input controls. The refreshed local mapping ledger has 1,056 rows and omits dropdown option values to avoid redistributing large personal-name lists.
-- Offline exact-case candidate-to-schema validation is prepared in `scripts/reconcile_lms_ui_oracle_schema.py`. It requires the local mapping CSV and the metadata-only Oracle JSON export; it verifies physical column existence only and does not approve business semantics or exposure. Full physical comparison remains pending because the JSON export itself has not been attached to this audit session.
+- Offline exact-case candidate-to-schema validation is prepared in `scripts/reconcile_lms_ui_oracle_schema.py`. It requires the local mapping CSV and the metadata-only Oracle JSON export; it verifies physical column existence only and does not approve business semantics or exposure. The metadata-only JSON export was subsequently located and reconciled; see the 2026-12-30 UI/Oracle checkpoint below and `docs/lms-ui-oracle-audit-2026-12-30.md`.
 
 ## Verified UI/Oracle reconciliation checkpoint — 2026-12-30
 
