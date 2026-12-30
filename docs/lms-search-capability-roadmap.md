@@ -528,3 +528,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Extended each candidate-reference audit to count NULL source keys explicitly, in addition to non-NULL, matched and unmatched source rows and target-side NULL/duplicate metrics.
 - Added an in-memory regression test covering a NULL source key, an unmatched key, a duplicate target key and a NULL target key. Corrected the candidate-key report heading to reflect the three reported metrics.
 - This is still a read-only structural audit, not relationship approval. LMS-Test-DB execution and original UI/source-semantic reconciliation remain open.
+
+
+### Consumer/CIBS relationship audit cardinality correction — 2026-12-30
+
+- Corrected scripts/validate_oracle_consumer_cibs.py: its prior inner-join count could multiply matched source rows when a candidate target key had duplicates, overstating matches and understating unmatched rows.
+- Relationship coverage now uses an existence check, counts source-side NULLs explicitly, and reports target-side NULL and duplicate-key metrics. This keeps each source row counted at most once while preserving evidence of target cardinality defects.
+- Added isolated in-memory regression coverage for duplicate target keys, unmatched source keys and NULLs on both sides.
+- No customer/CIBS join or searchable mapping is enabled by this audit. LMS-Test-DB execution and business-semantic/UI approval remain outstanding.
