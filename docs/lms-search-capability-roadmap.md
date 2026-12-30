@@ -499,3 +499,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added a registry-to-SQL parity test over every dedicated Reconcile Cases SQL filter/sort field, ensuring each is present in the Case registry and explicitly filterable/sortable. Added aggregate-query coverage confirming the same report dimension joins are retained and pagination is removed for whole-result totals.
 - GitHub Actions workflow run 502 at commit `431a9803a759fd41ca9fac676cddb304af9ccdf1`: Ruff passed; **467 tests passed, 22 subtests passed**.
 - The read-only aggregate comparison remains prepared for LMS-Test-DB; its output has not been supplied/executed in this development session, so report-total parity remains open.
+
+
+### Consumer Profile primary-key evidence correction — 2026-12-30
+
+- Reconciled the existing Consumer Profile mapping against the user's supplied LMS-Test-DB Oracle metadata export and constraint inventory. `TBL_CUSTOMERS.CUSTOMERID` is an enabled, validated PRIMARY KEY with a valid unique index; the prior `candidate_key_not_declared_primary_key` annotation was stale.
+- Updated the Oracle entity manifest to `key_review="declared_primary_key"` and changed the regression test to assert the verified key status. The mapping already contains all 19 physical columns recorded for `TBL_CUSTOMERS`; this correction does not expand field exposure or add a customer join.
+- Consumer search remains exact-identifier anchored (Reference No or Customer ID) to protect the multi-million-row source. The other five UI identity modes, additional customer/billing report sources, data-owner/privacy approval, and field-level role permissions remain open; no unsupported lookup or join was enabled.
+- GitHub Actions validation for this change is pending.
