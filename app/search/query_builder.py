@@ -175,11 +175,26 @@ def search_table_records(db, table_plan, *, offset: int = 0):
     return SearchResultTable(columns=headers, rows=rows)
 
 
-def execute_search_plan(db, plan: SearchPlan):
+def execute_search_plan(
+    db, plan: SearchPlan, *, offsets: dict[int, int] | None = None
+):
+    offsets = offsets or {}
+    if any(
+        not isinstance(index, int)
+        or index < 0
+        or not isinstance(offset, int)
+        or offset < 0
+        for index, offset in offsets.items()
+    ):
+        raise ValueError("Result-table offsets must be non-negative integers.")
+    if any(index >= len(plan.result_tables) for index in offsets):
+        raise ValueError("Result-table offset index is outside the search plan.")
     return [
         {
             "title": table_plan.title,
-            "table": search_table_records(db, table_plan),
+            "table": search_table_records(
+                db, table_plan, offset=offsets.get(index, 0)
+            ),
         }
-        for table_plan in plan.result_tables
+        for index, table_plan in enumerate(plan.result_tables)
     ]
