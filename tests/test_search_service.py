@@ -2439,7 +2439,7 @@ class TestUpToOneLacSummarySafetyBoundary(unittest.TestCase):
             ):
                 clarification = _up_to_1_lac_summary_clarification(query)
                 self.assertIsNotNone(clarification)
-                self.assertIn("three aggregate tables", clarification)
+                self.assertIn("teen aggregate tables", clarification)
 
     def test_detail_request_is_not_blocked_as_summary(self):
         from app.search.service import _up_to_1_lac_summary_clarification
@@ -2474,6 +2474,6 @@ class TestUpToOneLacSummarySafetyBoundary(unittest.TestCase):
 
         self.assertEqual(outcome.action, "clarify")
         self.assertIsNone(outcome.plan)
-        self.assertIn("three aggregate tables", outcome.clarification_question)
+        self.assertIn("teen aggregate tables", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
