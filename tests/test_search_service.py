@@ -2264,3 +2264,31 @@ def test_initiated_cases_applies_status_and_unassigned_advocate_rules():
         ("case_status_id", "equals", 12),
         ("advocate_id", "is_null", None),
     }
+
+class TestReportProjectionCompleteness(unittest.TestCase):
+    def test_report_projection_rejects_unmapped_ui_columns_instead_of_dropping_them(self):
+        from app.search.service import _apply_oracle_case_report_screen
+
+        plan = SearchPlan(
+            result_tables=[
+                ResultTablePlan(
+                    title="Report",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="case_number")],
+                )
+            ],
+            explanation="Projection completeness regression.",
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            r"case\.unmapped_original_ui_column",
+        ):
+            _apply_oracle_case_report_screen(
+                plan,
+                title="Report",
+                screen_fields=(
+                    ("case", "case_number"),
+                    ("case", "unmapped_original_ui_column"),
+                ),
+            )
