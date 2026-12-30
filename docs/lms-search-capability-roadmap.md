@@ -465,3 +465,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 
 - Follow-up UI hardening persists page-fetch errors and end-of-results notices in the chat snapshot so feedback survives Streamlit reruns. Exports are explicitly labelled as loaded-row exports rather than implying a full-result download.
 - GitHub Actions workflow run 473 at commit `a81fe6cbf5f2b5e1cf1a71ee7d7235b827db9dcc`: Ruff passed; **455 tests passed, 18 subtests passed**.
+
+
+### Sensitive identifiers in OR filter conditions — 2026-12-30
+
+- Closed an identifier-handling gap for plans that place a protected identifier inside the any_of (OR) filter group. The guard now scans both AND and OR conditions, and the legacy restore helper restores values in both groups.
+- The production identifier enforcer already preserves OR semantics and routes placeholders to Python-approved fields; added regression coverage proving a masked phone token in an OR condition is routed to the verified advocate contact field without changing the other OR condition.
+- GitHub Actions workflow run 478 at commit `f1daad3f12a276312bcf852229f50723073897c5`: Ruff passed; **457 tests passed, 18 subtests passed**.
