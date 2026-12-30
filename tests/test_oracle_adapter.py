@@ -1909,9 +1909,12 @@ def test_cases_by_reference_uses_null_labels_without_selecting_unverified_ids():
         {"case": cases, "case_proceeding": proceedings},
         request,
     )
-    sql = str(statement.compile(dialect=oracle.dialect()))
+    sql = str(statement.compile(dialect=oracle.dialect())).upper()
 
-    assert sql.count("NULL AS result_") == 6
+    # The screen title must activate the current-proceeding marker path.
+    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql
+    assert "LATEST_CASE_PROCEEDING" in sql
+    assert sql.count("NULL AS RESULT_") == 6
     assert '"Cases"."CaseType"' not in sql
     assert '"Cases"."OfficeId"' not in sql
     assert '"Cases"."CourtId"' not in sql
