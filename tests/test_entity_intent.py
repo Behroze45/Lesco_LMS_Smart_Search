@@ -309,6 +309,10 @@ class TestEntityIntent(unittest.TestCase):
                 "app.search.entity_intent.settings",
                 SimpleNamespace(database_type="oracle"),
             ),
+            patch(
+                "app.search.service._three_months_before",
+                return_value=date(2026, 9, 30),
+            ),
             patch("app.search.service.validate_search_plan"),
             patch("app.search.service.ask_ollama", return_value=response),
         ):
