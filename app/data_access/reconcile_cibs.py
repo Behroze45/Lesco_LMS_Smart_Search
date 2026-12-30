@@ -12,6 +12,8 @@ CIBS_DEFERMENTS_TABLE = "TBL_CIBS_DEFERMENTS"
 CIBS_WITHDRAWALS_TABLE = "TBL_CIBS_DEFER_WITHDRAWALS"
 CIBS_USERS_TABLE = "TBL_CIBS_USERS"
 CIBS_CUSTOMERS_TABLE = "TBL_CUSTOMERS"
+MAX_RECONCILE_IN_VALUES = 100
+MAX_RECONCILE_TEXT_LENGTH = 500
 
 RECONCILE_CASES_SQL = text("""
 WITH grouped AS (
@@ -164,6 +166,10 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
             values = item.value
             if not isinstance(values, (list, tuple)) or not values:
                 raise ValueError("'in' requires a non-empty list.")
+            if len(values) > MAX_RECONCILE_IN_VALUES:
+                raise ValueError(
+                    f"'in' supports at most {MAX_RECONCILE_IN_VALUES} values."
+                )
             names = []
             for value in values:
                 if data_type == "date":
@@ -195,6 +201,10 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
         if operator in {"contains", "starts_with"}:
             if data_type != "text" or not isinstance(item.value, str):
                 raise ValueError(f"{operator} requires a text field and string value.")
+            if len(item.value) > MAX_RECONCILE_TEXT_LENGTH:
+                raise ValueError(
+                    f"Text filter values cannot exceed {MAX_RECONCILE_TEXT_LENGTH} characters."
+                )
             value = item.value.replace("!", "!!").replace("%", "!%").replace("_", "!_")
             bind_index += 1
             name = f"reconcile_filter_{bind_index}"
@@ -228,6 +238,10 @@ def build_reconcile_query_parts(filters=(), any_of=(), sort_by=()):
                 raise ValueError("Numeric filters must be finite.")
         elif not isinstance(value, str):
             raise ValueError("Text filters must use string values.")
+        elif len(value) > MAX_RECONCILE_TEXT_LENGTH:
+            raise ValueError(
+                f"Text filter values cannot exceed {MAX_RECONCILE_TEXT_LENGTH} characters."
+            )
         bind_index += 1
         name = f"reconcile_filter_{bind_index}"
         params[name] = value
