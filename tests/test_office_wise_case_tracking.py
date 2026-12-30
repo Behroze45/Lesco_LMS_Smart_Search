@@ -129,6 +129,11 @@ def test_unattended_current_proceeding_requires_marked_row_and_stale_or_missing_
             dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
         )
     ).upper()
-    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = 1' in sql
+    latest_sql = str(
+        latest.select().compile(
+            dialect=oracle.dialect(), compile_kwargs={"literal_binds": True}
+        )
+    ).upper()
+    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = 1' in latest_sql
     assert '"OFFICE_LATEST_PROCEEDING"."LATEST_RANK" = 1' in sql
     assert "SYSDATE - 3" in sql
