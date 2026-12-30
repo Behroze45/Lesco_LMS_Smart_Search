@@ -68,7 +68,11 @@ def main() -> int:
 
         expected_columns = {
             CASE_TABLE: {CASE_ID},
-            PROCEEDING_TABLE: {PROCEEDING_ID, PROCEEDING_CASE_ID},
+            PROCEEDING_TABLE: {
+                PROCEEDING_ID,
+                PROCEEDING_CASE_ID,
+                "HearingDateStatus",
+            },
         }
         missing_columns = {}
         for table_name, expected in expected_columns.items():
@@ -178,6 +182,88 @@ def main() -> int:
             )
             cases_without_proceedings = case_rows - cases_with_proceedings
 
+            # Current-proceeding marker audit. Keep all outputs aggregate-only:
+            # no case identifiers or proceeding business values are selected.
+            marker_column = proceedings.c["HearingDateStatus"]
+            marked_proceedings = proceedings.where(marker_column == 1)
+            marked_proceeding_rows = _count(
+                connection,
+                select(func.count()).select_from(marked_proceedings),
+            )
+            marked_null_case_refs = _count(
+                connection,
+                select(func.count()).select_from(marked_proceedings).where(
+                    proceedings.c[PROCEEDING_CASE_ID].is_(None)
+                ),
+            )
+            marked_matched_rows = _count(
+                connection,
+                select(func.count()).select_from(
+                    proceedings.join(
+                        cases,
+                        proceedings.c[PROCEEDING_CASE_ID] == cases.c[CASE_ID],
+                    )
+                ).where(marker_column == 1),
+            )
+            marked_orphan_rows = marked_proceeding_rows - marked_null_case_refs - marked_matched_rows
+
+            marked_per_case = (
+                select(
+                    proceedings.c[PROCEEDING_CASE_ID].label("case_id"),
+                    func.count().label("marked_count"),
+                )
+                .select_from(
+                    proceedings.join(
+                        cases,
+                        proceedings.c[PROCEEDING_CASE_ID] == cases.c[CASE_ID],
+                    )
+                )
+                .where(marker_column == 1)
+                .group_by(proceedings.c[PROCEEDING_CASE_ID])
+                .subquery()
+            )
+            cases_with_marked_proceeding = _count(
+                connection, select(func.count()).select_from(marked_per_case)
+            )
+            duplicate_marked_groups = _count(
+                connection,
+                select(func.count()).select_from(
+                    select(marked_per_case.c.case_id)
+                    .where(marked_per_case.c.marked_count > 1)
+                    .subquery()
+                ),
+            )
+            duplicate_marked_excess = _count(
+                connection,
+                select(
+                    func.coalesce(
+                        func.sum(marked_per_case.c.marked_count - 1), 0
+                    )
+                ).where(marked_per_case.c.marked_count > 1),
+            )
+            cases_without_marked_proceeding = (
+                case_rows - cases_with_marked_proceeding
+            )
+            marker_null_rows = _count(
+                connection,
+                select(func.count()).select_from(proceedings).where(
+                    marker_column.is_(None)
+                ),
+            )
+            marker_zero_rows = _count(
+                connection,
+                select(func.count()).select_from(proceedings).where(
+                    marker_column == 0
+                ),
+            )
+            marker_other_rows = _count(
+                connection,
+                select(func.count()).select_from(proceedings).where(
+                    marker_column.is_not(None),
+                    marker_column.not_in((0, 1)),
+                ),
+            )
+
     except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
         print(
             "FAILED: Case-Proceeding read-only validation failed. "
@@ -205,6 +291,19 @@ def main() -> int:
     print(f"INNER JOIN result rows: {inner_join_rows}")
     print(f"Cases with proceedings: {cases_with_proceedings}")
     print(f"Cases without proceedings: {cases_without_proceedings}")
+    print(f"CaseProceeding.HearingDateStatus NULL rows: {marker_null_rows}")
+    print(f"CaseProceeding.HearingDateStatus = 0 rows: {marker_zero_rows}")
+    print(f"CaseProceeding.HearingDateStatus = 1 rows: {marked_proceeding_rows}")
+    print(f"CaseProceeding.HearingDateStatus outside (0, 1): {marker_other_rows}")
+    print(f"Marked proceeding rows matched to Cases: {marked_matched_rows}")
+    print(f"Marked proceeding rows with NULL CaseId: {marked_null_case_refs}")
+    print(f"Marked proceeding rows with orphan CaseId: {marked_orphan_rows}")
+    print(f"Cases with at least one marked current proceeding: {cases_with_marked_proceeding}")
+    print(f"Cases without a marked current proceeding: {cases_without_marked_proceeding}")
+    print(
+        "Cases with multiple marked current proceedings (groups/excess rows): "
+        f"{duplicate_marked_groups}/{duplicate_marked_excess}"
+    )
 
     valid = (
         case_null_ids == 0
@@ -215,6 +314,8 @@ def main() -> int:
         and unmatched_proceedings == 0
         and inner_join_rows == matched_proceedings
         and cases_with_proceedings + cases_without_proceedings == case_rows
+        and marked_orphan_rows == 0
+        and duplicate_marked_groups == 0
     )
     if not valid:
         print("REVIEW REQUIRED: One or more relationship integrity checks failed.")
@@ -225,6 +326,14 @@ def main() -> int:
     print("PASS: Every proceeding references an existing Cases row.")
     print("PASS: INNER JOIN returns exactly one row per proceeding.")
     print("PASS: Parent cases with and without proceedings are accounted for.")
+    if marked_orphan_rows == 0:
+        print("PASS: Every marked current proceeding references an existing case.")
+    if duplicate_marked_groups == 0:
+        print("PASS: No case has more than one marked current proceeding.")
+    print(
+        "Marker NULL/zero/other distributions are reported for source-semantic "
+        "review; this script does not assume every case must have a marked row."
+    )
     print("Read-only transaction guard was enabled; no writes were attempted.")
     print(
         "Validation evidence only; this script does not approve or enable "
