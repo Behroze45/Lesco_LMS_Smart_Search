@@ -1022,7 +1022,7 @@ class OracleReadOnlyDataAccess:
             "date_to_exclusive": None,
             "minimum_deferred": None,
             "sort_by": "outstanding",
-            "offset": 0,
+            "offset": request.offset,
             "limit": request.limit,
         }
         params.update(filter_params)
