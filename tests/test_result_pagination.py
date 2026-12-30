@@ -2,7 +2,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.search.schemas import FieldReference, ResultTablePlan, SearchPlan, SearchResultTable
+from app.search.schemas import (
+    FieldReference,
+    ResultTablePlan,
+    SearchPlan,
+    SearchResultTable,
+)
 from app.ui.result_pagination import fetch_result_table_page
 
 
