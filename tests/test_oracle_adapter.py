@@ -518,9 +518,10 @@ def test_search_plan_translates_to_single_entity_oracle_queries(monkeypatch):
         ]
     )
 
-    results = adapter.execute_search_plan(plan)
+    results = adapter.execute_search_plan(plan, offsets={0: 25})
 
     assert len(results) == 1
+    assert captured[0].offset == 25
     assert captured[0].entity == "case"
     assert captured[0].columns == (
         OracleFieldReference("case", "case_number"),
@@ -565,9 +566,9 @@ def test_oracle_directory_fetches_all_pages_for_party_office_screen(monkeypatch)
         ]
     )
 
-    results = adapter.execute_search_plan(plan)
+    results = adapter.execute_search_plan(plan, offsets={0: 500})
 
-    assert [request.offset for request in requests] == [0, 500]
+    assert [request.offset for request in requests] == [500, 1000]
     assert [request.limit for request in requests] == [500, 500]
     assert len(results[0]["table"].rows) == 517
     assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 1"
