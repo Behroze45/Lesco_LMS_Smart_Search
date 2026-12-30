@@ -2208,3 +2208,31 @@ class TestFeeBillsDateFilterSafety(unittest.TestCase):
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
 
+
+
+
+def test_initiated_cases_applies_status_and_unassigned_advocate_rules():
+    from app.search.service import _apply_oracle_initiated_cases_screen
+
+    plan = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Initiated Cases",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+            )
+        ],
+        explanation="Initiated Cases.",
+    )
+
+    result = _apply_oracle_initiated_cases_screen(plan)
+    table = result.result_tables[0]
+
+    assert table.title == "Initiated Cases"
+    assert {
+        (item.field, item.operator, item.value)
+        for item in table.filters
+    } == {
+        ("case_status_id", "equals", 12),
+        ("advocate_id", "is_null", None),
+    }
