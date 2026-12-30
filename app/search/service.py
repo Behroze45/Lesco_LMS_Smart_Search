@@ -586,11 +586,11 @@ def _reconcile_cases_unverified_control_clarification(
 ) -> str | None:
     """Fail closed on captured Reconcile Cases controls without verified semantics."""
     if settings.database_type != "oracle" or not re.search(
-        r"\\breconcile\\s+cases?\\b", user_query, re.IGNORECASE
+        r"\breconcile\s+cases?\b", user_query, re.IGNORECASE
     ):
         return None
 
-    if re.search(r"\\bparty\\s+office\\b", user_query, re.IGNORECASE):
+    if re.search(r"\bparty\s+office\b", user_query, re.IGNORECASE):
         return (
             "Party Office is a captured Reconcile Cases filter, but its CIBS source "
             "and office relationship are not verified. I will not substitute an "
@@ -598,9 +598,9 @@ def _reconcile_cases_unverified_control_clarification(
             "Sub-Division, or Reference No filters remain available."
         )
     if re.search(
-        r"\\b(?:deferral|deferred)\\s+date\\s+range\\b|"
-        r"\\bdeferred\\s+from\\s+\\d{4}-\\d{2}-\\d{2}\\s+"
-        r"(?:to|through|until)\\s+\\d{4}-\\d{2}-\\d{2}\\b",
+        r"\b(?:deferral|deferred)\s+date\s+range\b|"
+        r"\bdeferred\s+from\s+\d{4}-\d{2}-\d{2}\s+"
+        r"(?:to|through|until)\s+\d{4}-\d{2}-\d{2}\b",
         user_query,
         re.IGNORECASE,
     ):
@@ -612,10 +612,10 @@ def _reconcile_cases_unverified_control_clarification(
             "customer set until that source-date rule is reconciled."
         )
     if re.search(
-        r"\\b(?:include|including|show)\\b.{0,40}\\b"
-        r"(?:settled|fully\\s+released|zero\\s+outstanding)\\b|"
-        r"\\b(?:disable|turn\\s+off|off)\\b.{0,30}\\bstill\\s+deferred\\b|"
-        r"\\bwithout\\s+still\\s+deferred\\b",
+        r"\b(?:include|including|show)\b.{0,40}\b"
+        r"(?:settled|fully\s+released|zero\s+outstanding)\b|"
+        r"\b(?:disable|turn\s+off|off)\b.{0,30}\bstill\s+deferred\b|"
+        r"\bwithout\s+still\s+deferred\b",
         user_query,
         re.IGNORECASE,
     ):
@@ -626,7 +626,7 @@ def _reconcile_cases_unverified_control_clarification(
             "reconciled, so I will not silently apply the positive-only result."
         )
     if re.search(
-        r"\\b(?:department\\s+authority|authority\\s+type\\s*[:#]?\\s*2)\\b",
+        r"\b(?:department\s+authority|authority\s+type\s*[:#]?\s*2)\b",
         user_query,
         re.IGNORECASE,
     ):
