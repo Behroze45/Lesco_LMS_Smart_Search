@@ -677,8 +677,35 @@ def _apply_oracle_unattended_cases_screen(plan: SearchPlan) -> SearchPlan:
             and entities[entity_name].fields[field_name].displayable
         )
     ]
+    # Developer Guide definition: Live cases (not decided/returned) with
+    # counsel assigned, whose current marked hearing is missing or >3 days old.
+    # The current-proceeding date predicate is enforced in the Oracle adapter
+    # using a LEFT OUTER join so cases with no marked proceeding remain eligible.
+    unattended_filters = [
+        FilterCondition(
+            entity="case",
+            field="case_status_id",
+            operator="not_equals",
+            value=status_id,
+        )
+        for status_id in (10, 11, 14, 18)
+    ]
+    unattended_filters.append(
+        FilterCondition(
+            entity="case",
+            field="advocate_id",
+            operator="is_not_null",
+            value=None,
+        )
+    )
     updated_tables = [
-        table.model_copy(update={"columns": columns, "title": "Unattended Cases"})
+        table.model_copy(
+            update={
+                "columns": columns,
+                "filters": [*table.filters, *unattended_filters],
+                "title": "Unattended Cases",
+            }
+        )
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
