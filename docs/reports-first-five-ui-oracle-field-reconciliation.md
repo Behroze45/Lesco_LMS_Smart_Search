@@ -62,7 +62,9 @@ Captured filters: Institution Date From/To, Entry Date From/To, Next Hearing Fro
 | CIRCLE / DIVISION | `Cases.SubdivisionCode` → `TBL_SUBDIV_HIERARCHY` | Approved hierarchy LEFT OUTER relationship; labels included |
 | `S.NO` | UI row ordinal | Presentation-only |
 
-**Open report logic:** “Unattended” definition, inactivity window, last-proceeding rule, status exclusions, office hierarchy and aggregation of proceeding amounts remain unverified.
+**Implemented from the LMS Developer Guide:** Unattended Cases now requires a live case (status not in 10, 11, 14, 18) with an assigned advocate, and includes cases whose current marked proceeding (`HearingDateStatus = 1`) is missing, has no hearing date, or has a hearing date older than three days. The Oracle adapter ranks only explicitly marked current proceedings, uses a LEFT OUTER join so cases without a marked row are retained, and applies the three-day cutoff using Oracle `SYSDATE`. Regression coverage verifies the SQL shape and eligibility filters; CI run 345 at commit `d864aebb0a99e16b911557f438fbd379d7667f6d` passed Ruff and the full suite (**406 passed, 18 subtests passed**). This is Developer Guide implementation evidence, not a live comparison with the original BSS report query.
+
+**Still open:** verify the exact original LMS/BSS predicate and cutoff boundary, whether the current-marker field is unique/authoritative in the target database, office hierarchy/party-office behavior, and aggregation of proceeding amounts. Do not claim report parity until these are checked against the original screen on the same Oracle test dataset.
 
 ## 3. Civil & Criminal by Reference — `/app/lms/cases-by-reference`
 
