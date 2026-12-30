@@ -1331,12 +1331,18 @@ def _cases_by_reference_unverified_filter_clarification(
         return None
     if not re.search(r"\bby\s+reference\b", user_query, re.IGNORECASE):
         return None
-    if re.search(
-        r"\b(?:only\s+)?(?:civil|criminal)\s+cases?\b|"
-        r"\bcase\s+type\s+(?:is\s+)?(?:civil|criminal)\b",
-        user_query,
-        re.IGNORECASE,
-    ):
+    has_civil = bool(re.search(r"\bcivil\b", user_query, re.IGNORECASE))
+    has_criminal = bool(re.search(r"\bcriminal\b", user_query, re.IGNORECASE))
+    explicit_single_class = has_civil != has_criminal
+    explicit_type_filter = bool(
+        re.search(
+            r"\b(?:only\s+)?case\s+type\s+(?:is\s+)?(?:civil|criminal)\b|"
+            r"\b(?:civil|criminal)\s+only\b",
+            user_query,
+            re.IGNORECASE,
+        )
+    )
+    if explicit_single_class or explicit_type_filter:
         return (
             "Cases by Reference mein Civil/Criminal classification ka exact "
             "Oracle lookup/code mapping verify nahi. Is liye Civil ya Criminal "
