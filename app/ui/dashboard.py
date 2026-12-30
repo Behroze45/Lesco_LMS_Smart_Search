@@ -369,18 +369,25 @@ def _render_snapshot(snapshot, turn_index, username):
                                     table["has_more"] = (
                                         len(next_rows) == table.get("limit")
                                     )
+                                    table.pop("page_error", None)
+                                    table.pop("page_notice", None)
                                     st.session_state[page_key] = current_page + 1
                                     transcript = st.session_state["transcript"]
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
                                 else:
                                     table["has_more"] = False
+                                    table["page_notice"] = (
+                                        "No additional records are available."
+                                    )
                                     transcript = st.session_state["transcript"]
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
-                                    st.info("No additional records are available.")
                             except (SQLAlchemyError, ValueError, TypeError) as error:
-                                st.error(f"Could not load the next page: {error}")
+                                table["page_error"] = str(error)
+                                transcript = st.session_state["transcript"]
+                                transcript[turn_index]["response"] = snapshot
+                                save_chat(username, chat_id, transcript)
                         else:
                             st.session_state[page_key] = current_page + 1
                         st.rerun()
@@ -388,6 +395,15 @@ def _render_snapshot(snapshot, turn_index, username):
                     if st.button("Last", key=f"{page_key}_last", disabled=has_more or current_page >= page_count, width="stretch"):
                         st.session_state[page_key] = page_count
                         st.rerun()
+                if table.get("page_error"):
+                    st.error(f"Could not load the next page: {table['page_error']}")
+                if table.get("page_notice"):
+                    st.info(table["page_notice"])
+                if table.get("has_more") and search_plan is None:
+                    st.caption(
+                        "More records may be available. Re-run this search in the "
+                        "current session to continue loading pages."
+                    )
                 page_frame = frame.iloc[
                     (current_page - 1) * page_size : current_page * page_size
                 ]
