@@ -897,10 +897,24 @@ class OracleReadOnlyDataAccess:
 
         return statement.offset(request.offset).limit(request.limit)
 
-    def execute_search_plan(self, plan: SearchPlan) -> list[dict[str, Any]]:
-        """Translate validated logical plans into allowlisted Oracle SELECTs."""
+    def execute_search_plan(
+        self, plan: SearchPlan, *, offsets: dict[int, int] | None = None
+    ) -> list[dict[str, Any]]:
+        """Translate validated plans into allowlisted Oracle SELECTs with paging."""
+        offsets = offsets or {}
+        if any(
+            not isinstance(index, int)
+            or index < 0
+            or not isinstance(offset, int)
+            or offset < 0
+            for index, offset in offsets.items()
+        ):
+            raise ValueError("Result-table offsets must be non-negative integers.")
+        if any(index >= len(plan.result_tables) for index in offsets):
+            raise ValueError("Result-table offset index is outside the search plan.")
+
         results: list[dict[str, Any]] = []
-        for table in plan.result_tables:
+        for table_index, table in enumerate(plan.result_tables):
             request = OracleQuery(
                 entity=table.base_entity,
                 columns=tuple(
@@ -932,6 +946,7 @@ class OracleReadOnlyDataAccess:
                     for item in table.sort_by
                 ),
                 limit=table.limit,
+                offset=offsets.get(table_index, 0),
                 title=table.title,
             )
             is_full_directory = (
