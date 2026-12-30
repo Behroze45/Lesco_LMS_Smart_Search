@@ -2176,3 +2176,49 @@ def test_every_displayable_physical_oracle_field_is_query_filterable():
                     filters=(OracleFilter(field_name, "equals", value),),
                 )
             )
+
+
+def test_unattended_report_uses_marked_current_proceeding_and_left_join():
+    adapter = _adapter()
+    metadata = MetaData()
+    cases = Table(
+        "Cases",
+        metadata,
+        Column("CaseId", Numeric, primary_key=True),
+        Column("CaseNo", String(40)),
+        Column("CaseStatusId", Numeric),
+        Column("AdvocateId", Numeric),
+    )
+    proceedings = Table(
+        "CaseProceeding",
+        metadata,
+        Column("CaseProceedingId", Numeric, primary_key=True),
+        Column("CaseId", Numeric),
+        Column("DateOfHearing", Date),
+        Column("HearingDateStatus", Numeric),
+    )
+    request = OracleQuery(
+        entity="case",
+        title="Unattended Cases",
+        columns=(
+            OracleFieldReference("case", "case_number"),
+            OracleFieldReference("case_proceeding", "hearing_date"),
+        ),
+        filters=(
+            OracleFilter("case_status_id", "not_equals", 10, entity="case"),
+            OracleFilter("advocate_id", "is_not_null", None, entity="case"),
+        ),
+    )
+
+    statement = adapter._build_latest_proceeding_statement(
+        {"case": cases, "case_proceeding": proceedings}, request
+    )
+    sql = str(statement.compile(dialect=oracle.dialect())).upper()
+
+    assert "LEFT OUTER JOIN" in sql
+    assert '"CASEPROCEEDING"."HEARINGDATESTATUS" = ' in sql
+    assert '"LATEST_CASE_PROCEEDING"."CASEPROCEEDINGID" IS NULL' in sql
+    assert '"LATEST_CASE_PROCEEDING"."DATEOFHEARING" IS NULL' in sql
+    assert "SYSDATE - " in sql
+    assert '"CASES"."CASESTATUSID" != ' in sql
+    assert '"CASES"."ADVOCATEID" IS NOT NULL' in sql
