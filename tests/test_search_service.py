@@ -2591,3 +2591,79 @@ class TestCasesByReferenceFilterSafetyBoundary(unittest.TestCase):
         self.assertIn("Entry Date", outcome.clarification_question)
         ask_ollama.assert_not_called()
         fake_db.execute_search.assert_not_called()
+
+
+class TestReconcileCasesUnverifiedControlBoundary(unittest.TestCase):
+    def test_unverified_captured_reconcile_controls_request_clarification(self):
+        from app.search.service import (
+            _reconcile_cases_unverified_control_clarification,
+        )
+
+        queries = (
+            (
+                "show reconcile cases for party office 11561",
+                "Party Office",
+            ),
+            (
+                "show reconcile cases with deferred date range",
+                "source deferment rows",
+            ),
+            (
+                "show reconcile cases including settled consumers",
+                "positive outstanding balances",
+            ),
+            (
+                "show reconcile cases for department authority",
+                "authority type 1",
+            ),
+        )
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            for query, expected in queries:
+                with self.subTest(query=query):
+                    clarification = (
+                        _reconcile_cases_unverified_control_clarification(query)
+                    )
+                    self.assertIsNotNone(clarification)
+                    self.assertIn(expected, clarification)
+
+    def test_verified_reconcile_filters_are_not_blocked_by_control_guard(self):
+        from app.search.service import (
+            _reconcile_cases_unverified_control_clarification,
+        )
+
+        with patch(
+            "app.search.service.settings",
+            type("OracleSettings", (), {"database_type": "oracle"})(),
+        ):
+            self.assertIsNone(
+                _reconcile_cases_unverified_control_clarification(
+                    "show reconcile cases for circle Lahore"
+                )
+            )
+
+    def test_party_office_filter_never_reaches_llm_or_database(self):
+        from unittest.mock import MagicMock
+
+        from app.search.service import run_search
+
+        fake_db = MagicMock()
+        with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
+            patch("app.search.service.ask_ollama") as ask_ollama,
+        ):
+            outcome = run_search(
+                "show reconcile cases for party office 11561",
+                data_access=fake_db,
+            )
+
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Party Office", outcome.clarification_question)
+        ask_ollama.assert_not_called()
+        fake_db.execute_search.assert_not_called()
