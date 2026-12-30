@@ -372,3 +372,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Ordinary Stay Order date searches are not blocked by this report-specific guard. Regression tests also assert that the blocked report request never reaches the LLM or database.
 - GitHub Actions workflow run 414 at commit `51cbfc8b140b3a0e9f51fbc24c8f1beaaa0f5c0a`: Ruff passed; **421 tests passed, 18 subtests passed**.
 - The report remains intentionally unimplemented pending authoritative report SQL/verified sample parity. This guard prevents misleading output; it is not report completion.
+
+### P0 report ambiguity guards — 2026-12-30
+
+- Added a deterministic preflight for explicit `Newly Initiated` report requests. Its captured Institution/Entry/Next Hearing date ranges, Advocate and Include All Stages controls are known, but date basis, default stage/status inclusion, counsel-engagement semantics and next-hearing selection remain unverified. The guard prevents silently equating it with the separate status-12 Initiated Cases report.
+- Added regression coverage proving ordinary `Initiated Cases` requests remain unaffected and an explicit Newly Initiated report never reaches the LLM or database while source semantics are unresolved.
+- GitHub Actions workflow run 414 at commit `51cbfc8b140b3a0e9f51fbc24c8f1beaaa0f5c0a`: Ruff passed; **421 tests passed, 18 subtests passed** (Stay Orders guard).
+- GitHub Actions workflow run 418 at commit `7ab36ddedb111871206b85ce06f2a44aa6020aa5`: Ruff passed; **424 tests passed, 18 subtests passed** (Newly Initiated guard).
+- Both reports remain open for source SQL and representative original-LMS parity; the preflights prevent guessed execution and are not substitutes for implementation.
