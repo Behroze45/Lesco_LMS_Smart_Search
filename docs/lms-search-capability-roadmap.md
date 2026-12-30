@@ -427,3 +427,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added positive coverage for date and decimal lists plus negative tests for malformed dates, non-finite numbers and non-text values.
 - GitHub Actions workflow run 442 at commit `ef7a9ab78fb1468eba0f791f9520f9581e123067`: Ruff passed; **439 tests passed, 18 subtests passed**.
 - The earlier pagination correction remains verified by workflow run 437. CIBS source totals, full BSS parity, exact original filter controls and export reconciliation remain open.
+
+
+### Reconcile Cases scalar filter type safety — 2026-12-30
+
+- Extended the CIBS filter builder's strict value checks from `in` lists to scalar comparisons: dates must be exact ISO `YYYY-MM-DD` strings, numeric values must parse to finite `Decimal`, and text comparisons must receive strings.
+- Added regression coverage for valid typed date/number comparisons and invalid date, non-finite numeric, and non-text scalar inputs.
+- GitHub Actions workflow run 445 at commit `48bb252e79e559bdb85af44b2918773735031b5b`: Ruff passed; **443 tests passed, 18 subtests passed**.
+- This completes consistent scalar/list bind validation for the currently mapped CIBS filter fields. It does not prove the original BSS endpoint's report totals, predicates, dropdowns, export, or live Oracle data parity.
