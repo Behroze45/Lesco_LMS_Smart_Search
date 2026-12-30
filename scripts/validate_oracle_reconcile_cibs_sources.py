@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 import sys
 from pathlib import Path
 
@@ -1582,6 +1583,55 @@ def main() -> int:
                 _lms_reference_match_partition_audit(
                     connection, schema, tables, physical_columns,
                     case_table_for_report,
+                )
+
+                from app.data_access.reconcile_cibs import (
+                    build_reconcile_aggregate_sql,
+                )
+
+                print("\\nCURRENT RECONCILE CASES QUERY AGGREGATE")
+                aggregate = connection.execute(
+                    build_reconcile_aggregate_sql(),
+                    {
+                        "authority_type": 1,
+                        "circle": None,
+                        "division": None,
+                        "sub_division": None,
+                        "authority_subtype": None,
+                        "reference_no": None,
+                        "date_from": None,
+                        "date_to": None,
+                        "date_to_exclusive": None,
+                        "minimum_deferred": None,
+                    },
+                ).mappings().one()
+                expected = {
+                    "consumer_count": 1_735_204,
+                    "deferred_total": Decimal("145955660682.10"),
+                    "outstanding_total": Decimal("6381501612.71"),
+                }
+                for field, expected_value in expected.items():
+                    actual_value = aggregate[field]
+                    print(
+                        f"  {field}: actual={actual_value}; "
+                        f"UI snapshot={expected_value}; "
+                        f"delta={(
+                            Decimal(str(actual_value or 0)) - expected_value
+                            if field != "consumer_count"
+                            else int(actual_value or 0) - expected_value
+                        )}"
+                    )
+                aggregate_matches = (
+                    int(aggregate["consumer_count"] or 0)
+                    == expected["consumer_count"]
+                    and Decimal(str(aggregate["deferred_total"] or 0))
+                    == expected["deferred_total"]
+                    and Decimal(str(aggregate["outstanding_total"] or 0))
+                    == expected["outstanding_total"]
+                )
+                print(
+                    "  UI aggregate parity: "
+                    + ("PASS" if aggregate_matches else "REVIEW REQUIRED")
                 )
                 print("\nDEFERMENTS NOT IN LMS REPORT CANDIDATE (aggregate only)")
                 report_metrics = _deferments_not_in_lms_metrics(
