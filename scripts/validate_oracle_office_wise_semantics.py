@@ -106,6 +106,8 @@ def main() -> int:
                 if hits or name_hit:
                     print(f"  {name}: {','.join(hits) if hits else '(table-name match)'}")
 
+            cases = tables.get("Cases")
+            addresses = tables.get("OfficeAddress")
             print("\n2. OfficeAddress.OfficeCode cardinality and case-code coverage")
             if (
                 addresses is not None and cases is not None
