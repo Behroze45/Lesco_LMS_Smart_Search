@@ -365,3 +365,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - GitHub Actions workflow run 409 at commit `da32c0260fbcc802e7dacc3aad8becf9f2740be3`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - GitHub Actions workflow run 412 at commit `e542760451095a57ec98e9f68fde3195e2c92ea2`: Ruff passed; **418 tests passed, 18 subtests passed**.
 - This strengthens plan validation, not source/business-rule parity or production authorization.
+
+### Stay Orders > 6 Months report safety boundary — 2026-12-30
+
+- Added a deterministic Oracle preflight for explicit six-month Stay Orders report requests. Until the original report's exact threshold boundary and derived columns (Age of Stay/Age of Case, recoverable/deferred amounts, next hearing, tariff) are reconciled, the request returns a clarification instead of allowing the LLM to invent a date filter or execute a generic partial case search.
+- Ordinary Stay Order date searches are not blocked by this report-specific guard. Regression tests also assert that the blocked report request never reaches the LLM or database.
+- GitHub Actions workflow run 414 at commit `51cbfc8b140b3a0e9f51fbc24c8f1beaaa0f5c0a`: Ruff passed; **421 tests passed, 18 subtests passed**.
+- The report remains intentionally unimplemented pending authoritative report SQL/verified sample parity. This guard prevents misleading output; it is not report completion.
