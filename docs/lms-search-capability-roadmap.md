@@ -451,3 +451,13 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added tests for SQLAlchemy page selection, Oracle plan offset propagation, directory continuation from a nonzero offset, and rejection of negative, boolean, out-of-range, or invalid table-index offsets.
 - GitHub Actions workflow run 463 at commit `cefe7749bade21eed58ae51e19879740311cf077`: Ruff passed; **449 tests passed, 18 subtests passed**.
 - This closes backend offset propagation. The Streamlit results UI still paginates within the rows already loaded; interactive page-triggered database fetches and end-to-end LMS-Test-DB page navigation remain to be implemented/verified.
+
+
+### On-demand result pagination in the Streamlit UI — 2026-12-30
+
+- Added server-side page retrieval for an individual result table. The UI retains the validated search plan in session memory and requests the next Oracle/SQLAlchemy page only when the user reaches the end of currently loaded rows; unrelated result tables are not re-executed for that page request.
+- Page requests use the existing validated query plan and bound Oracle offset path. No pagination values are supplied to the LLM.
+- UI counts now describe loaded rows, and CSV/TSV controls explicitly state that they export currently loaded rows. Full-result export parity remains an acceptance item; users can load further pages before exporting.
+- GitHub Actions workflow run 471 at commit `9537aed1ed846bfef1c0c87437531d28e7cff9ec`: Ruff passed; **455 tests passed, 18 subtests passed**.
+- Restored chats whose original validated plan is no longer in session memory retain client-side paging over their saved rows; a new query in the active session supports on-demand page fetching.
+- LMS-Test-DB execution remains the Oracle integration target for verifying real result-page continuity and row ordering.
