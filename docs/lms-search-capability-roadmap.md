@@ -326,3 +326,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added a regression test proving an unmapped requested UI field raises a clear error rather than disappearing from the report.
 - GitHub Actions workflow run 395 at commit `13687b0f721679161533c9e284104a6e33d47e61`: Ruff passed; **417 tests passed, 18 subtests passed**.
 - This is a code-level completeness safeguard. It does not certify the underlying report field mappings, source formulas, role-based exposure, or original LMS/Oracle parity; those remain separate acceptance gates.
+
+### Advocate report projection consistency — 2026-12-30
+
+- Reused the strict report-projection helper for Advocate Fees & Advances and Advocate Efficiency. These projections previously filtered their requested columns silently when a field was missing or not approved for display; they now fail closed using the same explicit missing-field check as case-based reports.
+- Existing regression coverage confirms all six Advocate Fees & Advances columns and all fifteen Advocate Efficiency columns remain present.
+- GitHub Actions workflow run 398 at commit `6c3e7f0af55b6c443886f7918a364784c8325da4`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- The helper now prevents silent column loss across case-based and these Advocate reports. Original LMS source parity, authorization-based sensitive display, derived-value formulas, and export reconciliation remain open.
