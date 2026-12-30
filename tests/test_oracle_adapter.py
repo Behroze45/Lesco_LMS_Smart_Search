@@ -2357,3 +2357,13 @@ def test_reconcile_cases_uses_requested_offset_for_page_two():
     assert results[0]["table"].rows == []
     assert engine.connection.params["offset"] == 25
     assert engine.connection.params["limit"] == 25
+
+
+@pytest.mark.parametrize("offsets", [{0: -1}, {0: True}, {0: 100001}, {True: 0}])
+def test_oracle_search_plan_rejects_unsafe_result_offsets(offsets):
+    from types import SimpleNamespace
+
+    adapter = _adapter()
+    plan = SimpleNamespace(result_tables=[SimpleNamespace()])
+    with pytest.raises(ValueError, match="Result-table offsets"):
+        adapter.execute_search_plan(plan, offsets=offsets)
