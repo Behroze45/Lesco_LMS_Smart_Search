@@ -1,9 +1,10 @@
 """Office-wise case tracking report query primitives.
 
 The report is deliberately implemented as deterministic SQLAlchemy expressions:
-the LLM is not involved in classification or aggregation. All queries are
-read-only and aggregate by stable case/direction keys before joining to office
-rows, preventing one-to-many joins from inflating counts.
+the LLM is not involved in classification or aggregation. Case counts are
+aggregated by subdivision before joining to office rows. Directions Awaited
+remains explicitly NULL until its source status and office relationship are
+verified; it is not currently queried or counted.
 """
 
 from __future__ import annotations  # noqa: I001
@@ -14,7 +15,7 @@ from typing import Any
 from sqlalchemy import and_, case, func, literal, or_, select
 
 
-# Screenshot-confirmed LMS business rules.
+# Developer-Guide-derived rules; original report parity remains unverified.
 DECIDED_OR_RETURNED_STATUS_IDS = (10, 11, 14, 18)
 DECIDED_STATUS_IDS = (10, 11, 18)
 RETURNED_STATUS_IDS = (14,)
@@ -34,7 +35,11 @@ class OfficeWiseCounts:
 
 
 def case_classification_predicates(cases: Any) -> tuple[Any, Any, Any]:
-    """Return initiated, pending and decided predicates from the UI rules."""
+    """Return candidate Office-wise classifications from the Developer Guide.
+
+    The Office-wise Pending label still requires comparison with the original
+    LMS report query; do not equate it with the general Pending Cases report.
+    """
     active_case = ~cases.c.CaseStatusId.in_(DECIDED_OR_RETURNED_STATUS_IDS)
     initiated = and_(active_case, cases.c.AdvocateId.is_(None))
     pending = and_(active_case, cases.c.AdvocateId.is_not(None))
@@ -69,7 +74,7 @@ def unattended_case_predicate(
     *,
     days: int = DEFAULT_UNATTENDED_DAYS,
 ):
-    """Pending case with no latest hearing date or a hearing date older than N days."""
+    """Live case with no current hearing date or one older than N days."""
     if isinstance(days, bool) or not isinstance(days, int) or days < 0:
         raise ValueError("Unattended days must be a non-negative integer.")
     _, pending, _ = case_classification_predicates(cases)
@@ -100,8 +105,8 @@ def build_area_office_tracking_statement(
 ):
     """Build one aggregate row per OfficeAddress using SubdivisionCode.
 
-    DirectionCases is independently pre-aggregated by ActionByOfficeId before
-    joining, so multiple directions cannot multiply case counts.
+    Directions Awaited is intentionally NULL until its source status and
+    office relationship are verified; DirectionCases is not joined.
     """
     initiated, pending, decided = case_classification_predicates(cases)
     latest = latest_proceeding_subquery(proceedings)
