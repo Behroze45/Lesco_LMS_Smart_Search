@@ -561,7 +561,9 @@ def _apply_oracle_cases_by_reference_screen(plan: SearchPlan) -> SearchPlan:
             columns.append(FieldReference(entity=entity_name, field=field_name))
 
     updated_tables = [
-        table.model_copy(update={"columns": columns})
+        table.model_copy(
+            update={"columns": columns, "title": "Cases by Reference"}
+        )
         if table.base_entity == "case"
         else table
         for table in plan.result_tables
