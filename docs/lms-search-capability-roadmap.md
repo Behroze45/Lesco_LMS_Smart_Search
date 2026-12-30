@@ -19,7 +19,7 @@ This roadmap does not approve relationships by itself. The Oracle adapter execut
 3. Support combinations of approved fields/conditions. Customer Profile identifiers are for identity resolution, not a whitelist of searchable fields.
 4. Clarify only genuine ambiguity and retain constraints across turns.
 5. Never infer joins from similar column names. Validate cardinality, nulls, unmatched rows, and duplicates.
-6. Keep CNIC, NTN, contact details, addresses, credentials, tokens, document paths, and unapproved customer/billing fields out of LLM context and results.
+6. Never send actual CNIC, NTN, contact, bank-account, email, IP-address, credential, token, or other sensitive identifier values to the LLM. Result display, detail, filtering, sorting, and export must follow the original LMS role/position field permissions: authorized users may see sensitive Advocate fields when the original LMS UI permits them; unauthorized fields must be excluded consistently and must not be inferable through filters, sorting, counts, or exports. Credentials, session tokens, and secrets are never displayable. Unapproved customer/billing fields remain unavailable until their separate approval gate is satisfied.
 7. Keep Oracle read-only and bounded. No unbounded scans of large AMS/CIBS tables.
 
 ## Functional scope and priority
