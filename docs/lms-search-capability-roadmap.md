@@ -380,3 +380,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - GitHub Actions workflow run 414 at commit `51cbfc8b140b3a0e9f51fbc24c8f1beaaa0f5c0a`: Ruff passed; **421 tests passed, 18 subtests passed** (Stay Orders guard).
 - GitHub Actions workflow run 418 at commit `7ab36ddedb111871206b85ce06f2a44aa6020aa5`: Ruff passed; **424 tests passed, 18 subtests passed** (Newly Initiated guard).
 - Both reports remain open for source SQL and representative original-LMS parity; the preflights prevent guessed execution and are not substitutes for implementation.
+
+### Cases up to 1 Lac summary route safety boundary — 2026-12-30
+
+- Added a deterministic preflight for explicit summary/aggregate/breakdown requests for Cases up to 1 Lac. The original `/upto-1lac` summary route contains three aggregate tables, while the current implementation only covers a detail-grid route; the detail grid is no longer allowed to masquerade as the requested summary.
+- Ordinary Cases up to 1 Lac detail requests remain eligible for the existing detail flow. Regression tests verify both the distinction and that summary requests do not reach the LLM or database.
+- The first CI attempt exposed only a wording mismatch in the assertion; the test was aligned with the Roman Urdu clarification text.
+- GitHub Actions workflow run 422 at commit `1523db66babf0465453a6e9756097a7c9f468588`: Ruff passed; **427 tests passed, 18 subtests passed**.
+- The three aggregate queries/formulas and live sample totals remain unimplemented pending original report SQL and reconciliation.
