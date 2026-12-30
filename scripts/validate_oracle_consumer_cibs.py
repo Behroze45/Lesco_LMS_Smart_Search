@@ -4,7 +4,7 @@ No customer, contact, address, reference, deferment or payment values are
 selected for display. This validation does not enable search mappings or joins.
 """
 
-from sqlalchemy import MetaData, Table, func, select
+from sqlalchemy import MetaData, Table, exists, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
@@ -69,20 +69,30 @@ def _reference_metrics(
     source_column: str,
     target: Table,
     target_column: str,
-) -> tuple[int, int]:
+) -> tuple[int, int, int, tuple[int, int, int]]:
+    """Count source NULLs/matches without multiplying rows for duplicate targets."""
     source_key = source.c[source_column]
     target_key = target.c[target_column]
+    source_nulls = _count(
+        connection,
+        select(func.count()).select_from(source).where(source_key.is_(None)),
+    )
     non_null = _count(
         connection,
         select(func.count()).select_from(source).where(source_key.is_not(None)),
     )
+    target_match = exists(
+        select(1).select_from(target).where(target_key == source_key)
+    )
     matched = _count(
         connection,
-        select(func.count()).select_from(
-            source.join(target, source_key == target_key)
-        ),
+        select(func.count())
+        .select_from(source)
+        .where(source_key.is_not(None), target_match),
     )
-    return non_null, matched
+    return source_nulls, non_null, matched, _key_metrics(
+        connection, target, target_column
+    )
 
 
 def main() -> int:
@@ -208,11 +218,16 @@ def main() -> int:
         print(f"{name} declared FK constraints: {declared_fks[name]}")
 
     for source, source_column, target, target_column in REFERENCES:
-        non_null, matched = reference_results[(source, source_column)]
+        source_nulls, non_null, matched, target_metrics = reference_results[
+            (source, source_column)
+        ]
+        target_nulls, duplicate_groups, duplicate_excess = target_metrics
         print(
             f"{source}.{source_column} -> {target}.{target_column}: "
-            f"non-null={non_null:,}, matched={matched:,}, "
-            f"unmatched={non_null - matched:,}"
+            f"source NULLs={source_nulls:,}, non-null={non_null:,}, "
+            f"matched={matched:,}, unmatched={non_null - matched:,}; "
+            f"target NULLs/duplicate groups/excess="
+            f"{target_nulls:,}/{duplicate_groups:,}/{duplicate_excess:,}"
         )
 
     print("Read-only transaction guard was enabled; no writes were attempted.")
