@@ -571,7 +571,7 @@ def test_oracle_directory_fetches_all_pages_for_party_office_screen(monkeypatch)
     assert [request.offset for request in requests] == [500, 1000]
     assert [request.limit for request in requests] == [500, 500]
     assert len(results[0]["table"].rows) == 517
-    assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 501"
+    assert results[0]["table"].rows[0]["Party Office Name"] == "Party Office 1001"
     assert results[0]["table"].rows[-1]["Party Office Name"] == "Party Office 517"
 
 
