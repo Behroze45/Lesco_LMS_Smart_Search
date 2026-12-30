@@ -254,3 +254,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Updated Initiated to require `Cases.CaseStatusId = 12` and `Cases.AdvocateId IS NULL`. The office sample previously reconciled for OfficeCode 11561 had 9 status-12 cases and 9 Initiated, consistent with this rule.
 - Added a regression test asserting both conditions. CI run 358 at commit `36c2e50d05ddf3841e1f16e3bc66dd52399429fe`: Ruff passed; **407 tests passed, 18 subtests passed**.
 - This corrects the Initiated predicate against the Developer Guide and the available sample. It does not close original Office-wise report parity; Pending, office Basis/level, Unattended totals, Directions Awaited, exports, and live Oracle reconciliation remain open.
+
+
+### Current-proceeding report adapter regression checkpoint — 2026-12-30
+
+- CI run 365 at commit `7e24ad5488fa143ca648dd73a76a3f6ec6863443` passed Ruff and the full test suite after correcting the regression assertion to compile Oracle SQL with literal binds before checking the `HearingDateStatus = 1` marker (**408 passed, 18 subtests passed**).
+- The adapter's current-proceeding report allowlist currently contains Case Details, Archived Cases, Pending Cases, Unattended Cases, Initiated Cases, Decided Cases, Cases by Reference, and Cases up to 1 Lac. These report paths use a LEFT OUTER join to preserve cases with no marked current proceeding; Unattended additionally applies the missing/undated/or-more-than-three-days-old hearing predicate. Generic historical proceeding searches remain on their historical path.
+- This is CI-verified adapter behavior, not live Oracle acceptance. Still required: verify the exact runtime report titles for every allowlist entry, that `HearingDateStatus=1` is unique/authoritative per case, the original report's no-current-row behavior, exact date boundaries, and live result/count parity. Do not treat CI as proof of those source semantics.
