@@ -238,7 +238,7 @@ def _login_screen():
             st.session_state["transcript"] = []
             st.rerun()
         st.error("Invalid username or password.")
-    st.caption("Development demo accounts: admin / admin123 · employee / employee123")
+    st.caption("Original LMS sign-in integration is required for Oracle deployments. Local demo authentication is disabled unless explicitly enabled for non-production SQLite development.")
 
 
 def _execution_snapshot(execution, clarification_context=None):
