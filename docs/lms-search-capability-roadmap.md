@@ -521,3 +521,10 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Extended the read-only billing/customer/CIBS relationship audit to report NULL candidate-key rows alongside duplicate-key groups and duplicate excess. A column with no duplicates is not sufficient evidence of a usable key if it contains NULLs.
 - Applied the same NULL/duplicate evidence to referenced target columns, and added an isolated in-memory SQL regression test for a candidate key containing both a NULL and a duplicate.
 - This remains metadata/cardinality evidence only. No relationship or Smart Search field is approved by this audit; LMS-Test-DB execution and original UI semantic reconciliation remain required.
+
+
+### Billing relationship source-side NULL coverage — 2026-12-30
+
+- Extended each candidate-reference audit to count NULL source keys explicitly, in addition to non-NULL, matched and unmatched source rows and target-side NULL/duplicate metrics.
+- Added an in-memory regression test covering a NULL source key, an unmatched key, a duplicate target key and a NULL target key. Corrected the candidate-key report heading to reflect the three reported metrics.
+- This is still a read-only structural audit, not relationship approval. LMS-Test-DB execution and original UI/source-semantic reconciliation remain open.
