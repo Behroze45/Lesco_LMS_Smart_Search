@@ -222,7 +222,7 @@ def main() -> int:
     for name in sorted(required_tables):
         print(f"  {name}: {declared_pks[name] or '(none)'}")
 
-    print("\nCandidate key duplicate checks (groups / excess):")
+    print("\nCandidate key NULL / duplicate checks (NULL rows / groups / excess):")
     for name, column in CANDIDATE_KEYS:
         null_rows, groups, excess = key_results[(name, column)]
         print(
