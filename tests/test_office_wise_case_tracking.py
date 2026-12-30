@@ -155,6 +155,20 @@ def test_initiated_requires_status_12_and_no_assigned_advocate():
     assert 'NOT IN (10, 11, 14, 18)' not in sql
 
 
+def test_office_semantics_audit_uses_current_proceeding_marker_not_latest_history():
+    from pathlib import Path
+
+    audit = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "validate_oracle_office_wise_semantics.py"
+    ).read_text(encoding="utf-8")
+    assert 'proceedings.c.HearingDateStatus == 1' in audit
+    assert "multiple marked current proceedings" in audit
+    assert "latest proceeding chosen by MAX(CaseProceedingId)" not in audit
+    assert "pending_rule" not in audit
+
+
 def test_office_semantics_audit_does_not_assume_status_ids_are_pending():
     from pathlib import Path
 
