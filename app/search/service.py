@@ -1323,6 +1323,46 @@ _UNVERIFIED_REPORT_DATE_FILTER_PATTERN = re.compile(
 
 
 
+def _cases_by_reference_unverified_filter_clarification(
+    user_query: str,
+) -> str | None:
+    """Reject only Cases by Reference filters whose report semantics are unverified."""
+    if settings.database_type != "oracle":
+        return None
+    if not re.search(r"\bby\s+reference\b", user_query, re.IGNORECASE):
+        return None
+    if re.search(
+        r"\b(?:only\s+)?(?:civil|criminal)\s+cases?\b|"
+        r"\bcase\s+type\s+(?:is\s+)?(?:civil|criminal)\b",
+        user_query,
+        re.IGNORECASE,
+    ):
+        return (
+            "Cases by Reference mein Civil/Criminal classification ka exact "
+            "Oracle lookup/code mapping verify nahi. Is liye Civil ya Criminal "
+            "filter ko guessed numeric CaseType value mein convert nahi kiya."
+        )
+    if re.search(r"\bentry\s+date\b", user_query, re.IGNORECASE) and (
+        _UNVERIFIED_REPORT_DATE_FILTER_PATTERN.search(user_query)
+    ):
+        return (
+            "Cases by Reference ka Entry Date filter capture hua hai, lekin "
+            "original report ka source date column aur inclusive/exclusive "
+            "boundary verify nahi. FilingDate ya AddedDatetime assume karke "
+            "date range execute nahi ki."
+        )
+    if re.search(r"\b(?:next\s+hearing|hearing\s+date|peshi)\b", user_query, re.IGNORECASE) and (
+        _UNVERIFIED_REPORT_DATE_FILTER_PATTERN.search(user_query)
+    ):
+        return (
+            "Cases by Reference ka Next Hearing date filter capture hua hai, "
+            "lekin report-specific proceeding selection/tie rule verify nahi. "
+            "Current marked proceeding ko bina original report parity ke "
+            "filter source assume nahi kiya."
+        )
+    return None
+
+
 def _fee_bills_date_filter_clarification(user_query: str) -> str | None:
     """Do not map the Fee Bills submission-date filter to an unrelated Case date."""
     if settings.database_type != "oracle":
@@ -1898,6 +1938,18 @@ def run_search(
             results=[],
             elapsed_seconds=perf_counter() - started_at,
             clarification_question=fee_bills_date_clarification,
+        )
+
+    cases_by_reference_clarification = (
+        _cases_by_reference_unverified_filter_clarification(cleaned_query)
+    )
+    if cases_by_reference_clarification:
+        return SearchExecution(
+            action="clarify",
+            plan=None,
+            results=[],
+            elapsed_seconds=perf_counter() - started_at,
+            clarification_question=cases_by_reference_clarification,
         )
 
     fee_bills_filter_clarification = _fee_bills_unverified_filter_clarification(
