@@ -246,3 +246,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The Office-wise Unattended predicate now includes pending cases with no row marked `CaseProceeding.HearingDateStatus = 1`, as well as cases whose marked current proceeding has a missing or more-than-three-days-old hearing date. Regression tests cover both the missing-current-marker and marked-current-row conditions.
 - This closes the identified SQL predicate regression only. It does **not** close Office-wise report parity: the original LMS totals, the current-proceeding marker's uniqueness/semantics, linked-office mapping, and Directions Awaited status/source still require read-only Oracle/UI evidence.
 - Do not treat CI success as Oracle acceptance or production readiness. BSS session integration and role/position field grants remain external release gates.
+
+
+### Office-wise Initiated classification correction — 2026-12-30
+
+- The Office-wise report's Initiated predicate previously counted every non-terminal/non-returned case with no assigned advocate. That was broader than the Developer Guide's Initiated Cases rule.
+- Updated Initiated to require `Cases.CaseStatusId = 12` and `Cases.AdvocateId IS NULL`. The office sample previously reconciled for OfficeCode 11561 had 9 status-12 cases and 9 Initiated, consistent with this rule.
+- Added a regression test asserting both conditions. CI run 358 at commit `36c2e50d05ddf3841e1f16e3bc66dd52399429fe`: Ruff passed; **407 tests passed, 18 subtests passed**.
+- This corrects the Initiated predicate against the Developer Guide and the available sample. It does not close original Office-wise report parity; Pending, office Basis/level, Unattended totals, Directions Awaited, exports, and live Oracle reconciliation remain open.
