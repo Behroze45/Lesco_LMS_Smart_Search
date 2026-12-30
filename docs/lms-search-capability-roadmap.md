@@ -217,6 +217,14 @@ Full-record field visibility remains a separate explicit grant matrix, not a syn
 The LMS aggregate audit is complete and should not be repeated without a specific discrepancy. Tasks 1, 6, and 7 remain open for the BSS integration contract, role/position × field matrix, location-scope verification, spoofing/hidden-field negative tests, and end-to-end acceptance. Continue the remaining repository-owned search/report functionality in parallel; do not block unrelated work on unavailable BSS source.
 
 
+### Unattended Cases predicate checkpoint — 2026-12-30
+
+- The Unattended Cases screen now enforces the Developer Guide's Live eligibility: `CaseStatusId NOT IN (10, 11, 14, 18)` and `AdvocateId IS NOT NULL`.
+- The Oracle latest-proceeding path now ranks only rows with `CaseProceeding.HearingDateStatus = 1` for this report. It uses a LEFT OUTER JOIN and includes cases with no marked current proceeding, a NULL hearing date, or a hearing date older than three days (`DateOfHearing < SYSDATE - 3`). Other reports retain their existing latest-proceeding behavior.
+- Regression coverage checks the five eligibility filters and compiled Oracle SQL shape, including the marker filter, outer join, missing-date cases, and three-day cutoff.
+- CI run 345, commit `d864aebb0a99e16b911557f438fbd379d7667f6d`: Ruff passed; **406 tests passed, 18 subtests passed**.
+- Remaining: compare this Developer Guide implementation with the original BSS report query and live Oracle totals; validate marker uniqueness/authority, exact date boundary, office/party-office fields, and proceeding amount aggregation. This does not close full report parity.
+
 ### Decided Cases predicate checkpoint — 2026-12-30
 
 - The Decided Cases report now applies the server-authored status predicate `Cases.CaseStatusId IN (10, 11, 18)`, matching the Developer Guide's terminal decision states and excluding returned status 14. It does not trust LLM-generated status text for this report rule.
