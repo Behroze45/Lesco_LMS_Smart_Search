@@ -59,7 +59,7 @@ Customer identity-resolution inputs: Reference No, CNIC No, Customer ID, Old Ref
 
 Required controls: data-owner/privacy approval; mask sensitive identifiers before LLM calls and route exact identifier matching in Python; verify source-of-truth and customer joins; establish selective/indexed lookup paths before multi-million-row billing/CIBS queries; preserve existing individual reports as well as any additive combined profile.
 
-Readiness: sources have been discovered but are not generally approved in the Oracle search allowlist. Large AMS/CIBS tables require bounded, index-aware query design. Supplying a customer identifier does not authorize broad exposure.
+Readiness: Consumer Profile is partially integrated: the 19-column `TBL_CUSTOMERS` mapping is present, and exact Reference No / Customer ID searches are implemented; `CUSTOMERID` is confirmed as an enabled, validated primary key. CNIC, Old Reference No, NTN No and Meter Number remain unsupported pending exact source/index and privacy validation. The other customer/billing reports remain held until their exact fields, sources, joins, query plans and business rules are verified. Large AMS/CIBS tables require bounded, index-aware query design. Supplying a customer identifier does not authorize broad exposure.
 
 ## Complete supplied report inventory
 1. Search Consumer
