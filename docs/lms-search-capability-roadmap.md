@@ -318,3 +318,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Extended SQL compilation and normalization regression tests to assert `NULL AS BASIS` and preserve NULL in the returned row.
 - GitHub Actions workflow run 392 at commit `33c1639390abf1dd07b34a17f95093e31ac9b58f`: Ruff passed; **416 tests passed, 18 subtests passed**.
 - This is a fail-closed accuracy correction only. Office-wise Basis options/semantics, subdivision-to-office mapping, Pending/Unattended parity, Directions Awaited, export parity, and live Oracle totals remain open.
+
+### Report projection completeness fail-closed guard — 2026-12-30
+
+- The shared `_apply_oracle_case_report_screen()` helper previously skipped requested screen fields when their logical field was absent from the registry or not marked displayable. This could silently produce an incomplete report grid.
+- The helper now rejects the projection and names the unavailable logical fields. A report must map every captured UI column to an approved display field or an explicit virtual placeholder; missing columns are not silently dropped.
+- Added a regression test proving an unmapped requested UI field raises a clear error rather than disappearing from the report.
+- GitHub Actions workflow run 395 at commit `13687b0f721679161533c9e284104a6e33d47e61`: Ruff passed; **417 tests passed, 18 subtests passed**.
+- This is a code-level completeness safeguard. It does not certify the underlying report field mappings, source formulas, role-based exposure, or original LMS/Oracle parity; those remain separate acceptance gates.
