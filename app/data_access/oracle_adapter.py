@@ -779,11 +779,15 @@ class OracleReadOnlyDataAccess:
             elif data_type == "date":
                 if isinstance(value, str):
                     try:
-                        date.fromisoformat(value)
+                        parsed_date = date.fromisoformat(value)
                     except ValueError:
                         raise ValueError(
                             "Date filters require YYYY-MM-DD values."
                         ) from None
+                    if parsed_date.isoformat() != value:
+                        raise ValueError(
+                            "Date filters require YYYY-MM-DD values."
+                        )
                 elif not isinstance(value, (date, datetime)):
                     raise TypeError("Date filters require YYYY-MM-DD values.")
                 if operator in {"contains", "starts_with"}:
