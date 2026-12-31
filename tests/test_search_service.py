@@ -1283,7 +1283,6 @@ class TestSearchServiceMasking(unittest.TestCase):
         import app.search.validator as search_validator
         from app.search.service import _build_missing_value_plan
         from app.search.validator import validate_search_plan
-        from app.search.validator import validate_search_plan
 
         oracle_fields = ORACLE_SCHEMA_REGISTRY.entities["case"].fields
         missing_fields = {
@@ -1322,7 +1321,7 @@ class TestSearchServiceMasking(unittest.TestCase):
             self.assertLessEqual(len(conditions), 120)
             validate_search_plan(plan, allow_missing_value_scan=True)
 
-    def test_explicit_consumer_null_search_does_not_need_clarification(self):
+    def test_consumer_null_search_requires_indexed_identity_anchor(self):
         query = "show consumers with any NULL value"
         fake_db = MagicMock()
         fake_db.execute_search.return_value = []
@@ -1331,14 +1330,12 @@ class TestSearchServiceMasking(unittest.TestCase):
         ):
             outcome = run_search(query, data_access=fake_db)
 
-        self.assertEqual(outcome.action, "search")
-        self.assertEqual(outcome.plan.result_tables[0].base_entity, "consumer")
-        self.assertEqual(len(outcome.plan.result_tables[0].any_of), 5)
-        self.assertTrue(
-            all(item.operator == "is_null" for item in outcome.plan.result_tables[0].any_of)
-        )
+        self.assertEqual(outcome.action, "clarify")
+        self.assertIsNone(outcome.plan)
+        self.assertIn("Reference No", outcome.clarification_question)
+        self.assertIn("Customer ID", outcome.clarification_question)
         ollama.assert_not_called()
-        fake_db.execute_search.assert_called_once()
+        fake_db.execute_search.assert_not_called()
 
 
     def test_three_requested_case_statuses_remain_three_independent_tables(self):
