@@ -1283,6 +1283,7 @@ class TestSearchServiceMasking(unittest.TestCase):
         import app.search.validator as search_validator
 
         from app.search.service import _build_missing_value_plan
+        from app.search.validator import validate_search_plan
 
         oracle_fields = ORACLE_SCHEMA_REGISTRY.entities["case"].fields
         missing_fields = {
