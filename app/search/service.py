@@ -588,7 +588,7 @@ def _reconcile_cases_unverified_control_clarification(
 ) -> str | None:
     """Fail closed on captured Reconcile Cases controls without verified semantics."""
     if settings.database_type != "oracle" or not re.search(
-        r"reconcile\s+cases?|color[ -]wise\s+cases?\s+report|colored\s+cases?)\b",
+        r"reconcile\s+cases?)\b",
     ):
         return None
 
@@ -1786,7 +1786,7 @@ def _screen_primary_entity(user_query: str) -> str | None:
     if re.search(
         r"\b(case\s+details?|archived\s+cases?|pending\s+cases?|"
         r"unattended\s+cases?|initiated\s+cases?|decided\s+cases?|"
-        r"reconcile\s+cases?)\b",
+        r"reconcile\s+cases?|color[ -]wise\s+cases?\s+report|colored\s+cases?)\b",
         query,
     ) or re.search(
         r"\b(?:(?:civil\s*(?:&|and)\s*criminal\s+(?:cases?\s+)?)|cases?\s+)by\s+reference\b",
