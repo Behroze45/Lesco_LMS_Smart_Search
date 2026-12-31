@@ -4,6 +4,9 @@ from app.search.schemas import SearchPlan
 
 # Keep the UI paging boundary aligned with the Oracle adapter.
 MAX_RESULT_OFFSET = 100_000
+PAGE_LOAD_ERROR_MESSAGE = (
+    "Additional records could not be loaded. Please retry the search."
+)
 
 
 def fetch_result_table_page(data_access, plan: SearchPlan, table_index: int, offset: int):
