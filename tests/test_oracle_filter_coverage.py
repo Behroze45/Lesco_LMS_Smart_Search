@@ -130,3 +130,50 @@ def test_cibs_aggregate_sort_is_restricted_to_reconcile_cases():
     )
     with pytest.raises(ValueError, match="only in the Reconcile Cases"):
         validator.validate_search_plan(plan)
+
+
+
+def test_every_physical_oracle_filterable_field_builds_a_null_predicate():
+    from sqlalchemy import Column, MetaData, String, Table
+    from sqlalchemy.dialects import oracle
+
+    from app.data_access.oracle_adapter import (
+        OracleFieldReference,
+        OracleFilter,
+        OracleQuery,
+        OracleReadOnlyDataAccess,
+    )
+
+    adapter = object.__new__(OracleReadOnlyDataAccess)
+    adapter._registry = ORACLE_SCHEMA_REGISTRY
+    checked = 0
+    for entity_name, entity in ORACLE_SCHEMA_REGISTRY.entities.items():
+        physical_columns = set(entity.key_columns)
+        for field in entity.fields.values():
+            if field.virtual:
+                continue
+            assert field.physical_column
+            physical_columns.add(field.physical_column)
+        table = Table(
+            entity.physical_table,
+            MetaData(),
+            *[
+                Column(name, String)
+                for name in sorted(physical_columns)
+                if name != "ROWID"
+            ],
+        )
+        for field_name, field in entity.fields.items():
+            if not field.filterable or field.virtual:
+                continue
+            request = OracleQuery(
+                entity=entity_name,
+                columns=(OracleFieldReference(entity_name, field_name),),
+                filters=(OracleFilter(field_name, "is_null"),),
+                limit=10,
+            )
+            statement = adapter._build_statement(table, request)
+            sql = str(statement.compile(dialect=oracle.dialect())).upper()
+            assert " IS NULL" in sql
+            checked += 1
+    assert checked > 200
