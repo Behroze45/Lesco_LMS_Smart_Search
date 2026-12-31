@@ -621,6 +621,19 @@ class OracleReadOnlyDataAccess:
                     "Consumer Profile identity anchors require exact matching."
                 )
         missing_value_scan = self._is_valid_missing_value_scan(request)
+        cibs_references = [
+            item
+            for item in (*request.filters, *request.any_of, *request.sort_by)
+            if (item.entity or request.entity) == "case"
+            and item.field.startswith("cibs_")
+        ]
+        if cibs_references and not (
+            request.entity == "case"
+            and request.title.casefold() == "reconcile cases"
+        ):
+            raise ValueError(
+                "CIBS aggregate fields are available only in the Reconcile Cases report."
+            )
         if not 1 <= len(request.columns) <= MAX_COLUMNS:
             raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
         if len(request.columns) != len(set(request.columns)):
@@ -1036,6 +1049,7 @@ class OracleReadOnlyDataAccess:
                 request.entity == "case"
                 and request.title.casefold() == "reconcile cases"
             ):
+                self._validate(request)
                 results.extend(self._execute_reconcile_cases(request))
                 continue
             if not is_full_directory:
