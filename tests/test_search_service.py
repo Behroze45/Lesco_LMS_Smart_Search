@@ -1280,7 +1280,11 @@ class TestSearchServiceMasking(unittest.TestCase):
 
     def test_case_null_search_covers_every_filterable_field_within_plan_bound(self):
         from app.search.service import _build_missing_value_plan
-        from app.search.validator import FILTERABLE_FIELDS, MAX_FILTERS_PER_PLAN, validate_search_plan
+        from app.search.validator import (
+            FILTERABLE_FIELDS,
+            MAX_FILTERS_PER_PLAN,
+            validate_search_plan,
+        )
 
         plan = _build_missing_value_plan({"case"})
         conditions = plan.result_tables[0].any_of
