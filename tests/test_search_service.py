@@ -141,6 +141,14 @@ class TestOracleFullDetailSelection(unittest.TestCase):
             _screen_primary_entity("show advocate efficiency report"),
             "advocate",
         )
+        self.assertEqual(
+            _screen_primary_entity("show colored cases report"),
+            "case",
+        )
+        self.assertEqual(
+            _screen_primary_entity("show color-wise cases report"),
+            "case",
+        )
 
     def test_case_details_intent_overrides_subdivision_lookup_result_base(self):
         from app.search.service import (
