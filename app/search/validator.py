@@ -32,6 +32,14 @@ FILTERABLE_FIELDS = {
     }
     for entity, definition in SCHEMA_REGISTRY.entities.items()
 }
+MISSING_VALUE_FIELDS = {
+    entity: {
+        name
+        for name, field in definition.fields.items()
+        if field.filterable and field.displayable and not field.virtual
+    }
+    for entity, definition in SCHEMA_REGISTRY.entities.items()
+}
 SEARCHABLE_ENTITIES = (
     set(ORACLE_SEARCHABLE_ENTITIES)
     if settings.database_type == "oracle"
@@ -253,7 +261,7 @@ def validate_search_plan(
         for table in plan.result_tables:
             expected = {
                 (table.base_entity, field)
-                for field in FILTERABLE_FIELDS[table.base_entity]
+                for field in MISSING_VALUE_FIELDS[table.base_entity]
             }
             actual = {(item.entity, item.field) for item in table.any_of}
             if (
