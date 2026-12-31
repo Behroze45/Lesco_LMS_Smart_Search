@@ -437,3 +437,41 @@ def test_reconcile_page_rejects_row_missing_captured_address_field():
         validate_reconcile_page(
             payload, expected_page=1, expected_per_page=25
         )
+
+
+
+def test_every_reconcile_virtual_field_builds_bound_filter_and_sort_sql():
+    from datetime import date
+    from types import SimpleNamespace
+
+    from app.data_access.reconcile_cibs import (
+        _RECONCILE_FILTER_FIELDS,
+        build_reconcile_query_parts,
+    )
+
+    for field_name, (expression, data_type) in _RECONCILE_FILTER_FIELDS.items():
+        if data_type == "numeric":
+            value = 123
+            expected = Decimal("123")
+        elif data_type == "date":
+            value = "2025-12-31"
+            expected = date(2025, 12, 31)
+        else:
+            value = "SAFE_BOUND_VALUE"
+            expected = value
+
+        condition = SimpleNamespace(
+            entity="case", field=field_name, operator="equals", value=value
+        )
+        where_sql, params, _ = build_reconcile_query_parts([condition])
+        assert expression in where_sql
+        assert len(params) == 1
+        assert next(iter(params.values())) == expected
+        if isinstance(value, str):
+            assert value not in where_sql
+
+        sort = SimpleNamespace(
+            entity="case", field=field_name, direction="asc"
+        )
+        _, _, order_sql = build_reconcile_query_parts(sort_by=[sort])
+        assert f"{expression} ASC" in order_sql
