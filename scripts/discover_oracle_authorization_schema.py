@@ -126,24 +126,37 @@ def main() -> int:
             print(f"  Matching tables: {', '.join(relevant)}")
             # Inspect structural metadata only. Never select credential or grant rows.
             for table_name in relevant:
-                columns = inspector.get_columns(table_name, schema=schema)
                 print(f"  TABLE {table_name}")
-                for column in columns:
+                metadata_calls = (
+                    ("COLUMNS", lambda: inspector.get_columns(table_name, schema=schema)),
+                    ("PRIMARY KEY", lambda: inspector.get_pk_constraint(table_name, schema=schema)),
+                    ("UNIQUE CONSTRAINTS", lambda: inspector.get_unique_constraints(table_name, schema=schema)),
+                    ("INDEXES", lambda: inspector.get_indexes(table_name, schema=schema)),
+                    ("FOREIGN KEYS", lambda: inspector.get_foreign_keys(table_name, schema=schema)),
+                )
+                metadata = {}
+                for label, load_metadata in metadata_calls:
+                    try:
+                        metadata[label] = load_metadata()
+                    except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
+                        metadata[label] = None
+                        print(f"    {label}: unavailable ({type(error).__name__})")
+                for column in metadata["COLUMNS"] or ():
                     print(
                         "    COLUMN "
                         f"{column['name']} "
                         f"type={column['type']} "
                         f"nullable={column.get('nullable', True)}"
                     )
-                primary_key = inspector.get_pk_constraint(table_name, schema=schema)
+                primary_key = metadata["PRIMARY KEY"] or {}
                 pk_columns = primary_key.get("constrained_columns") or []
                 if pk_columns:
                     print(f"    PRIMARY KEY: {', '.join(pk_columns)}")
-                for unique in inspector.get_unique_constraints(table_name, schema=schema):
+                for unique in metadata["UNIQUE CONSTRAINTS"] or ():
                     unique_columns = unique.get("column_names") or []
                     if unique_columns:
                         print(f"    UNIQUE: {', '.join(unique_columns)}")
-                for index in inspector.get_indexes(table_name, schema=schema):
+                for index in metadata["INDEXES"] or ():
                     index_columns = index.get("column_names") or []
                     if index_columns:
                         print(
@@ -152,7 +165,7 @@ def main() -> int:
                             f"{', '.join(index_columns)} "
                             f"unique={bool(index.get('unique'))}"
                         )
-                for foreign_key in inspector.get_foreign_keys(table_name, schema=schema):
+                for foreign_key in metadata["FOREIGN KEYS"] or ():
                     source_columns = foreign_key.get("constrained_columns") or []
                     target_columns = foreign_key.get("referred_columns") or []
                     target_schema = foreign_key.get("referred_schema") or schema
