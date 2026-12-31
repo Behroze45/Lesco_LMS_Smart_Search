@@ -23,6 +23,23 @@ def _adapter(registry=ORACLE_SCHEMA_REGISTRY):
     return adapter
 
 
+
+
+def _supported_search_base(entity_name):
+    from app.schema_registry.oracle_registry import ORACLE_SEARCHABLE_ENTITIES
+
+    if entity_name in ORACLE_SEARCHABLE_ENTITIES:
+        return entity_name
+    return next(
+        (
+            base_entity
+            for base_entity in sorted(ORACLE_SEARCHABLE_ENTITIES)
+            if ORACLE_SCHEMA_REGISTRY.are_related(base_entity, entity_name)
+        ),
+        None,
+    )
+
+
 def _case_table():
     metadata = MetaData()
     return Table(
@@ -119,6 +136,11 @@ def test_every_mapped_physical_module_field_accepts_typed_query_filters():
             if field.displayable and not field.virtual
         )
         assert display_columns, entity_name
+        base_entity = _supported_search_base(entity_name)
+        if base_entity is None:
+            # A mapped supporting table without an approved path cannot be
+            # queried from any original search screen yet.
+            continue
         for field_name, field in entity.fields.items():
             if field.virtual or not field.filterable:
                 continue
@@ -127,16 +149,25 @@ def test_every_mapped_physical_module_field_accepts_typed_query_filters():
                 else "2025-01-01" if field.data_type == "date"
                 else "sample"
             )
-            filters = [OracleFilter(field_name, "equals", value)]
+            filters = [
+                OracleFilter(
+                    field_name, "equals", value,
+                    entity=entity_name if entity_name != base_entity else None,
+                )
+            ]
             if (
-                entity_name == "consumer"
+                base_entity == "consumer"
                 and field_name not in {"customer_id", "reference_number"}
             ):
                 filters.append(OracleFilter("customer_id", "equals", 123))
+            column = (
+                OracleFieldReference(entity_name, display_columns[0])
+                if entity_name != base_entity else display_columns[0]
+            )
             adapter._validate(
                 OracleQuery(
-                    entity=entity_name,
-                    columns=(display_columns[0],),
+                    entity=base_entity,
+                    columns=(column,),
                     filters=tuple(filters),
                 )
             )
@@ -2199,6 +2230,7 @@ def test_every_displayable_physical_oracle_field_is_query_filterable():
 
     adapter = _adapter()
     for entity_name, entity in ORACLE_ENTITIES.items():
+        base_entity = _supported_search_base(entity_name)
         for field_name, field in entity.fields.items():
             if not field.displayable or field.virtual:
                 continue
@@ -2207,21 +2239,32 @@ def test_every_displayable_physical_oracle_field_is_query_filterable():
                 f"{entity_name}.{field_name} is displayed in LMS results "
                 "but cannot be used as a natural-language query filter"
             )
+            if base_entity is None:
+                continue
             value = (
                 1 if field.data_type == "numeric"
                 else "2025-01-01" if field.data_type == "date"
                 else "sample"
             )
-            filters = [OracleFilter(field_name, "equals", value)]
+            filters = [
+                OracleFilter(
+                    field_name, "equals", value,
+                    entity=entity_name if entity_name != base_entity else None,
+                )
+            ]
             if (
-                entity_name == "consumer"
+                base_entity == "consumer"
                 and field_name not in {"customer_id", "reference_number"}
             ):
                 filters.append(OracleFilter("customer_id", "equals", 123))
+            column = (
+                OracleFieldReference(entity_name, field_name)
+                if entity_name != base_entity else field_name
+            )
             adapter._validate(
                 OracleQuery(
-                    entity=entity_name,
-                    columns=(field_name,),
+                    entity=base_entity,
+                    columns=(column,),
                     filters=tuple(filters),
                 )
             )
