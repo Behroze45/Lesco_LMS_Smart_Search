@@ -20,6 +20,7 @@ from app.search.schemas import (
 from app.search.validator import (
     DISPLAYABLE_FIELDS,
     FILTERABLE_FIELDS,
+    MISSING_VALUE_FIELDS,
     SEARCHABLE_ENTITIES,
     validate_search_plan,
 )
@@ -173,7 +174,7 @@ def _build_missing_value_plan(entities: set[str]) -> SearchPlan:
 
     for entity in sorted(entities):
         display_fields = sorted(DISPLAYABLE_FIELDS[entity])
-        filter_fields = sorted(FILTERABLE_FIELDS[entity])
+        filter_fields = sorted(MISSING_VALUE_FIELDS[entity])
         result_tables.append(
             ResultTablePlan(
                 title=f"{entity.title()} with NULL values",
