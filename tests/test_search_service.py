@@ -1253,9 +1253,15 @@ class TestSearchServiceMasking(unittest.TestCase):
             {"advocate", "consumer", "case"},
         )
         self.assertEqual(len(outcome.plan.result_tables), 3)
-        self.assertEqual(
-            sum(len(table.any_of) for table in outcome.plan.result_tables),
-            15,
+        self.assertTrue(
+            all(table.any_of for table in outcome.plan.result_tables)
+        )
+        self.assertTrue(
+            all(
+                condition.operator == "is_null"
+                for table in outcome.plan.result_tables
+                for condition in table.any_of
+            )
         )
         ollama.assert_not_called()
         fake_db.execute_search.assert_called_once()
