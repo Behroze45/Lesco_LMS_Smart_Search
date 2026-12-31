@@ -386,7 +386,7 @@ def _render_snapshot(snapshot, turn_index, username):
                                     transcript = st.session_state["transcript"]
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
-                            except (SQLAlchemyError, ValueError, TypeError) as error:
+                            except (SQLAlchemyError, ValueError, TypeError):
                                 table["page_error"] = PAGE_LOAD_ERROR_MESSAGE
                                 transcript = st.session_state["transcript"]
                                 transcript[turn_index]["response"] = snapshot
