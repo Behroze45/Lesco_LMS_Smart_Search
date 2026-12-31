@@ -2538,7 +2538,7 @@ def test_oracle_adapter_restricts_cibs_virtual_fields_to_reconcile_report():
     adapter = _adapter()
     generic = OracleQuery(
         entity="case",
-        columns=("case_number",),
+        columns=("reference_number",),
         filters=(
             OracleFilter("cibs_reference_no", "equals", "01-11561-0126100"),
         ),
@@ -2549,7 +2549,7 @@ def test_oracle_adapter_restricts_cibs_virtual_fields_to_reconcile_report():
 
     report = OracleQuery(
         entity="case",
-        columns=("case_number",),
+        columns=("reference_number",),
         filters=(
             OracleFilter("cibs_reference_no", "equals", "01-11561-0126100"),
         ),
@@ -2579,7 +2579,7 @@ def test_reconcile_cases_adapter_route_validates_before_dedicated_query():
             ResultTablePlan(
                 title="Reconcile Cases",
                 base_entity="case",
-                columns=[FieldReference(entity="case", field="case_number")],
+                columns=[FieldReference(entity="case", field="reference_number")],
                 filters=[
                     FilterCondition(
                         entity="case",
