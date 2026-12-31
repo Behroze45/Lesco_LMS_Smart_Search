@@ -37,8 +37,9 @@ from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.schema_registry.registry import SchemaRegistry
 from app.search.schemas import SearchPlan, SearchResultTable
 
-MAX_COLUMNS = 100
+MAX_COLUMNS = 120
 MAX_FILTERS = 20
+MAX_MISSING_VALUE_FILTERS = 120
 MAX_IN_VALUES = 100
 MAX_TEXT_LENGTH = 500
 MAX_OFFSET = 100_000
@@ -554,16 +555,67 @@ class OracleReadOnlyDataAccess:
         enable_read_only_transactions(engine)
         enable_oracle_call_timeout(engine, settings.oracle_call_timeout_ms)
 
+    def _is_valid_missing_value_scan(self, request: OracleQuery) -> bool:
+        """Recognize only the deterministic all-visible-physical-fields NULL scan."""
+        if request.title.casefold() != (
+            f"{request.entity.title()} with null values".casefold()
+        ):
+            return False
+        if request.filters or request.sort_by or not request.any_of:
+            return False
+
+        entity = self._registry.get_entity(request.entity)
+        expected_columns = {
+            (request.entity, name)
+            for name, field in entity.fields.items()
+            if field.displayable
+        }
+        actual_columns = {
+            (item.entity, item.field)
+            if isinstance(item, OracleFieldReference)
+            else (request.entity, item)
+            for item in request.columns
+        }
+        expected_filters = {
+            (request.entity, name)
+            for name, field in entity.fields.items()
+            if field.filterable and field.displayable and not field.virtual
+        }
+        actual_filters = {
+            (item.entity or request.entity, item.field)
+            for item in request.any_of
+        }
+        return (
+            len(request.columns) == len(expected_columns)
+            and actual_columns == expected_columns
+            and len(request.any_of) == len(expected_filters)
+            and actual_filters == expected_filters
+            and all(
+                item.operator == "is_null" and item.value is None
+                for item in request.any_of
+            )
+        )
+
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
         if not entity.physical_table:
             raise ValueError("Oracle entity has no reviewed physical table.")
+        if request.entity == "consumer" and request.title.casefold() == (
+            "consumer with null values"
+        ):
+            raise ValueError(
+                "Consumer NULL scans require an exact Reference No or Customer ID."
+            )
+        missing_value_scan = self._is_valid_missing_value_scan(request)
         if not 1 <= len(request.columns) <= MAX_COLUMNS:
             raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
         if len(request.columns) != len(set(request.columns)):
             raise ValueError("Duplicate selected fields are not allowed.")
-        if len(request.filters) + len(request.any_of) > MAX_FILTERS:
-            raise ValueError(f"At most {MAX_FILTERS} filters are allowed.")
+        filter_limit = (
+            MAX_MISSING_VALUE_FILTERS if missing_value_scan else MAX_FILTERS
+        )
+        if len(request.filters) + len(request.any_of) > filter_limit:
+            raise ValueError(f"At most {filter_limit} filters are allowed.")
         if request.any_of and len(request.any_of) < 2:
             raise ValueError("The any_of group requires at least two conditions.")
         if len(request.sort_by) > 5:
