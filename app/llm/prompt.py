@@ -167,6 +167,13 @@ def build_prompt(
                 for field_name, field in entity.fields.items()
                 if field.sortable
             )
+            + "]; displayable=["
+            + ", ".join(
+                f"{field_name}={field.label}"
+                for field_name, field in entity.fields.items()
+                if field.displayable and not field.filterable and not field.sortable
+            )
+            + "]"
             for name, entity in ORACLE_SCHEMA_REGISTRY.entities.items()
             if name in prompt_entities
             and any(
