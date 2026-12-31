@@ -84,6 +84,19 @@ def test_all_mapped_consumer_profile_fields_accept_typed_query_filters():
     "value",
     [float("nan"), float("inf"), Decimal("NaN"), Decimal("Infinity")],
 )
+@pytest.mark.parametrize("value", ["20250101", "2025-W01-1", "2025-1-1"])
+def test_oracle_adapter_rejects_non_canonical_date_filter_values(value):
+    adapter = _adapter()
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                filters=(OracleFilter("filing_date", "equals", value),),
+            )
+        )
+
+
 def test_oracle_adapter_rejects_non_finite_numeric_filter_values(value):
     adapter = _adapter()
     with pytest.raises(ValueError, match="must be finite"):
