@@ -551,7 +551,7 @@ def _render_sidebar(user):
         if user["role"] == "admin":
             with st.expander("Admin · Query audit"):
                 audit_rows = recent_audit()
-                st.caption("Permanent query log. Search results are not stored here.")
+                st.caption("Recent in-memory query log; cleared when the app restarts. Search results are not stored here.")
                 if audit_rows:
                     st.dataframe(pd.DataFrame(audit_rows), width="stretch", hide_index=True)
                 else:
