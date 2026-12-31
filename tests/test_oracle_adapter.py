@@ -80,6 +80,22 @@ def test_all_mapped_consumer_profile_fields_accept_typed_query_filters():
         )
 
 
+@pytest.mark.parametrize(
+    "value",
+    [float("nan"), float("inf"), Decimal("NaN"), Decimal("Infinity")],
+)
+def test_oracle_adapter_rejects_non_finite_numeric_filter_values(value):
+    adapter = _adapter()
+    with pytest.raises(ValueError, match="must be finite"):
+        adapter._validate(
+            OracleQuery(
+                entity="case",
+                columns=("case_number",),
+                filters=(OracleFilter("amount_54c", "equals", value),),
+            )
+        )
+
+
 def test_every_mapped_physical_module_field_accepts_typed_query_filters():
     from app.database.oracle_lms_schema import ORACLE_ENTITIES
 
