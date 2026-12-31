@@ -2000,6 +2000,14 @@ class TestCounselWiseReportSafetyBoundary(unittest.TestCase):
             explanation="Counsel-wise report.",
         )
 
+    def test_counsel_wise_blocker_describes_projection_and_source_gap_accurately(self):
+        from app.search.service import _counsel_wise_report_clarification
+
+        message = _counsel_wise_report_clarification()
+        self.assertIn("Annexure-C projection", message)
+        self.assertIn("Case–CounselEngagement relationship", message)
+        self.assertNotIn("result-grid headers capture nahi huay", message)
+
     def test_counsel_wise_report_projects_all_captured_annexure_c_fields(self):
         from app.search.service import _apply_oracle_counsel_wise_report_screen
 
