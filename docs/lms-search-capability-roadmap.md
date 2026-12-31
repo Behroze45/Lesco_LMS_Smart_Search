@@ -607,3 +607,13 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression coverage that compares the planner metadata against the registry's display-only related fields. Compact identifier-only representation avoids adding labels that are unnecessary for field selection.
 - The prompt-size regression ceiling is now 20,000 characters to account for the complete approved related-field inventory. This is a character-size guard, not a provider token-budget guarantee; runtime provider token usage and Groq limits remain separate operational constraints.
 - GitHub Actions run `52906510407` at commit `1d63bf332f063209f7f9bb75e1af6ad132a08bbd` passed: Ruff clean; **484 tests passed, 22 subtests passed**. This closes the planner metadata regression gate only. No new Oracle fields, relationships, or permission grants were introduced.
+
+
+
+### Reconcile Cases result-projection integrity — 2026-12-31
+
+- The dedicated CIBS route now projects only the requested Reconcile Cases grid fields, preserving request order and original LMS headings instead of unconditionally returning all 13 columns.
+- The Oracle adapter independently rejects unsupported result columns for this dedicated route. This prevents a request for an unrelated Cases field from silently receiving a fixed CIBS report result under a misleading heading.
+- Added regression coverage for selective projection, source-field mapping, original headings, and rejection of unrelated columns. Existing route-validation tests now use captured Reconcile Cases columns.
+- GitHub Actions run `52914702145` at commit `5ca4a96eb96ec402630ba349689b873c6dbee8c8` passed: Ruff clean; **507 tests passed, 22 subtests passed**.
+- This closes a result-shape integrity defect in the dedicated adapter route. It does not establish CIBS aggregate parity, source-key semantics, or total reconciliation; those still require authorized LMS-Test-DB comparison.
