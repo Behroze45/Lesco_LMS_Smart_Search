@@ -2496,3 +2496,49 @@ def test_oracle_adapter_restricts_cibs_virtual_fields_to_reconcile_report():
         title="Reconcile Cases",
     )
     adapter._validate(report)
+
+
+
+def test_reconcile_cases_adapter_route_validates_before_dedicated_query():
+    from app.search.schemas import (
+        FieldReference,
+        FilterCondition,
+        ResultTablePlan,
+        SearchPlan,
+        SortCondition,
+    )
+
+    adapter = _adapter()
+    captured = []
+    adapter._execute_reconcile_cases = lambda request: (
+        captured.append(request) or [{"title": request.title}]
+    )
+    plan = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Reconcile Cases",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+                filters=[
+                    FilterCondition(
+                        entity="case",
+                        field="cibs_reference_no",
+                        operator="equals",
+                        value="01-11561-0126100",
+                    )
+                ],
+                sort_by=[
+                    SortCondition(
+                        entity="case",
+                        field="cibs_outstanding_deferred",
+                        direction="desc",
+                    )
+                ],
+            )
+        ],
+        explanation="Reconcile Cases aggregate search.",
+    )
+    result = adapter.execute_search_plan(plan)
+    assert len(captured) == 1
+    assert captured[0].title == "Reconcile Cases"
+    assert result == [{"title": "Reconcile Cases"}]
