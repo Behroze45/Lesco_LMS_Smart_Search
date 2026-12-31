@@ -586,3 +586,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - This directly checks the join key used by Office-wise aggregation: duplicate address rows can duplicate office output rows, while unmatched subdivision codes can omit case populations from office results.
 - Added regression coverage for the new audit outputs.
 - No uniqueness or relationship assumption is promoted to production from this metadata audit. LMS-Test-DB results and original report reconciliation are still required.
+
+
+## Office-wise audit regression checkpoint — 2026-12-31
+
+- The read-only Office-wise semantic audit now checks `OfficeAddress.OfficeCode` NULLs, duplicate groups/excess rows, unmatched non-null `Cases.SubdivisionCode` values, and office codes with no matching cases before any production report join is considered.
+- The audit's `Cases` and `OfficeAddress` metadata references are initialized before the cardinality checks. A regression test protects this ordering so a future refactor cannot reintroduce the CI failure.
+- The current-proceeding audit uses `CaseProceeding.HearingDateStatus = 1` and reports duplicate marked-current rows rather than treating the latest historical proceeding as current.
+- CI at commit `206949e862f470da9a043b3587ef80b36addb354`: Ruff passed; **481 passed, 22 subtests passed**.
+- These checks validate audit code and regression behavior only. Office-code cardinality/coverage, report totals, original status predicates, Basis, Linked-office behavior, Unattended logic, Directions Awaited, and export parity still require authorized LMS-Test-DB evidence and original LMS comparison. No new report join or metric is approved by this checkpoint.
