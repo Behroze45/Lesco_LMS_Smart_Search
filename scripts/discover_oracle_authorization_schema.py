@@ -92,7 +92,12 @@ def main() -> int:
         for schema in sorted(schema_names, key=str.casefold):
             if schema.upper() in SYSTEM_SCHEMAS:
                 continue
-            tables = tuple(inspector.get_table_names(schema=schema))
+            print(f"Inspecting schema {schema}...", flush=True)
+            try:
+                tables = tuple(inspector.get_table_names(schema=schema))
+            except Exception as error:
+                print(f"  TABLE LIST unavailable ({type(error).__name__})")
+                continue
             classification = classify_authorization_schema(tables)
             if not classification["bss_spatie_candidate"] and not classification[
                 "legacy_lms_candidate"
@@ -113,20 +118,16 @@ def main() -> int:
             )
             relevant = sorted(
                 (
-                    name
-                    for name in tables
+                    name for name in tables
                     if name.casefold() in (
-                        BSS_SPATIE_CORE_TABLES
-                        | BSS_SPATIE_OPTIONAL_TABLES
-                        | LEGACY_LMS_TABLES
+                        BSS_SPATIE_CORE_TABLES | BSS_SPATIE_OPTIONAL_TABLES | LEGACY_LMS_TABLES
                     )
                 ),
                 key=str.casefold,
             )
             print(f"  Matching tables: {', '.join(relevant)}")
-            # Inspect structural metadata only. Never select credential or grant rows.
             for table_name in relevant:
-                print(f"  TABLE {table_name}")
+                print(f"  TABLE {table_name}", flush=True)
                 metadata_calls = (
                     ("COLUMNS", lambda: inspector.get_columns(table_name, schema=schema)),
                     ("PRIMARY KEY", lambda: inspector.get_pk_constraint(table_name, schema=schema)),
@@ -138,45 +139,32 @@ def main() -> int:
                 for label, load_metadata in metadata_calls:
                     try:
                         metadata[label] = load_metadata()
-                    except (SQLAlchemyError, ValueError, TypeError, KeyError) as error:
+                    except Exception as error:
                         metadata[label] = None
                         print(f"    {label}: unavailable ({type(error).__name__})")
-                for column in metadata["COLUMNS"] or ():
-                    print(
-                        "    COLUMN "
-                        f"{column['name']} "
-                        f"type={column['type']} "
-                        f"nullable={column.get('nullable', True)}"
-                    )
-                primary_key = metadata["PRIMARY KEY"] or {}
-                pk_columns = primary_key.get("constrained_columns") or []
-                if pk_columns:
-                    print(f"    PRIMARY KEY: {', '.join(pk_columns)}")
-                for unique in metadata["UNIQUE CONSTRAINTS"] or ():
-                    unique_columns = unique.get("column_names") or []
-                    if unique_columns:
-                        print(f"    UNIQUE: {', '.join(unique_columns)}")
-                for index in metadata["INDEXES"] or ():
-                    index_columns = index.get("column_names") or []
-                    if index_columns:
-                        print(
-                            "    INDEX "
-                            f"{index.get('name') or '<unnamed>'}: "
-                            f"{', '.join(index_columns)} "
-                            f"unique={bool(index.get('unique'))}"
-                        )
-                for foreign_key in metadata["FOREIGN KEYS"] or ():
-                    source_columns = foreign_key.get("constrained_columns") or []
-                    target_columns = foreign_key.get("referred_columns") or []
-                    target_schema = foreign_key.get("referred_schema") or schema
-                    target_table = foreign_key.get("referred_table") or "<unknown>"
-                    if source_columns and target_columns:
-                        print(
-                            "    FOREIGN KEY "
-                            f"{', '.join(source_columns)} -> "
-                            f"{target_schema}.{target_table}"
-                            f"({', '.join(target_columns)})"
-                        )
+                try:
+                    for column in metadata["COLUMNS"] or ():
+                        print(f"    COLUMN {column['name']} type={column['type']} nullable={column.get('nullable', True)}")
+                    pk_columns = (metadata["PRIMARY KEY"] or {}).get("constrained_columns") or []
+                    if pk_columns:
+                        print(f"    PRIMARY KEY: {', '.join(pk_columns)}")
+                    for unique in metadata["UNIQUE CONSTRAINTS"] or ():
+                        cols = unique.get("column_names") or []
+                        if cols:
+                            print(f"    UNIQUE: {', '.join(cols)}")
+                    for index in metadata["INDEXES"] or ():
+                        cols = index.get("column_names") or []
+                        if cols:
+                            print(f"    INDEX {index.get('name') or '<unnamed>'}: {', '.join(cols)} unique={bool(index.get('unique'))}")
+                    for fk in metadata["FOREIGN KEYS"] or ():
+                        source = fk.get("constrained_columns") or []
+                        target = fk.get("referred_columns") or []
+                        target_schema = fk.get("referred_schema") or schema
+                        target_table = fk.get("referred_table") or "<unknown>"
+                        if source and target:
+                            print(f"    FOREIGN KEY {', '.join(source)} -> {target_schema}.{target_table}({', '.join(target)})")
+                except Exception as error:
+                    print(f"    METADATA FORMAT unavailable ({type(error).__name__})")
             if classification["bss_missing_core_tables"]:
                 print(
                     "  Missing BSS core tables: "
@@ -188,9 +176,14 @@ def main() -> int:
             "this discovery does not authenticate anyone."
         )
     except (SQLAlchemyError, ValueError, TypeError) as error:
+        import traceback
+
+        frames = traceback.extract_tb(error.__traceback__)
+        location = frames[-1] if frames else None
+        where = f" at {location.filename}:{location.lineno} ({location.name})" if location else ""
         print(
             "ERROR: Authorization schema discovery failed. "
-            f"{type(error).__name__}. Check the Oracle connection and metadata privileges."
+            f"{type(error).__name__}{where}. Check the Oracle connection and metadata privileges."
         )
         return 1
     finally:
