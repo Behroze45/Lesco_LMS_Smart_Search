@@ -45,6 +45,22 @@ MAX_TEXT_LENGTH = 500
 MAX_OFFSET = 100_000
 MAX_CHILD_ROWS = 5_000
 
+_RECONCILE_RESULT_FIELDS = {
+    ("case", "reference_number"): ("REFERENCE NO", "reference_no"),
+    ("case", "consumer_name"): ("CONSUMER", "customer_name"),
+    ("subdivision_hierarchy", "circle_name"): ("CIRCLE", "circle"),
+    ("subdivision_hierarchy", "division_name"): ("DIVISION", "division"),
+    ("subdivision_hierarchy", "subdivision_name"): ("SUB DIVISION", "sub_division"),
+    ("case", "last_deferred_by"): ("LAST DEFERRED BY", "last_authority"),
+    ("case", "reconcile_ro"): ("RO", "last_ro_name"),
+    ("case", "reconcile_orders"): ("ORDERS", "orders"),
+    ("case", "first_deferred_date"): ("FIRST DEFERRED", "first_deferral_date"),
+    ("case", "last_deferred_date"): ("LAST DEFERRED", "last_deferral_date"),
+    ("case", "reconcile_deferred_amount"): ("DEFERRED", "deferred_amount"),
+    ("case", "withdrawn_amount"): ("WITHDRAWN", "released_amount"),
+    ("case", "still_deferred_amount"): ("STILL DEFERRED", "outstanding_deferred"),
+}
+
 
 @dataclass(frozen=True, slots=True)
 class OracleFieldReference:
@@ -621,6 +637,19 @@ class OracleReadOnlyDataAccess:
                     "Consumer Profile identity anchors require exact matching."
                 )
         missing_value_scan = self._is_valid_missing_value_scan(request)
+        if request.entity == "case" and request.title.casefold() == "reconcile cases":
+            unsupported_columns = [
+                self._column_reference(request.entity, item)
+                for item in request.columns
+                if (
+                    self._column_reference(request.entity, item).entity,
+                    self._column_reference(request.entity, item).field,
+                ) not in _RECONCILE_RESULT_FIELDS
+            ]
+            if unsupported_columns:
+                raise ValueError(
+                    "Reconcile Cases supports only its captured report columns."
+                )
         cibs_references = [
             item
             for item in (*request.filters, *request.any_of, *request.sort_by)
@@ -1097,10 +1126,16 @@ class OracleReadOnlyDataAccess:
             build_reconcile_query_parts,
         )
 
-        labels = [
-            "REFERENCE NO", "CONSUMER", "CIRCLE", "DIVISION", "SUB DIVISION",
-            "LAST DEFERRED BY", "RO", "ORDERS", "FIRST DEFERRED", "LAST DEFERRED",
-            "DEFERRED", "WITHDRAWN", "STILL DEFERRED",
+        requested_fields = [
+            self._column_reference(request.entity, item)
+            for item in request.columns
+        ]
+        selected = [
+            (
+                _result_column_label(request, item, self._registry),
+                _RECONCILE_RESULT_FIELDS[(item.entity, item.field)][1],
+            )
+            for item in requested_fields
         ]
         where_sql, filter_params, order_sql = build_reconcile_query_parts(
             request.filters, request.any_of, request.sort_by
@@ -1128,23 +1163,14 @@ class OracleReadOnlyDataAccess:
         with self._engine.connect() as connection, connection.begin():
             records = connection.execute(text(sql), params).mappings().all()
 
-        rows = []
-        for record in records:
-            rows.append({
-                labels[0]: self._format_value(record["reference_no"]),
-                labels[1]: self._format_value(record["customer_name"]),
-                labels[2]: self._format_value(record["circle"]),
-                labels[3]: self._format_value(record["division"]),
-                labels[4]: self._format_value(record["sub_division"]),
-                labels[5]: self._format_value(record["last_authority"]),
-                labels[6]: self._format_value(record["last_ro_name"]),
-                labels[7]: self._format_value(record["orders"]),
-                labels[8]: self._format_value(record["first_deferral_date"]),
-                labels[9]: self._format_value(record["last_deferral_date"]),
-                labels[10]: self._format_value(record["deferred_amount"]),
-                labels[11]: self._format_value(record["released_amount"]),
-                labels[12]: self._format_value(record["outstanding_deferred"]),
-            })
+        rows = [
+            {
+                label: self._format_value(record[source_field])
+                for label, source_field in selected
+            }
+            for record in records
+        ]
+        labels = [label for label, _source_field in selected]
         return [{"title": request.title, "table": SearchResultTable(
             columns=labels, rows=rows
         )}]
