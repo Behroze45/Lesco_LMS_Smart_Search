@@ -141,26 +141,33 @@ class TestValueNormalizer(unittest.TestCase):
         )
 
     def test_and_and_or_groups_share_twenty_condition_limit(self):
+        plan = SearchPlan(
+            operation="search",
+            result_tables=[
+                ResultTablePlan(
+                    title="Too many conditions",
+                    base_entity="case",
+                    columns=[FieldReference(entity="case", field="status")],
+                    filters=[
+                        FilterCondition(
+                            entity="case", field="status",
+                            operator="equals", value="Pending",
+                        )
+                        for _ in range(11)
+                    ],
+                    any_of=[
+                        FilterCondition(
+                            entity="case", field="status",
+                            operator="equals", value="Decided",
+                        )
+                        for _ in range(10)
+                    ],
+                )
+            ],
+            explanation="Invalid oversized generic filter plan.",
+        )
         with self.assertRaisesRegex(ValueError, "more than 20 filter conditions"):
-            ResultTablePlan(
-                title="Too many conditions",
-                base_entity="case",
-                columns=[FieldReference(entity="case", field="status")],
-                filters=[
-                    FilterCondition(
-                        entity="case", field="status",
-                        operator="equals", value="Pending",
-                    )
-                    for _ in range(11)
-                ],
-                any_of=[
-                    FilterCondition(
-                        entity="case", field="status",
-                        operator="equals", value="Decided",
-                    )
-                    for _ in range(10)
-                ],
-            )
+            normalize_search_plan(plan)
 
     def test_multiple_values_are_normalized(self):
         plan = SearchPlan(
