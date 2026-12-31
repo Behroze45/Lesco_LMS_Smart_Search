@@ -101,6 +101,17 @@ def test_supporting_oracle_entities_cannot_be_result_table_bases(entity_name):
 
 
 
+def test_oracle_result_base_policy_allows_only_search_screens_and_named_report_grain():
+    from app.schema_registry.oracle_registry import is_oracle_search_result_base
+
+    assert is_oracle_search_result_base("case", "Case Search")
+    assert is_oracle_search_result_base("case_proceeding", "Daily Diary")
+    assert is_oracle_search_result_base("advocate_payment", "Monthly Payments Due")
+    assert not is_oracle_search_result_base("advocate_payment", "Advocate Directory")
+    assert not is_oracle_search_result_base("tariff", "Tariff")
+    assert not is_oracle_search_result_base("counsel_engagement", "Counsel-wise Report")
+
+
 def test_document_metadata_stays_on_its_original_parent_entities():
     for entity_name in ("case", "advocate"):
         for field_name in ("document_name", "document_path"):
