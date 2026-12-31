@@ -706,3 +706,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Application-generated validation messages remain actionable where they are safe to display.
 - Added regression tests with simulated database bind values, provider URLs, and rejected sensitive input.
 - GitHub Actions run `52916436401` at commit `e5f6c721a46d9d55615c415bfb2cf7606aca805f` passed: Ruff clean; **540 tests passed, 22 subtests passed**.
+
+
+### Deep-filter SQL compilation coverage checkpoint — 2026-12-31
+
+- Added an Oracle-registry-wide regression that iterates every registered physical filterable field and compiles every supported operator through the actual SQLAlchemy Oracle query builder. The test verifies a WHERE predicate is emitted and value-bearing operators retain bind parameters; a separate regression covers NULL predicates across the same physical field inventory.
+- The first CI attempt exposed a Ruff import-order failure in the new test. Corrected it without changing production behavior.
+- GitHub Actions run 691 (52928506984) at commit c3330c67a08e86638ce5d904bee542287836c04b passed: Ruff clean; **547 tests passed, 22 subtests passed**.
+- This closes the static SQL-compilation regression gate for registered physical filterable fields. It does not prove execution against LMS-Test-DB, business correctness of unverified report predicates, or role/location permission enforcement. Those remain separate release gates; do not mark the project complete based on CI alone.
