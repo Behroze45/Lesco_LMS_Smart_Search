@@ -645,15 +645,6 @@ class TestSearchServiceMasking(unittest.TestCase):
             ),
             patch("app.search.service.ask_ollama", return_value=response),
             patch("app.search.validator.SCHEMA_REGISTRY", ORACLE_SCHEMA_REGISTRY),
-            patch("app.search.service.FILTERABLE_FIELDS", {
-                "consumer": {
-                    name
-                    for name, field in ORACLE_SCHEMA_REGISTRY.get_entity(
-                        "consumer"
-                    ).fields.items()
-                    if field.filterable
-                },
-            }),
         ):
             outcome = run_search(
                 "consumer profile reference no 01-11561-0126100",
@@ -690,15 +681,6 @@ class TestSearchServiceMasking(unittest.TestCase):
                 "app.search.service.settings",
                 type("OracleSettings", (), {"database_type": "oracle"})(),
             ),
-            patch("app.search.service.FILTERABLE_FIELDS", {
-                "consumer": {
-                    name
-                    for name, field in ORACLE_SCHEMA_REGISTRY.get_entity(
-                        "consumer"
-                    ).fields.items()
-                    if field.filterable
-                },
-            }),
         ):
             self.assertIn(
                 "Reference No ya Customer ID",
@@ -1326,6 +1308,10 @@ class TestSearchServiceMasking(unittest.TestCase):
         fake_db = MagicMock()
         fake_db.execute_search.return_value = []
         with (
+            patch(
+                "app.search.service.settings",
+                type("OracleSettings", (), {"database_type": "oracle"})(),
+            ),
             patch("app.search.service.ask_ollama") as ollama,
         ):
             outcome = run_search(query, data_access=fake_db)
