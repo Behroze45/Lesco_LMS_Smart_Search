@@ -600,12 +600,26 @@ class OracleReadOnlyDataAccess:
         entity = self._registry.get_entity(request.entity)
         if not entity.physical_table:
             raise ValueError("Oracle entity has no reviewed physical table.")
-        if request.entity == "consumer" and request.title.casefold() == (
-            "consumer with null values"
-        ):
-            raise ValueError(
-                "Consumer NULL scans require an exact Reference No or Customer ID."
-            )
+        if request.entity == "consumer":
+            identity_fields = {"customer_id", "reference_number"}
+            identity_filters = [
+                item
+                for item in request.filters
+                if (item.entity or request.entity) == request.entity
+                and item.field in identity_fields
+            ]
+            if not identity_filters:
+                raise ValueError(
+                    "Consumer Profile searches require an exact Reference No "
+                    "or Customer ID in mandatory filters."
+                )
+            if any(
+                item.operator not in {"equals", "in"}
+                for item in identity_filters
+            ):
+                raise ValueError(
+                    "Consumer Profile identity anchors require exact matching."
+                )
         missing_value_scan = self._is_valid_missing_value_scan(request)
         if not 1 <= len(request.columns) <= MAX_COLUMNS:
             raise ValueError(f"Select between 1 and {MAX_COLUMNS} columns.")
