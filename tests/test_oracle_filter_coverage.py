@@ -77,7 +77,7 @@ def test_every_oracle_filterable_field_accepts_its_supported_operators():
 
 
 def test_every_physical_oracle_filterable_field_compiles_each_supported_operator():
-    from sqlalchemy import Column, MetaData, String, Table
+    from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
     from sqlalchemy.dialects import oracle
 
     from app.data_access.oracle_adapter import (
@@ -96,11 +96,20 @@ def test_every_physical_oracle_filterable_field_compiles_each_supported_operator
             if not field.virtual:
                 assert field.physical_column
                 physical_columns.add(field.physical_column)
+        physical_types = {
+            field.physical_column: (
+                Numeric if field.data_type == "numeric"
+                else Date if field.data_type == "date"
+                else String
+            )
+            for field in entity.fields.values()
+            if not field.virtual
+        }
         table = Table(
             entity.physical_table,
             MetaData(),
             *[
-                Column(name, String)
+                Column(name, physical_types.get(name, String))
                 for name in sorted(physical_columns)
                 if name != "ROWID"
             ],
@@ -185,7 +194,7 @@ def test_cibs_aggregate_sort_is_restricted_to_reconcile_cases():
 
 
 def test_every_physical_oracle_filterable_field_builds_a_null_predicate():
-    from sqlalchemy import Column, MetaData, String, Table
+    from sqlalchemy import Column, Date, MetaData, Numeric, String, Table
     from sqlalchemy.dialects import oracle
 
     from app.data_access.oracle_adapter import (
@@ -205,11 +214,20 @@ def test_every_physical_oracle_filterable_field_builds_a_null_predicate():
                 continue
             assert field.physical_column
             physical_columns.add(field.physical_column)
+        physical_types = {
+            field.physical_column: (
+                Numeric if field.data_type == "numeric"
+                else Date if field.data_type == "date"
+                else String
+            )
+            for field in entity.fields.values()
+            if not field.virtual
+        }
         table = Table(
             entity.physical_table,
             MetaData(),
             *[
-                Column(name, String)
+                Column(name, physical_types.get(name, String))
                 for name in sorted(physical_columns)
                 if name != "ROWID"
             ],
