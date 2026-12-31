@@ -15,8 +15,8 @@ from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
-from app.ui.export import safe_export_frame
 from app.ui.errors import safe_user_error_message
+from app.ui.export import safe_export_frame
 from app.ui.result_pagination import (
     PAGE_LOAD_ERROR_MESSAGE,
     fetch_result_table_page,
