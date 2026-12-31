@@ -2493,18 +2493,19 @@ class TestUpToOneLacSummarySafetyBoundary(unittest.TestCase):
                 self.assertIsNotNone(clarification)
                 self.assertIn("teen aggregate tables", clarification)
 
-    def test_detail_request_is_not_blocked_as_summary(self):
+    def test_detail_request_fails_closed_until_amount_rule_is_verified(self):
         from app.search.service import _up_to_1_lac_summary_clarification
 
         with patch(
             "app.search.service.settings",
             type("OracleSettings", (), {"database_type": "oracle"})(),
         ):
-            self.assertIsNone(
-                _up_to_1_lac_summary_clarification(
-                    "show cases up to 1 lac"
-                )
+            clarification = _up_to_1_lac_summary_clarification(
+                "show cases up to 1 lac"
             )
+            self.assertIsNotNone(clarification)
+            self.assertIn("disputed-amount source", clarification)
+            self.assertIn("sample parity", clarification)
 
     def test_unimplemented_summary_never_reaches_llm_or_database(self):
         from unittest.mock import MagicMock
