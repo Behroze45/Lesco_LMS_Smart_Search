@@ -72,6 +72,23 @@ def classify_authorization_schema(table_names: tuple[str, ...] | list[str]) -> d
     }
 
 
+def _safe_text(value: object) -> str:
+    """Format unusual Oracle dialect metadata without aborting discovery."""
+    try:
+        return str(value)
+    except Exception:
+        return f"<{type(value).__name__}>"
+
+
+def _safe_names(values: object) -> str:
+    if not values:
+        return ""
+    try:
+        return ", ".join(_safe_text(value) for value in values)
+    except Exception:
+        return f"<unrenderable {type(values).__name__}>"
+
+
 def main() -> int:
     if settings.database_type != "oracle":
         print("ERROR: Set DATABASE_TYPE=oracle.")
@@ -121,6 +138,7 @@ def main() -> int:
                     name for name in tables
                     if name.casefold() in (
                         BSS_SPATIE_CORE_TABLES | BSS_SPATIE_OPTIONAL_TABLES | LEGACY_LMS_TABLES
+                        | ({"modules"} if classification["bss_spatie_candidate"] else set())
                     )
                 ),
                 key=str.casefold,
@@ -144,25 +162,36 @@ def main() -> int:
                         print(f"    {label}: unavailable ({type(error).__name__})")
                 try:
                     for column in metadata["COLUMNS"] or ():
-                        print(f"    COLUMN {column['name']} type={column['type']} nullable={column.get('nullable', True)}")
+                        print(
+                            f"    COLUMN {_safe_text(column.get('name'))} "
+                            f"type={_safe_text(column.get('type'))} "
+                            f"nullable={_safe_text(column.get('nullable', True))}"
+                        )
                     pk_columns = (metadata["PRIMARY KEY"] or {}).get("constrained_columns") or []
                     if pk_columns:
-                        print(f"    PRIMARY KEY: {', '.join(pk_columns)}")
+                        print(f"    PRIMARY KEY: {_safe_names(pk_columns)}")
                     for unique in metadata["UNIQUE CONSTRAINTS"] or ():
                         cols = unique.get("column_names") or []
                         if cols:
-                            print(f"    UNIQUE: {', '.join(cols)}")
+                            print(f"    UNIQUE: {_safe_names(cols)}")
                     for index in metadata["INDEXES"] or ():
                         cols = index.get("column_names") or []
                         if cols:
-                            print(f"    INDEX {index.get('name') or '<unnamed>'}: {', '.join(cols)} unique={bool(index.get('unique'))}")
+                            print(
+                                f"    INDEX {_safe_text(index.get('name') or '<unnamed>')}: "
+                                f"{_safe_names(cols)} unique={bool(index.get('unique'))}"
+                            )
                     for fk in metadata["FOREIGN KEYS"] or ():
                         source = fk.get("constrained_columns") or []
                         target = fk.get("referred_columns") or []
                         target_schema = fk.get("referred_schema") or schema
                         target_table = fk.get("referred_table") or "<unknown>"
                         if source and target:
-                            print(f"    FOREIGN KEY {', '.join(source)} -> {target_schema}.{target_table}({', '.join(target)})")
+                            print(
+                                f"    FOREIGN KEY {_safe_names(source)} -> "
+                                f"{_safe_text(target_schema)}.{_safe_text(target_table)}"
+                                f"({_safe_names(target)})"
+                            )
                 except Exception as error:
                     print(f"    METADATA FORMAT unavailable ({type(error).__name__})")
             if classification["bss_missing_core_tables"]:
