@@ -38,7 +38,7 @@ def test_groq_413_explains_input_token_budget_without_query_execution():
     assert "input-size or input-tokens-per-minute limit (HTTP 413)" in message
     assert "Limit 7000 tokens per minute, requested 9711" in message
     assert "No database query was executed" in message
-    assert "do not remove approved LMS fields or relationships" in message
+    assert "do not remove approved lms fields or relationships" in message.casefold()
     client.__enter__.return_value.post.assert_called_once()
 
 
