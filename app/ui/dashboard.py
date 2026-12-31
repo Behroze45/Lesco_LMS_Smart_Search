@@ -5,11 +5,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import httpx  # noqa: I001
 import pandas as pd
 import streamlit as st
-from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
@@ -388,7 +385,7 @@ def _render_snapshot(snapshot, turn_index, username):
                                     transcript = st.session_state["transcript"]
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
-                            except Exception:
+                            except Exception:  # noqa: BLE001
                                 # Pagination failures must not expose driver, SQL, or
                                 # provider details in the rendered transcript.
                                 table["page_error"] = PAGE_LOAD_ERROR_MESSAGE
@@ -671,7 +668,7 @@ def main():
                     transcript[-1]["response"] = _execution_snapshot(execution)
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             transcript[-1]["response"] = {"action": "error", "message": safe_user_error_message(error)}
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
