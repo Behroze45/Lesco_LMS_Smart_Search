@@ -1,0 +1,42 @@
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from app.llm.ollama_client import ask_groq
+
+
+def test_groq_413_explains_input_token_budget_without_query_execution():
+    response = MagicMock()
+    response.is_error = True
+    response.status_code = 413
+    response.json.return_value = {
+        "error": {
+            "message": "Limit 7000 tokens per minute, requested 9711",
+            "type": "tokens",
+            "code": "request_too_large",
+        }
+    }
+    response.headers = {}
+
+    client = MagicMock()
+    client.__enter__.return_value.post.return_value = response
+
+    test_settings = SimpleNamespace(
+        groq_api_key="test-key",
+        groq_base_url="https://api.groq.com/openai/v1",
+    )
+
+    with (
+        patch("app.llm.ollama_client.settings", test_settings),
+        patch("app.llm.ollama_client.httpx.Client", return_value=client),
+        pytest.raises(ValueError) as error,
+    ):
+        ask_groq("masked planner prompt", show_metrics=False)
+
+    message = str(error.value)
+    assert "input-size or input-tokens-per-minute limit (HTTP 413)" in message
+    assert "Limit 7000 tokens per minute, requested 9711" in message
+    assert "No database query was executed" in message
+    assert "do not remove approved LMS fields or relationships" in message
+    client.__enter__.return_value.post.assert_called_once()
