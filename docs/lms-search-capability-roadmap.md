@@ -655,3 +655,11 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Applied the same safe projection to CSV downloads, TSV downloads, and the copyable TSV view. Typed numeric values remain numeric; the source DataFrame and on-screen display are not mutated.
 - GitHub Actions run `52915936250` at commit `6397140d476baab6591447b8661e6cb07fed0fc5` passed: Ruff clean; **535 tests passed, 22 subtests passed**.
 - This protects downloaded/copied spreadsheet data from formula execution. It does not replace role-based export authorization, which remains blocked on the trusted BSS permission contract.
+
+
+
+### Query-audit input bound — 2026-12-31
+
+- Query audit now applies the same 2,000-character and malformed-input guard before masking/retaining a query. Oversized or SQL-injection-pattern input is rejected before it can consume the bounded in-memory audit buffer.
+- Moved audit recording inside the UI's normal search error boundary so rejected input produces the normal visible error state instead of escaping the interaction handler.
+- GitHub Actions run `52916235340` at commit `5a0a79e79db3bee5507568870971114876cb6b1f` passed: Ruff clean; **536 tests passed, 22 subtests passed**.
