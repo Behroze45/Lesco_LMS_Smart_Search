@@ -212,6 +212,23 @@ def validate_result_table(table: ResultTablePlan) -> None:
             f"Result limit must be between 1 and {settings.query_max_limit}"
         )
 
+    cibs_conditions = [
+        item
+        for item in (*table.filters, *table.any_of)
+        if item.entity == "case" and item.field.startswith("cibs_")
+    ]
+    cibs_sorts = [
+        item
+        for item in table.sort_by
+        if item.entity == "case" and item.field.startswith("cibs_")
+    ]
+    if (cibs_conditions or cibs_sorts) and not (
+        base_entity == "case" and table.title.casefold() == "reconcile cases"
+    ):
+        raise ValueError(
+            "CIBS aggregate fields are available only in the Reconcile Cases report."
+        )
+
     for column in table.columns:
         validate_field(column.entity, column.field, "display")
         if not entities_are_related(base_entity, column.entity):
