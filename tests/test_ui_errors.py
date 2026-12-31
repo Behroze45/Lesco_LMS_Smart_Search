@@ -39,3 +39,18 @@ def test_validation_error_does_not_expose_rejected_input():
 
 def test_safe_application_errors_keep_actionable_message():
     assert safe_user_error_message(ValueError("Use YYYY-MM-DD.")) == "Use YYYY-MM-DD."
+
+
+
+def test_unexpected_exception_does_not_expose_internal_details():
+    error = RuntimeError("connection string contains password=super-secret")
+    message = safe_user_error_message(error)
+    assert message == "The search could not be completed. Please try again."
+    assert "super-secret" not in message
+
+
+def test_type_error_does_not_expose_internal_details():
+    error = TypeError("unexpected value 3520212345671")
+    message = safe_user_error_message(error)
+    assert message == "The search could not be completed. Please try again."
+    assert "3520212345671" not in message
