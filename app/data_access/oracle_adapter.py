@@ -35,7 +35,7 @@ from app.database.oracle_metadata import (
 )
 from app.schema_registry.oracle_registry import (
     ORACLE_SCHEMA_REGISTRY,
-    ORACLE_SEARCHABLE_ENTITIES,
+    is_oracle_search_result_base,
 )
 from app.schema_registry.registry import SchemaRegistry
 from app.search.schemas import SearchPlan, SearchResultTable
@@ -617,11 +617,7 @@ class OracleReadOnlyDataAccess:
 
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
-        monthly_payments_report = (
-            request.entity == "advocate_payment"
-            and request.title.casefold() == "monthly payments due"
-        )
-        if request.entity not in ORACLE_SEARCHABLE_ENTITIES and not monthly_payments_report:
+        if not is_oracle_search_result_base(request.entity, request.title):
             raise ValueError(
                 f"'{request.entity}' is supporting data, not an original LMS search screen or report."
             )
