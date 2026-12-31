@@ -626,3 +626,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression cases for non-finite float and Decimal values. Ordinary finite numeric filters and existing query bounds are unchanged.
 - GitHub Actions run `52914844565` at commit `95af6498f1aacd75413bacc95f8cb65c576a8e01` passed: Ruff clean; **511 tests passed, 22 subtests passed**.
 - This is input-integrity hardening; it does not change field eligibility or establish live Oracle/report parity.
+
+
+
+### Oracle canonical date-filter validation — 2026-12-31
+
+- The Oracle adapter now requires string date filters to round-trip exactly as `YYYY-MM-DD`; alternate ISO forms accepted by Python's permissive parser (such as compact or week-date forms) are rejected at the data-access boundary.
+- Added regression cases for non-canonical date strings. Existing date/datetime objects and canonical date strings remain supported.
+- GitHub Actions run `52915069724` at commit `993c44f0a50a9a7423d9965a416c170e9ffe210e` passed: Ruff clean; **514 tests passed, 22 subtests passed**.
+- This closes input-format consistency at the Oracle adapter boundary; it does not establish live Oracle result parity.
