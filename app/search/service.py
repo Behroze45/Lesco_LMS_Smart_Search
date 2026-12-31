@@ -2132,7 +2132,7 @@ def run_search(
         if not entities.issubset(supported_entities):
             raise ValueError("Unsupported LMS entity selection.")
 
-        if "consumer" in entities:
+        if settings.database_type == "oracle" and "consumer" in entities:
             if _query_language(cleaned_query) == "roman_urdu":
                 question = (
                     "Consumer Profile par broad NULL scan nahi chala sakta. "
