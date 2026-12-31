@@ -388,7 +388,9 @@ def _render_snapshot(snapshot, turn_index, username):
                                     transcript = st.session_state["transcript"]
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
-                            except (SQLAlchemyError, ValueError, TypeError):
+                            except Exception:
+                                # Pagination failures must not expose driver, SQL, or
+                                # provider details in the rendered transcript.
                                 table["page_error"] = PAGE_LOAD_ERROR_MESSAGE
                                 transcript = st.session_state["transcript"]
                                 transcript[turn_index]["response"] = snapshot
@@ -669,13 +671,7 @@ def main():
                     transcript[-1]["response"] = _execution_snapshot(execution)
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
-        except (
-            httpx.HTTPError,
-            ValidationError,
-            SQLAlchemyError,
-            ValueError,
-            TypeError,
-        ) as error:
+        except Exception as error:
             transcript[-1]["response"] = {"action": "error", "message": safe_user_error_message(error)}
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
