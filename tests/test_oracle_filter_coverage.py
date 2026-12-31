@@ -246,3 +246,22 @@ def test_every_physical_oracle_filterable_field_builds_a_null_predicate():
             assert " IS NULL" in sql
             checked += 1
     assert checked > 200
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_numeric_filter_validation_rejects_non_finite_floats(value):
+    with pytest.raises(ValueError, match="must be finite"):
+        validator.validate_numeric_value(value)
+
+
+def test_numeric_filter_validation_accepts_finite_decimal_values():
+    from decimal import Decimal
+
+    validator.validate_numeric_value(Decimal("123.45"))
+
+
+def test_numeric_filter_validation_rejects_non_finite_decimal_values():
+    from decimal import Decimal
+
+    with pytest.raises(ValueError, match="must be finite"):
+        validator.validate_numeric_value(Decimal("NaN"))
