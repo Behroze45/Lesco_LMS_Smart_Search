@@ -75,3 +75,18 @@ def test_redact_url_preserves_safe_hash_route_and_redacts_record_ids():
     assert _redact_url(
         "https://lms.example/app/#/cases/65023?caseId=65023"
     ) == "https://lms.example/app/#/cases/{record}"
+
+
+
+def test_inventory_captures_hidden_tab_grid_headers():
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "capture_lms_ui_inventory.py"
+    ).read_text(encoding="utf-8")
+    assert "const hiddenTableHeaders" in script
+    assert "const hiddenGridHeaders" in script
+    assert "hidden_table_headers: hiddenTableHeaders" in script
+    assert "hidden_grid_headers: hiddenGridHeaders" in script
