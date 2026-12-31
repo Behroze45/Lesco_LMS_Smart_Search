@@ -46,6 +46,16 @@ This roadmap does not approve relationships by itself. The Oracle adapter execut
 6. Never send actual CNIC, NTN, contact, bank-account, email, IP-address, credential, token, or other sensitive identifier values to the LLM. Result display, detail, filtering, sorting, and export must follow the original LMS role/position field permissions: authorized users may see sensitive Advocate fields when the original LMS UI permits them; unauthorized fields must be excluded consistently and must not be inferable through filters, sorting, counts, or exports. Credentials, session tokens, and secrets are never displayable. Unapproved customer/billing fields remain unavailable until their separate approval gate is satisfied.
 7. Keep Oracle read-only and bounded. No unbounded scans of large AMS/CIBS tables.
 
+## Smart Search scope correction — 2026-12-31
+
+Smart Search delivery is limited to **read/search/report capabilities**. The authenticated UI inventory, field labels, grid headers, filters, controls, and mapping ledger already captured are existing evidence and must be reused; do not schedule a blanket recapture or re-audit of completed inventory. Reopen a capture only for a specifically identified unresolved read-side gap (for example, a missing result header, report output, lookup semantics, or a hidden search filter).
+
+Add-only/create-entry workflows are **out of scope** as standalone Smart Search modules. In particular, do not implement Add Advocate or Add Case creation, and do not treat the Add Court form as a Smart Search deliverable. A read-only list/detail/search capability on a route that also contains an add form may remain in scope; exclude only its create/update actions. Existing add-form labels may remain in the historical inventory as evidence but are not delivery work.
+
+Deep filtering is a core acceptance requirement for every in-scope read/search/report entity: natural-language requests must resolve to any eligible, registered field—not merely the original visible filter controls. For each eligible field, verify its data type, supported operators, value normalization, filter/sort permissions, relationship path, Oracle SQL translation, bound parameters, and bounded execution. Non-displayable fields may be filter-only only where the original LMS permissions explicitly allow it; unauthorized fields must not be inferable through filters, sorting, counts, or exports. Never broaden scope by exposing unreviewed physical columns or inventing joins.
+
+The current automated coverage already exercises the supported operator matrix for every registered Oracle filterable field and deterministic NULL predicates for every physical filterable field. Do not recreate those tests; extend them only when a concrete gap is found. The remaining delivery work is business/report parity, complete read-side field and permission reconciliation, approved relationships, and trusted LMS/BSS identity-context integration. Real username/test-account validation remains blocked on the development team's actual contract.
+
 ## Functional scope and priority
 
 ### P0 — Legal case search and case management
