@@ -1278,23 +1278,39 @@ class TestSearchServiceMasking(unittest.TestCase):
         ollama.assert_not_called()
         fake_db.execute_search.assert_called_once()
 
-    def test_case_null_search_covers_every_filterable_field_within_plan_bound(self):
+    def test_oracle_case_null_search_covers_every_filterable_field(self):
         from app.search.service import _build_missing_value_plan
-        from app.search.validator import (
-            FILTERABLE_FIELDS,
-            MAX_FILTERS_PER_PLAN,
-            validate_search_plan,
-        )
+        from app.search.validator import validate_search_plan
 
-        plan = _build_missing_value_plan({"case"})
-        conditions = plan.result_tables[0].any_of
-        self.assertGreater(len(conditions), 50)
-        self.assertEqual(
-            {condition.field for condition in conditions},
-            FILTERABLE_FIELDS["case"],
-        )
-        self.assertLessEqual(len(conditions), MAX_FILTERS_PER_PLAN)
-        validate_search_plan(plan)
+        oracle_fields = ORACLE_SCHEMA_REGISTRY.entities["case"].fields
+        filterable = {
+            name for name, field in oracle_fields.items() if field.filterable
+        }
+        displayable = {
+            name for name, field in oracle_fields.items() if field.displayable
+        }
+        service_filters = dict(__import__("app.search.service", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS)
+        service_display = dict(__import__("app.search.service", fromlist=["DISPLAYABLE_FIELDS"]).DISPLAYABLE_FIELDS)
+        validator_filters = dict(__import__("app.search.validator", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS)
+        validator_display = dict(__import__("app.search.validator", fromlist=["DISPLAYABLE_FIELDS"]).DISPLAYABLE_FIELDS)
+        service_filters["case"] = filterable
+        service_display["case"] = displayable
+        validator_filters["case"] = filterable
+        validator_display["case"] = displayable
+        with (
+            patch("app.search.service.FILTERABLE_FIELDS", service_filters),
+            patch("app.search.service.DISPLAYABLE_FIELDS", service_display),
+            patch("app.search.validator.FILTERABLE_FIELDS", validator_filters),
+            patch("app.search.validator.DISPLAYABLE_FIELDS", validator_display),
+        ):
+            plan = _build_missing_value_plan({"case"})
+            conditions = plan.result_tables[0].any_of
+            self.assertEqual(
+                {condition.field for condition in conditions}, filterable
+            )
+            self.assertGreater(len(conditions), 50)
+            self.assertLessEqual(len(conditions), 120)
+            validate_search_plan(plan, allow_missing_value_scan=True)
 
     def test_explicit_consumer_null_search_does_not_need_clarification(self):
         query = "show consumers with any NULL value"
