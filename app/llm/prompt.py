@@ -139,15 +139,12 @@ def build_prompt(
         if not requested_entities:
             requested_entities = {"case", "advocate", "consumer"}
         prompt_entities = _prompt_entity_scope(user_query, clarified_entity)
+        # QUERY CAPABILITIES is the single source of field-level prompt
+        # metadata. Repeating every displayable field here materially inflated
+        # token usage without adding planner information.
         schema_description = "\n".join(
-            f"- {name}: " + ", ".join(
-                field_name
-                for field_name, field in ORACLE_ENTITIES[name].fields.items()
-                if field.displayable
-            )
-            for name in sorted(
-                requested_entities
-            )
+            f"- {name}:"
+            for name in sorted(requested_entities)
             if name in ORACLE_ENTITIES
         )
         query_capability_description = "\n".join(
