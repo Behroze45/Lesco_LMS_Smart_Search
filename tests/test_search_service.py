@@ -1281,8 +1281,8 @@ class TestSearchServiceMasking(unittest.TestCase):
     def test_oracle_case_null_search_covers_displayable_physical_fields(self):
         import app.search.service as search_service
         import app.search.validator as search_validator
-
         from app.search.service import _build_missing_value_plan
+        from app.search.validator import validate_search_plan
         from app.search.validator import validate_search_plan
 
         oracle_fields = ORACLE_SCHEMA_REGISTRY.entities["case"].fields
