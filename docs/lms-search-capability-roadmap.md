@@ -12,6 +12,12 @@
 
 The Streamlit search and pagination boundaries now catch unexpected exceptions as well as known database, provider, and validation failures. Known application `ValueError` messages remain actionable; unclassified exception types are rendered as a generic failure so connection strings, secrets, driver internals, or unexpected values cannot leak into chat. Pagination failures retain the existing generic page-load message. Regression coverage verifies unexpected runtime and type errors are opaque. This is UI error-containment hardening, not a substitute for the still-required BSS identity, field-permission, and location-scope integration.
 
+## Authentication investigation — 2026-12-31
+
+The Smart Search login is currently **not implemented**: `app/security/authentication.py` deliberately rejects standalone credentials, and the Streamlit dashboard has no trusted BSS-session handoff. The LMS test-schema aggregate audit found legacy `Users`, `Designation`, `Menu_Role`, and `Menu` records; these do not prove current BSS credentials or Spatie grants. The Developer Guide distinguishes the old mixed-case `"Users"` table from current BSS-managed users, roles, permissions and sessions, and describes BSS Sanctum authentication, module permission checks, and separate LMS/BSS Oracle sessions.
+
+A metadata-only discovery utility, `scripts/discover_oracle_authorization_schema.py`, now searches schemas visible to the configured read-only Oracle account for the complete BSS Spatie core (`users`, `roles`, `permissions`, `model_has_roles`, `role_has_permissions`) separately from the legacy LMS quartet. It reads no user, password, token, role-assignment or permission rows. CI tests ensure the legacy LMS tables cannot be misclassified as a complete BSS authorization schema. This identifies the correct schema candidate; it does not authenticate users or replace the required BSS login/session/2FA contract.
+
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
