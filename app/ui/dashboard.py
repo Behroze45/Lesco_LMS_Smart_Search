@@ -15,6 +15,7 @@ from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
+from app.ui.export import safe_export_frame
 from app.ui.result_pagination import (
     PAGE_LOAD_ERROR_MESSAGE,
     fetch_result_table_page,
@@ -426,7 +427,7 @@ def _render_snapshot(snapshot, turn_index, username):
                 with export_col:
                     st.download_button(
                         "Download loaded rows (CSV)",
-                        frame.to_csv(index=False).encode("utf-8-sig"),
+                        safe_export_frame(frame).to_csv(index=False).encode("utf-8-sig"),
                         file_name=f"lesco_search_results_{index}.csv",
                         mime="text/csv",
                         key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
@@ -435,7 +436,7 @@ def _render_snapshot(snapshot, turn_index, username):
                 with copy_col:
                     st.download_button(
                         "Download loaded rows (TSV)",
-                        frame.to_csv(index=False, sep="\t").encode("utf-8-sig"),
+                        safe_export_frame(frame).to_csv(index=False, sep="\t").encode("utf-8-sig"),
                         file_name=f"lesco_search_results_{index}.tsv",
                         mime="text/tab-separated-values",
                         key=f"tsv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
@@ -448,7 +449,7 @@ def _render_snapshot(snapshot, turn_index, username):
                     )
                     st.text_area(
                         "Copyable table",
-                        value=frame.to_csv(index=False, sep="\t"),
+                        value=safe_export_frame(frame).to_csv(index=False, sep="\t"),
                         height=min(420, max(140, 28 * (len(frame) + 1))),
                         key=f"copy_table_{st.session_state.get('chat_id')}_{turn_index}_{index}",
                     )
@@ -479,7 +480,7 @@ def _render_snapshot(snapshot, turn_index, username):
                     with export_col:
                         st.download_button(
                             "Download CSV",
-                            frame.to_csv(index=False).encode("utf-8-sig"),
+                            safe_export_frame(frame).to_csv(index=False).encode("utf-8-sig"),
                             file_name=f"lesco_monthly_dues_{index}.csv",
                             mime="text/csv",
                             key=f"csv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
@@ -488,7 +489,7 @@ def _render_snapshot(snapshot, turn_index, username):
                     with copy_col:
                         st.download_button(
                             "Download Excel-compatible TSV",
-                            frame.to_csv(index=False, sep="\\t").encode("utf-8-sig"),
+                            safe_export_frame(frame).to_csv(index=False, sep="\\t").encode("utf-8-sig"),
                             file_name=f"lesco_monthly_dues_{index}.tsv",
                             mime="text/tab-separated-values",
                             key=f"tsv_{st.session_state.get('chat_id')}_{turn_index}_{index}",
