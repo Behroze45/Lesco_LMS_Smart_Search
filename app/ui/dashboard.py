@@ -24,7 +24,6 @@ from app.ui.persistence import (
     record_query,
     save_chat,
 )
-
 from app.ui.result_pagination import (
     PAGE_LOAD_ERROR_MESSAGE,
     fetch_result_table_page,
