@@ -2,7 +2,12 @@ import pytest
 
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 from app.search import validator
-from app.search.schemas import FilterCondition
+from app.search.schemas import (
+    FieldReference,
+    FilterCondition,
+    ResultTablePlan,
+    SearchPlan,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -65,3 +70,63 @@ def test_every_oracle_filterable_field_accepts_its_supported_operators():
                 checked += 1
     assert checked > 0
 
+
+
+
+def test_cibs_aggregate_filters_are_restricted_to_reconcile_cases():
+    condition = FilterCondition(
+        entity="case",
+        field="cibs_reference_no",
+        operator="equals",
+        value="01-11561-0126100",
+    )
+    invalid = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Case Search",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+                filters=[condition],
+            )
+        ],
+        explanation="Invalid generic use of CIBS aggregate fields.",
+    )
+    with pytest.raises(ValueError, match="only in the Reconcile Cases"):
+        validator.validate_search_plan(invalid)
+
+    valid = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Reconcile Cases",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+                filters=[condition],
+            )
+        ],
+        explanation="CIBS aggregate filter in its approved report.",
+    )
+    validator.validate_search_plan(valid)
+
+
+def test_cibs_aggregate_sort_is_restricted_to_reconcile_cases():
+    from app.search.schemas import SortCondition
+
+    plan = SearchPlan(
+        result_tables=[
+            ResultTablePlan(
+                title="Case Search",
+                base_entity="case",
+                columns=[FieldReference(entity="case", field="case_number")],
+                sort_by=[
+                    SortCondition(
+                        entity="case",
+                        field="cibs_outstanding_deferred",
+                        direction="desc",
+                    )
+                ],
+            )
+        ],
+        explanation="Invalid generic CIBS sort.",
+    )
+    with pytest.raises(ValueError, match="only in the Reconcile Cases"):
+        validator.validate_search_plan(plan)
