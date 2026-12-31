@@ -588,7 +588,7 @@ def _reconcile_cases_unverified_control_clarification(
 ) -> str | None:
     """Fail closed on captured Reconcile Cases controls without verified semantics."""
     if settings.database_type != "oracle" or not re.search(
-        r"\\breconcile\\s+cases?\\b", user_query, re.IGNORECASE
+        r"\breconcile\s+cases?\b", user_query, re.IGNORECASE
     ):
         return None
 
