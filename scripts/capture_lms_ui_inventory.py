@@ -111,6 +111,17 @@ async def _capture_page(page) -> dict:
           const gridHeaders = unique([...document.querySelectorAll(
             '[role="columnheader"], .ag-header-cell-text, .MuiDataGrid-columnHeaderTitle'
           )].filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))));
+          const hiddenTableHeaders = [...document.querySelectorAll('table')]
+            .filter(table => !visible(table)).map((table, i) => ({
+              table_index: i + 1,
+              headers: unique([...table.querySelectorAll(
+                'thead th, thead td, tr:first-child th'
+              )].map(el => clean(el.innerText || el.getAttribute('aria-label'))))
+            })).filter(item => item.headers.length);
+          const hiddenGridHeaders = unique([...document.querySelectorAll(
+            '[role="columnheader"], .ag-header-cell-text, .MuiDataGrid-columnHeaderTitle'
+          )].filter(el => !visible(el))
+            .map(el => clean(el.innerText || el.getAttribute('aria-label'))));
           const labels = unique([...document.querySelectorAll('label,[ for ],.form-label')]
             .filter(visible).map(el => clean(el.innerText || el.getAttribute('aria-label'))));
           const selects = [...document.querySelectorAll('select')].filter(visible).map((el, i) => ({
@@ -224,7 +235,7 @@ async def _capture_page(page) -> dict:
           return {
             title: clean(document.title),
             headings, breadcrumbs, table_headers: tableHeaders,
-            grid_headers: gridHeaders, form_labels: labels,
+            grid_headers: gridHeaders, hidden_table_headers: hiddenTableHeaders, hidden_grid_headers: hiddenGridHeaders, form_labels: labels,
             selects, inputs, form_controls: formControls, tabs, dialogs, navigation_links: links, menu_controls: menuControls,
             visible_button_labels: buttons
           };
@@ -325,7 +336,7 @@ async def _run(args: argparse.Namespace) -> int:
             handle,
             fieldnames=[
                 "url", "title", "headings", "breadcrumbs", "table_headers",
-                "grid_headers", "form_labels", "selects", "inputs", "form_controls",
+                "grid_headers", "hidden_table_headers", "hidden_grid_headers", "form_labels", "selects", "inputs", "form_controls",
                 "tabs", "dialogs", "visible_button_labels", "menu_controls", "capture_error",
             ],
         )
