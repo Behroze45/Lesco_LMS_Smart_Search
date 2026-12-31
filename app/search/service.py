@@ -2133,7 +2133,7 @@ def run_search(
             raise ValueError("Unsupported LMS entity selection.")
 
         plan = _build_missing_value_plan(entities)
-        validate_search_plan(plan)
+        validate_search_plan(plan, allow_missing_value_scan=True)
         database_started_at = perf_counter()
         results = data_access.execute_search(plan)
         database_elapsed = perf_counter() - database_started_at
