@@ -159,6 +159,7 @@ This ledger prevents metadata discovery, partial code, or unit tests from being 
 - Office-wise tracking remains fail-closed while Linked-office semantics and the Directions Awaited status/source are unresolved. Its current-proceeding selector now requires CaseProceeding.HearingDateStatus = 1; this is a code correction, not report-parity acceptance.
 - Standalone authentication now rejects all local credentials; the login screen is blocked until the original BSS `auth:sanctum` session is integrated. This is fail-closed, not completed SSO. Application configuration now rejects SQLite unless `APP_ENV=test`; the test fixture uses only `sqlite:///:memory:`. SQLite ORM code remains a test adapter and is not selectable in development or production application runtime. Oracle still requires `SET TRANSACTION READ ONLY` plus SELECT-only database grants.
 - A new Oracle-registry regression test iterates every field marked filterable and validates its type-specific operators and values. This covers approved registry filters; it does not approve fields outside the registry or establish Oracle live-query parity.
+- UI result-page retrieval now rejects offsets above the Oracle adapter's 100,000-row offset ceiling before calling the data layer. This closes a UI-path gap where a forged or stale page offset could bypass the adapter's intended bounded paging contract; regression coverage verifies the data layer is not called for an out-of-range offset.
 
 ### External evidence required to finish without guessing
 
