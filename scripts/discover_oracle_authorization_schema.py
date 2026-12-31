@@ -76,7 +76,7 @@ def _safe_text(value: object) -> str:
     """Format unusual Oracle dialect metadata without aborting discovery."""
     try:
         return str(value)
-    except Exception:
+    except Exception:  # noqa: BLE001 - tolerate dialect-specific metadata formatting errors.
         return f"<{type(value).__name__}>"
 
 
@@ -85,7 +85,7 @@ def _safe_names(values: object) -> str:
         return ""
     try:
         return ", ".join(_safe_text(value) for value in values)
-    except Exception:
+    except Exception:  # noqa: BLE001 - tolerate unusual metadata containers.
         return f"<unrenderable {type(values).__name__}>"
 
 
@@ -112,7 +112,7 @@ def main() -> int:
             print(f"Inspecting schema {schema}...", flush=True)
             try:
                 tables = tuple(inspector.get_table_names(schema=schema))
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - isolate schema-specific metadata failures.
                 print(f"  TABLE LIST unavailable ({type(error).__name__})")
                 continue
             classification = classify_authorization_schema(tables)
@@ -147,17 +147,17 @@ def main() -> int:
             for table_name in relevant:
                 print(f"  TABLE {table_name}", flush=True)
                 metadata_calls = (
-                    ("COLUMNS", lambda: inspector.get_columns(table_name, schema=schema)),
-                    ("PRIMARY KEY", lambda: inspector.get_pk_constraint(table_name, schema=schema)),
-                    ("UNIQUE CONSTRAINTS", lambda: inspector.get_unique_constraints(table_name, schema=schema)),
-                    ("INDEXES", lambda: inspector.get_indexes(table_name, schema=schema)),
-                    ("FOREIGN KEYS", lambda: inspector.get_foreign_keys(table_name, schema=schema)),
+                    ("COLUMNS", inspector.get_columns),
+                    ("PRIMARY KEY", inspector.get_pk_constraint),
+                    ("UNIQUE CONSTRAINTS", inspector.get_unique_constraints),
+                    ("INDEXES", inspector.get_indexes),
+                    ("FOREIGN KEYS", inspector.get_foreign_keys),
                 )
                 metadata = {}
                 for label, load_metadata in metadata_calls:
                     try:
-                        metadata[label] = load_metadata()
-                    except Exception as error:
+                        metadata[label] = load_metadata(table_name, schema=schema)
+                    except Exception as error:  # noqa: BLE001 - isolate each metadata category.
                         metadata[label] = None
                         print(f"    {label}: unavailable ({type(error).__name__})")
                 try:
@@ -192,7 +192,7 @@ def main() -> int:
                                 f"{_safe_text(target_schema)}.{_safe_text(target_table)}"
                                 f"({_safe_names(target)})"
                             )
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001 - malformed metadata must not abort discovery.
                     print(f"    METADATA FORMAT unavailable ({type(error).__name__})")
             if classification["bss_missing_core_tables"]:
                 print(
