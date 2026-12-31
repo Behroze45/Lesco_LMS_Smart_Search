@@ -588,7 +588,7 @@ def _reconcile_cases_unverified_control_clarification(
 ) -> str | None:
     """Fail closed on captured Reconcile Cases controls without verified semantics."""
     if settings.database_type != "oracle" or not re.search(
-        r"\breconcile\s+cases?\b", user_query, re.IGNORECASE
+        r"reconcile\s+cases?|color[ -]wise\s+cases?\s+report|colored\s+cases?)\b",
     ):
         return None
 
@@ -1060,7 +1060,11 @@ def _is_color_wise_report_request(user_query: str, plan: SearchPlan) -> bool:
     return (
         settings.database_type == "oracle"
         and bool(
-            re.search(r"\bcolor\s+wise\s+cases?\s+report\b", user_query, re.IGNORECASE)
+            re.search(
+                r"\b(?:color[ -]wise\s+cases?\s+report|colored\s+cases?\s+report|colored\s+cases?)\b",
+                user_query,
+                re.IGNORECASE,
+            )
         )
         and any(table.base_entity == "case" for table in plan.result_tables)
     )
