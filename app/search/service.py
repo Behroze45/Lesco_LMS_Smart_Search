@@ -1249,23 +1249,33 @@ def _assistant_work_report_clarification(user_query: str) -> str | None:
 
 
 def _up_to_1_lac_summary_clarification(user_query: str) -> str | None:
-    """Do not substitute the detail grid for the unimplemented three-table summary."""
+    """Fail closed until both captured Cases up to 1 Lac routes have source parity."""
     if settings.database_type != "oracle":
         return None
     if not any(pattern.search(user_query) for pattern in _UP_TO_1_LAC_PATTERNS):
         return None
-    if not re.search(
-        r"\b(?:summary|summaries|aggregate|breakdown|totals?|overview)\b",
-        user_query,
-        re.IGNORECASE,
-    ):
-        return None
+    is_summary = bool(
+        re.search(
+            r"\b(?:summary|summaries|aggregate|breakdown|totals?|overview)\b",
+            user_query,
+            re.IGNORECASE,
+        )
+    )
+    if is_summary:
+        return (
+            "Cases up to 1 Lac ka original summary route teen aggregate tables "
+            "return karta hai. Unki source queries aur formulas abhi verify/"
+            "implement nahi huay; detail-grid result ko summary ke taur par "
+            "return nahi kiya. Original aggregate SQL aur sample totals reconcile "
+            "hone ke baad summary report enable hogi."
+        )
     return (
-        "Cases up to 1 Lac ka original summary route teen aggregate tables "
-        "return karta hai. Unki source queries aur formulas abhi verify/"
-        "implement nahi huay; detail-grid result ko summary ke taur par "
-        "return nahi kiya. Original aggregate SQL aur sample totals reconcile "
-        "hone ke baad summary report enable hogi."
+        "Cases up to 1 Lac ka detail grid capture ho chuka hai, lekin "
+        "Rs. 100,000 boundary ke liye disputed-amount source, proceeding "
+        "selection aur exact inclusion rule original LMS report se verify "
+        "nahi huay. Candidate predicate se results dena unsafe hoga. "
+        "Verified report SQL aur LMS-Test-DB sample parity ke baad detail "
+        "report enable hogi."
     )
 
 
