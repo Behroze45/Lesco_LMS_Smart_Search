@@ -2563,6 +2563,41 @@ def test_consumer_identity_anchor_requires_exact_operator():
 
 
 
+def test_oracle_adapter_restricts_base_entities_to_searchable_screens_and_reports():
+    adapter = _adapter()
+
+    with pytest.raises(ValueError, match="supporting data"):
+        adapter._validate(
+            OracleQuery(
+                entity="counsel_engagement",
+                columns=("engagement_id",),
+                title="General Search",
+            )
+        )
+
+    # AdvocatePayments is a supporting table, but this exact captured report
+    # is approved to use payment rows as its result grain.
+    adapter._validate(
+        OracleQuery(
+            entity="advocate_payment",
+            columns=(OracleFieldReference("advocate_payment", "monthly_status"),),
+            title="Monthly Payments Due",
+        )
+    )
+
+
+def test_oracle_adapter_does_not_allow_payment_base_for_other_report_titles():
+    adapter = _adapter()
+    with pytest.raises(ValueError, match="supporting data"):
+        adapter._validate(
+            OracleQuery(
+                entity="advocate_payment",
+                columns=("monthly_status",),
+                title="Advocate Directory",
+            )
+        )
+
+
 def test_oracle_adapter_restricts_cibs_virtual_fields_to_reconcile_report():
     adapter = _adapter()
     generic = OracleQuery(
