@@ -772,6 +772,8 @@ class OracleReadOnlyDataAccess:
                     value, (int, float, Decimal)
                 ):
                     raise TypeError("Numeric filters require numeric values.")
+                if not Decimal(str(value)).is_finite():
+                    raise ValueError("Numeric filter values must be finite.")
                 if operator in {"contains", "starts_with"}:
                     raise ValueError(f"{operator} is not supported for numeric fields.")
             elif data_type == "date":
