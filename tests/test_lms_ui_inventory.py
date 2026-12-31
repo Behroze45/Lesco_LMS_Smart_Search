@@ -35,3 +35,24 @@ def test_redact_url_removes_query_fragment_and_numeric_record_ids():
     assert _redact_url(
         "https://lms.example/app/case-details/65023?caseId=65023#documents"
     ) == "https://lms.example/app/case-details/{record}"
+
+
+
+def test_inventory_captures_option_values_hidden_controls_tabs_and_dialogs():
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "capture_lms_ui_inventory.py"
+    ).read_text(encoding="utf-8")
+    assert "option_values:" in script
+    assert "value: clean(o.value)" in script
+    assert "const formControls" in script
+    assert "visible: visible(el)" in script
+    assert "const tabs" in script
+    assert "const dialogs" in script
+    assert "form_controls: formControls" in script
+    assert '"tabs", "dialogs"' in script
+    assert "clean(el.value)" not in script
+    assert '"start_url": _redact_url(start_url)' in script
