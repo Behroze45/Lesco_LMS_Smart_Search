@@ -646,3 +646,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression tests for two-hour expiry/refresh, owner isolation, delete behavior, identifier masking, bounded audit retention, and no SQLite initialization.
 - GitHub Actions run `52915730901` at commit `277ee93cc330a3808e353a9c22e37125cdc91eb2` passed: Ruff clean; **519 tests passed, 22 subtests passed**.
 - This aligns local chat/audit handling with the no-persistent-local-records requirement. A durable compliance audit must be provided by the approved LMS/BSS deployment; this in-memory buffer is not a substitute for a permanent audit system.
+
+
+
+### Spreadsheet formula-injection protection — 2026-12-31
+
+- Added a shared export sanitizer for LMS result DataFrames. Text cells beginning with spreadsheet formula prefixes (`=`, `+`, `-`, `@`) or control-character formula entry are prefixed with an apostrophe before export.
+- Applied the same safe projection to CSV downloads, TSV downloads, and the copyable TSV view. Typed numeric values remain numeric; the source DataFrame and on-screen display are not mutated.
+- GitHub Actions run `52915936250` at commit `6397140d476baab6591447b8661e6cb07fed0fc5` passed: Ruff clean; **535 tests passed, 22 subtests passed**.
+- This protects downloaded/copied spreadsheet data from formula execution. It does not replace role-based export authorization, which remains blocked on the trusted BSS permission contract.
