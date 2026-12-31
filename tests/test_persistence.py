@@ -42,7 +42,7 @@ def test_chat_activity_refreshes_two_hour_expiry(monkeypatch):
     current["value"] = now + timedelta(hours=3)
     assert persistence.load_chat("employee-1", session_id) is not None
 
-    current["value"] = now + timedelta(hours=3, minutes=31)
+    current["value"] = now + timedelta(hours=5, minutes=1)
     assert persistence.load_chat("employee-1", session_id) is None
 
 
