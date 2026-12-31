@@ -2374,6 +2374,67 @@ def test_reconcile_cases_uses_requested_offset_for_page_two():
     assert engine.connection.params["limit"] == 25
 
 
+def test_reconcile_cases_projects_only_requested_report_columns():
+    class FakeResult:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return [{
+                "reference_no": "REF-1",
+                "customer_name": "Consumer One",
+                "circle": "North",
+            }]
+
+    class FakeConnection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def begin(self):
+            return self
+
+        def execute(self, _statement, _params):
+            return FakeResult()
+
+    class FakeEngine:
+        def connect(self):
+            return FakeConnection()
+
+    adapter = _adapter()
+    adapter._engine = FakeEngine()
+    request = OracleQuery(
+        entity="case",
+        title="Reconcile Cases",
+        columns=(
+            OracleFieldReference("case", "reference_number"),
+            OracleFieldReference("case", "consumer_name"),
+            OracleFieldReference("subdivision_hierarchy", "circle_name"),
+        ),
+    )
+
+    result = adapter._execute_reconcile_cases(request)[0]["table"]
+    assert result.columns == ["REFERENCE NO", "CONSUMER", "CIRCLE"]
+    assert result.rows == [{
+        "REFERENCE NO": "REF-1",
+        "CONSUMER": "Consumer One",
+        "CIRCLE": "North",
+    }]
+
+
+def test_reconcile_cases_rejects_unrelated_requested_columns():
+    adapter = _adapter()
+    request = OracleQuery(
+        entity="case",
+        title="Reconcile Cases",
+        columns=("case_number",),
+    )
+    with pytest.raises(ValueError, match="captured report columns"):
+        adapter._validate(request)
+
+
 @pytest.mark.parametrize("offsets", [{0: -1}, {0: True}, {0: 100001}, {True: 0}])
 def test_oracle_search_plan_rejects_unsafe_result_offsets(offsets):
     from types import SimpleNamespace
