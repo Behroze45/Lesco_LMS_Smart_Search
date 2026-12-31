@@ -19,7 +19,6 @@ from app.search.schemas import (
 )
 from app.search.validator import (
     DISPLAYABLE_FIELDS,
-    FILTERABLE_FIELDS,
     MISSING_VALUE_FIELDS,
     SEARCHABLE_ENTITIES,
     validate_search_plan,
