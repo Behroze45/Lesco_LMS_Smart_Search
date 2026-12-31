@@ -1278,35 +1278,44 @@ class TestSearchServiceMasking(unittest.TestCase):
         ollama.assert_not_called()
         fake_db.execute_search.assert_called_once()
 
-    def test_oracle_case_null_search_covers_every_filterable_field(self):
+    def test_oracle_case_null_search_covers_displayable_physical_fields(self):
+        import app.search.service as search_service
+        import app.search.validator as search_validator
+
         from app.search.service import _build_missing_value_plan
-        from app.search.validator import validate_search_plan
 
         oracle_fields = ORACLE_SCHEMA_REGISTRY.entities["case"].fields
-        filterable = {
-            name for name, field in oracle_fields.items() if field.filterable
+        missing_fields = {
+            name
+            for name, field in oracle_fields.items()
+            if field.filterable and field.displayable and not field.virtual
         }
         displayable = {
             name for name, field in oracle_fields.items() if field.displayable
         }
-        service_filters = dict(__import__("app.search.service", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS)
-        service_display = dict(__import__("app.search.service", fromlist=["DISPLAYABLE_FIELDS"]).DISPLAYABLE_FIELDS)
-        validator_filters = dict(__import__("app.search.validator", fromlist=["FILTERABLE_FIELDS"]).FILTERABLE_FIELDS)
-        validator_display = dict(__import__("app.search.validator", fromlist=["DISPLAYABLE_FIELDS"]).DISPLAYABLE_FIELDS)
-        service_filters["case"] = filterable
+        service_missing = dict(search_service.MISSING_VALUE_FIELDS)
+        service_display = dict(search_service.DISPLAYABLE_FIELDS)
+        validator_missing = dict(search_validator.MISSING_VALUE_FIELDS)
+        validator_display = dict(search_validator.DISPLAYABLE_FIELDS)
+        service_missing["case"] = missing_fields
         service_display["case"] = displayable
-        validator_filters["case"] = filterable
+        validator_missing["case"] = missing_fields
         validator_display["case"] = displayable
         with (
-            patch("app.search.service.FILTERABLE_FIELDS", service_filters),
+            patch("app.search.service.MISSING_VALUE_FIELDS", service_missing),
             patch("app.search.service.DISPLAYABLE_FIELDS", service_display),
-            patch("app.search.validator.FILTERABLE_FIELDS", validator_filters),
+            patch("app.search.validator.MISSING_VALUE_FIELDS", validator_missing),
             patch("app.search.validator.DISPLAYABLE_FIELDS", validator_display),
+            patch("app.search.validator.SCHEMA_REGISTRY", ORACLE_SCHEMA_REGISTRY),
+            patch(
+                "app.search.validator.SEARCHABLE_ENTITIES",
+                search_validator.SEARCHABLE_ENTITIES | {"case"},
+            ),
         ):
             plan = _build_missing_value_plan({"case"})
             conditions = plan.result_tables[0].any_of
             self.assertEqual(
-                {condition.field for condition in conditions}, filterable
+                {condition.field for condition in conditions}, missing_fields
             )
             self.assertGreater(len(conditions), 50)
             self.assertLessEqual(len(conditions), 120)
