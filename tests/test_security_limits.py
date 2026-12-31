@@ -158,16 +158,16 @@ class TestSearchPlanLimits(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.make_table(sort_by=sorts)
 
-    def test_more_than_two_hundred_total_filters_is_rejected(self):
+    def test_more_than_fifty_total_filters_is_rejected(self):
         tables = []
         for index in range(3):
             filters = [
                 self.make_status_filter()
-                for _ in range(67)
+                for _ in range(17)
             ]
             tables.append(self.make_table(title=f"Cases {index}", filters=filters))
 
-        with self.assertRaisesRegex(ValueError, "more than 200"):
+        with self.assertRaisesRegex(ValueError, "more than 50"):
             validate_search_plan(self.make_plan(*tables))
 
     def test_in_operator_is_limited_to_one_hundred_values(self):
