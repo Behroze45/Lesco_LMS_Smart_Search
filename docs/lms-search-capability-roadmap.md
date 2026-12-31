@@ -18,6 +18,20 @@ The Smart Search login is currently **not implemented**: `app/security/authentic
 
 A metadata-only discovery utility, `scripts/discover_oracle_authorization_schema.py`, now searches schemas visible to the configured read-only Oracle account for the complete BSS Spatie core (`users`, `roles`, `permissions`, `model_has_roles`, `role_has_permissions`) separately from the legacy LMS quartet. It reads no user, password, token, role-assignment or permission rows. CI tests ensure the legacy LMS tables cannot be misclassified as a complete BSS authorization schema. This identifies the correct schema candidate; it does not authenticate users or replace the required BSS login/session/2FA contract.
 
+### Authentication integration boundary clarification — 2026-12-31
+
+The deployment architecture is BSS portal → LMS microservice → Smart Search microservice. Smart Search must not create a separate production login or duplicate BSS credential, 2FA, or token-verification flows. When embedded in LMS, it will consume the authenticated identity and authorization context supplied by the trusted LMS/BSS integration boundary; server-side field permissions and organizational scope remain enforced within Smart Search.
+
+For standalone development, a test identity mechanism is still pending. The project owner is obtaining the actual LMS username formats and suitable test-account details from the development team. Do not invent username patterns, accept arbitrary client-supplied roles/scopes, or use real credentials until that contract is supplied. The existing standalone login remains fail-closed in the meantime. This is an integration dependency, not a requirement to implement BSS authentication routes inside Smart Search.
+
+### Oracle authorization discovery lint/CI repair — 2026-12-31
+
+- Corrected deferred metadata calls so each inspector method is invoked with the current table and schema rather than closures over loop variables.
+- Kept per-category metadata failure isolation while making the broad exception handling explicit to Ruff.
+- Removed obsolete import lint suppressions.
+- GitHub Actions run `52922530919` at commit `9c20f3b4affb10295a35d3290d93846e8544df10` passed: Ruff clean; **546 passed, 22 subtests passed**.
+- This restores the automated quality gate for the discovery utility. It does not authenticate users or validate live BSS/LMS permissions.
+
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
