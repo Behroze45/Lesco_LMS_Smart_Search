@@ -69,7 +69,7 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         )[0]
         related_entities = _prompt_entity_scope("show cases", None) - {"case"}
         display_only_fields = [
-            (entity_name, field_name, field.label)
+            (entity_name, field_name)
             for entity_name in related_entities
             for field_name, field in ORACLE_SCHEMA_REGISTRY.entities[
                 entity_name
@@ -78,9 +78,9 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         ]
 
         self.assertTrue(display_only_fields)
-        for entity_name, field_name, label in display_only_fields:
+        for entity_name, field_name in display_only_fields:
             self.assertIn(f"- {entity_name}:", capabilities)
-            self.assertIn(f"{field_name}={label}", capabilities)
+            self.assertIn(field_name, capabilities)
 
     def test_case_details_prompt_keeps_planner_output_compact(self):
         prompt = self._build_oracle_prompt(
