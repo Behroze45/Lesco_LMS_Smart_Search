@@ -161,13 +161,27 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
                 "Verify the model ID in the Groq console."
             )
         elif status == 413:
+            token_window_limited = any(
+                marker in diagnostic.casefold()
+                for marker in ("tokens per minute", "token per minute", "itpm")
+            )
+            if token_window_limited:
+                guidance = (
+                    "Wait for the provider's token window to reset before "
+                    "retrying. Do not remove approved LMS fields or "
+                    "relationships to work around a temporary rate limit."
+                )
+            else:
+                guidance = (
+                    "The configured model's request-size limit was exceeded. "
+                    "Review prompt-size/model limits without dropping approved "
+                    "LMS fields, relationships, or security constraints."
+                )
             detail = (
-                "Groq rejected the prompt because the request exceeded an "
-                "input-size or input-tokens-per-minute limit (HTTP 413). "
-                f"API detail: {diagnostic} "
-                "No database query was executed. Wait for the token window to "
-                "reset before retrying; do not remove approved LMS fields or "
-                "relationships to work around a temporary rate limit."
+                "Groq rejected the prompt because it exceeded an input-size "
+                "or input-tokens-per-minute limit (HTTP 413). "
+                f"API detail: {diagnostic} No database query was executed. "
+                f"{guidance}"
             )
         elif status == 429:
             rate_headers = {
