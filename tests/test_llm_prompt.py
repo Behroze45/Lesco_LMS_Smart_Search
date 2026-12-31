@@ -38,10 +38,10 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertIn("do not replace it with the lookup label 'Pending'", prompt)
         self.assertLess(len(prompt), 20000)
 
-    def test_scoped_schema_retains_every_displayable_field_for_requested_entity(self):
+    def test_scoped_capabilities_retain_every_displayable_advocate_field(self):
         prompt = self._build_oracle_prompt("show advocates")
-        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
-            "Never invent fields or relationships.", 1
+        capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
+            "SEARCH PLAN", 1
         )[0]
         advocate_fields = [
             name for name, field in ORACLE_ENTITIES["advocate"].fields.items()
@@ -49,7 +49,16 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         ]
 
         for field_name in advocate_fields:
-            self.assertIn(field_name, schema)
+            self.assertIn(field_name, capabilities)
+
+    def test_schema_section_does_not_duplicate_field_metadata(self):
+        prompt = self._build_oracle_prompt("show advocates")
+        schema = prompt.split("DATABASE SCHEMA", 1)[1].split(
+            "Never invent fields or relationships.", 1
+        )[0]
+
+        self.assertIn("- advocate:", schema)
+        self.assertNotIn("advocate_id", schema)
 
     def test_scoped_capabilities_retain_every_filterable_advocate_field(self):
         prompt = self._build_oracle_prompt("show advocates")
