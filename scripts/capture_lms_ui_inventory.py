@@ -205,7 +205,6 @@ async def _capture_page(page) -> dict:
               if (u.origin !== location.origin) return null;
               const hashRoute = u.hash.startsWith('#/') ? u.hash.split('?')[0] : '';
               u.search = '';
-              u.pathname = u.pathname.split('/').map(part => part && [...part].every(ch => ch >= '0' && ch <= '9') ? '{record}' : part).join('/');
               u.hash = hashRoute;
               return {
                 text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
@@ -309,6 +308,9 @@ async def _run(args: argparse.Namespace) -> int:
                     target = _normalise_url(urllib.parse.urljoin(page.url, link["href"]))
                     if target not in visited and _is_safe_same_origin(target, origin):
                         queue.append(target)
+                    # Keep real URLs only in the in-memory crawl queue. Persist
+                    # redacted paths so record IDs never enter the audit artifact.
+                    link["href"] = _redact_url(target)
             except PlaywrightError as error:
                 pages.append({
                     "url": _redact_url(url),
