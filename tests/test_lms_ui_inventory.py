@@ -90,3 +90,17 @@ def test_inventory_captures_hidden_tab_grid_headers():
     assert "const hiddenGridHeaders" in script
     assert "hidden_table_headers: hiddenTableHeaders" in script
     assert "hidden_grid_headers: hiddenGridHeaders" in script
+
+
+
+def test_navigation_link_capture_preserves_hash_router_paths_without_queries():
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "capture_lms_ui_inventory.py"
+    ).read_text(encoding="utf-8")
+    assert "const hashRoute = u.hash.startsWith('#/')" in script
+    assert "u.hash = hashRoute" in script
+    assert "u.search = ''" in script
