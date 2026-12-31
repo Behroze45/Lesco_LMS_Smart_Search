@@ -663,3 +663,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Query audit now applies the same 2,000-character and malformed-input guard before masking/retaining a query. Oversized or SQL-injection-pattern input is rejected before it can consume the bounded in-memory audit buffer.
 - Moved audit recording inside the UI's normal search error boundary so rejected input produces the normal visible error state instead of escaping the interaction handler.
 - GitHub Actions run `52916235340` at commit `5a0a79e79db3bee5507568870971114876cb6b1f` passed: Ruff clean; **536 tests passed, 22 subtests passed**.
+
+
+
+### Safe user-facing database/provider error handling — 2026-12-31
+
+- Added a shared UI error-message policy. SQLAlchemy errors no longer expose generated SQL, bind values, or Oracle internals; HTTP errors no longer expose provider URLs/payload details; Pydantic validation errors no longer echo rejected input values.
+- Application-generated validation messages remain actionable where they are safe to display.
+- Added regression tests with simulated database bind values, provider URLs, and rejected sensitive input.
+- GitHub Actions run `52916436401` at commit `e5f6c721a46d9d55615c415bfb2cf7606aca805f` passed: Ruff clean; **540 tests passed, 22 subtests passed**.
