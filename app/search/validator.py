@@ -5,7 +5,7 @@ from datetime import date
 from app.core.config import settings
 from app.schema_registry.oracle_registry import (
     ORACLE_SCHEMA_REGISTRY,
-    ORACLE_SEARCHABLE_ENTITIES,
+    is_oracle_search_result_base,
  )
 from app.schema_registry.registry import SCHEMA_REGISTRY as SQLITE_SCHEMA_REGISTRY
 from app.search.schemas import FilterCondition, ResultTablePlan, SearchPlan
@@ -195,15 +195,11 @@ def validate_filter_condition(condition: FilterCondition) -> None:
 
 def validate_result_table(table: ResultTablePlan) -> None:
     base_entity = table.base_entity
-    # AdvocatePayments remains supporting data for general searches. The
-    # captured Monthly Payments Due report is the sole approved screen whose
-    # row grain is the payment record, so allow this exact report/base pairing.
-    monthly_payments_report = (
+    approved_oracle_report_base = (
         getattr(settings, "database_type", "sqlite") == "oracle"
-        and base_entity == "advocate_payment"
-        and table.title == "Monthly Payments Due"
+        and is_oracle_search_result_base(base_entity, table.title)
     )
-    if base_entity not in SEARCHABLE_ENTITIES and not monthly_payments_report:
+    if base_entity not in SEARCHABLE_ENTITIES and not approved_oracle_report_base:
         raise ValueError(
             f"'{base_entity}' is supporting data, not an original LMS search screen or report."
         )
