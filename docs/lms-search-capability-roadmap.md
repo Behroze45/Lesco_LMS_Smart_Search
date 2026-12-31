@@ -617,3 +617,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression coverage for selective projection, source-field mapping, original headings, and rejection of unrelated columns. Existing route-validation tests now use captured Reconcile Cases columns.
 - GitHub Actions run `52914702145` at commit `5ca4a96eb96ec402630ba349689b873c6dbee8c8` passed: Ruff clean; **507 tests passed, 22 subtests passed**.
 - This closes a result-shape integrity defect in the dedicated adapter route. It does not establish CIBS aggregate parity, source-key semantics, or total reconciliation; those still require authorized LMS-Test-DB comparison.
+
+
+
+### Oracle numeric-filter finite-value guard — 2026-12-31
+
+- The Oracle adapter now rejects NaN and positive/negative infinity for numeric filter values, including members of `in` lists. This is enforced independently at the data-access boundary, not only by the planner.
+- Added regression cases for non-finite float and Decimal values. Ordinary finite numeric filters and existing query bounds are unchanged.
+- GitHub Actions run `52914844565` at commit `95af6498f1aacd75413bacc95f8cb65c576a8e01` passed: Ruff clean; **511 tests passed, 22 subtests passed**.
+- This is input-integrity hardening; it does not change field eligibility or establish live Oracle/report parity.
