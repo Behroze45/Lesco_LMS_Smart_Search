@@ -32,22 +32,41 @@ def _normalise_url(url: str) -> str:
     return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, path, parsed.params, parsed.query, parsed.fragment))
 
 
+def _safe_route_path(parsed: urllib.parse.ParseResult) -> str:
+    """Return the pathname plus a hash-router path, excluding route queries."""
+    route_path = parsed.path
+    if parsed.fragment:
+        fragment = urllib.parse.urlsplit(parsed.fragment)
+        if fragment.path.startswith("/"):
+            route_path = f"{route_path}/{fragment.path}"
+    return route_path.casefold()
+
+
 def _is_safe_same_origin(candidate: str, origin: str) -> bool:
     parsed = urllib.parse.urlparse(candidate)
     if parsed.scheme not in {"http", "https"} or parsed.netloc != origin:
         return False
-    lowered = parsed.path.casefold()
+    lowered = _safe_route_path(parsed)
     return not any(part in lowered for part in SKIP_URL_PARTS)
 
 
 def _redact_url(url: str) -> str:
-    """Remove query/fragment data and numeric record IDs from captured URLs."""
+    """Remove query data and redact numeric IDs in paths and hash routes."""
     parsed = urllib.parse.urlparse(url)
     safe_path = "/".join(
         "{record}" if part.isdigit() else part for part in parsed.path.split("/")
     )
+    safe_fragment = ""
+    if parsed.fragment:
+        fragment = urllib.parse.urlsplit(parsed.fragment)
+        if fragment.path.startswith("/"):
+            redacted_route = "/".join(
+                "{record}" if part.isdigit() else part
+                for part in fragment.path.split("/")
+            )
+            safe_fragment = redacted_route
     return urllib.parse.urlunparse(
-        (parsed.scheme, parsed.netloc, safe_path, "", "", "")
+        (parsed.scheme, parsed.netloc, safe_path, "", "", safe_fragment)
     )
 
 
