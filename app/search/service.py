@@ -1343,12 +1343,14 @@ def _is_counsel_wise_report_query(user_query: str) -> bool:
 def _counsel_wise_report_clarification() -> str:
     """Fail closed until Counsel, Cases and report row semantics are verified."""
     return (
-        "Counsel-wise Report ke original filters (Counsel, Cases, Instituted "
-        "From/To) capture ho chuke hain, lekin result-grid headers capture nahi "
-        "huay. CounselEngagements test database mein empty hai aur Case–"
-        "CounselEngagement relationship approved nahi. Is liye Cases.AdvocateId "
-        "ko Counsel samajh kar ya guessed columns ke saath report execute nahi "
-        "ki. Original report SQL / populated source evidence verify karna zaroori hai."
+        "Counsel-wise Report ke Counsel, Cases aur Instituted From/To filters "
+        "captured hain, aur current reviewed Annexure-C projection mein report "
+        "columns defined hain. Lekin report ki row-source/relationship semantics "
+        "abhi verify nahi: CounselEngagements test database mein empty hai aur "
+        "Case–CounselEngagement relationship approved nahi. Cases.AdvocateId ko "
+        "Counsel samajhna ya guessed grouping/join lagana unsafe hoga. Original "
+        "report SQL ya populated, verified source evidence ke baghair report "
+        "execute nahi ki."
     )
 
 
