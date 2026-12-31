@@ -1,4 +1,5 @@
 import re
+
 import pytest
 
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
