@@ -68,11 +68,14 @@ def test_all_mapped_consumer_profile_fields_accept_typed_query_filters():
 
     for field_name, field in fields.items():
         value = 1 if field.data_type == "numeric" else "sample"
+        filters = [OracleFilter(field_name, "equals", value)]
+        if field_name not in {"customer_id", "reference_number"}:
+            filters.append(OracleFilter("customer_id", "equals", 123))
         adapter._validate(
             OracleQuery(
                 entity="consumer",
                 columns=("customer_id",),
-                filters=(OracleFilter(field_name, "equals", value),),
+                filters=tuple(filters),
             )
         )
 
@@ -95,11 +98,17 @@ def test_every_mapped_physical_module_field_accepts_typed_query_filters():
                 else "2025-01-01" if field.data_type == "date"
                 else "sample"
             )
+            filters = [OracleFilter(field_name, "equals", value)]
+            if (
+                entity_name == "consumer"
+                and field_name not in {"customer_id", "reference_number"}
+            ):
+                filters.append(OracleFilter("customer_id", "equals", 123))
             adapter._validate(
                 OracleQuery(
                     entity=entity_name,
                     columns=(display_columns[0],),
-                    filters=(OracleFilter(field_name, "equals", value),),
+                    filters=tuple(filters),
                 )
             )
 
@@ -2429,4 +2438,29 @@ def test_oracle_adapter_rejects_broad_consumer_null_scan():
         title="Consumer with NULL values",
     )
     with pytest.raises(ValueError, match="exact Reference No or Customer ID"):
+        adapter._validate(request)
+
+
+
+def test_consumer_identity_anchor_in_or_group_does_not_bound_query():
+    adapter = _adapter()
+    request = OracleQuery(
+        entity="consumer",
+        columns=("customer_id",),
+        any_of=(OracleFilter("customer_id", "equals", 123),),
+    )
+    with pytest.raises(ValueError, match="mandatory filters"):
+        adapter._validate(request)
+
+
+def test_consumer_identity_anchor_requires_exact_operator():
+    adapter = _adapter()
+    request = OracleQuery(
+        entity="consumer",
+        columns=("customer_id",),
+        filters=(
+            OracleFilter("reference_number", "contains", "01-11561"),
+        ),
+    )
+    with pytest.raises(ValueError, match="exact matching"):
         adapter._validate(request)
