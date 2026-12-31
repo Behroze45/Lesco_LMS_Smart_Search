@@ -2470,3 +2470,29 @@ def test_consumer_identity_anchor_requires_exact_operator():
     )
     with pytest.raises(ValueError, match="exact matching"):
         adapter._validate(request)
+
+
+
+def test_oracle_adapter_restricts_cibs_virtual_fields_to_reconcile_report():
+    adapter = _adapter()
+    generic = OracleQuery(
+        entity="case",
+        columns=("case_number",),
+        filters=(
+            OracleFilter("cibs_reference_no", "equals", "01-11561-0126100"),
+        ),
+        title="Case Search",
+    )
+    with pytest.raises(ValueError, match="only in the Reconcile Cases"):
+        adapter._validate(generic)
+
+    report = OracleQuery(
+        entity="case",
+        columns=("case_number",),
+        filters=(
+            OracleFilter("cibs_reference_no", "equals", "01-11561-0126100"),
+        ),
+        sort_by=(OracleSort("cibs_outstanding_deferred", "desc"),),
+        title="Reconcile Cases",
+    )
+    adapter._validate(report)
