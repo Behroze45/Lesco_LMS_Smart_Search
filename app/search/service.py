@@ -2132,6 +2132,26 @@ def run_search(
         if not entities.issubset(supported_entities):
             raise ValueError("Unsupported LMS entity selection.")
 
+        if "consumer" in entities:
+            if _query_language(cleaned_query) == "roman_urdu":
+                question = (
+                    "Consumer Profile par broad NULL scan nahi chala sakta. "
+                    "Pehle exact Reference No ya Customer ID dein."
+                )
+            else:
+                question = (
+                    "A broad NULL scan across the multi-million-row Consumer Profile "
+                    "is not allowed. Provide an exact Reference No or Customer ID "
+                    "to keep the lookup bounded."
+                )
+            return SearchExecution(
+                action="clarify",
+                plan=None,
+                results=[],
+                elapsed_seconds=perf_counter() - started_at,
+                clarification_question=question,
+            )
+
         plan = _build_missing_value_plan(entities)
         validate_search_plan(plan, allow_missing_value_scan=True)
         database_started_at = perf_counter()
