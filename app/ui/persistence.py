@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from threading import RLock
 from uuid import uuid4
 
-from app.security.input_guard import mask_sensitive_identifiers
+from app.security.input_guard import mask_sensitive_identifiers, validate_user_query
 
 CHAT_TTL_HOURS = 2
 MAX_CHAT_SESSIONS = 200
@@ -138,8 +138,7 @@ def delete_chat(username: str, session_id: str) -> None:
 def record_query(username: str, query_text: str) -> None:
     if not isinstance(username, str) or not username.strip():
         raise ValueError("A valid authenticated username is required.")
-    if not isinstance(query_text, str):
-        raise TypeError("Query text must be a string.")
+    validate_user_query(query_text)
     safe_query = mask_sensitive_identifiers(query_text).text
     with _lock:
         _audit.appendleft({
