@@ -97,8 +97,64 @@ async def _capture_page(page) -> dict:
           const selects = [...document.querySelectorAll('select')].filter(visible).map((el, i) => ({
             index: i + 1,
             label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.name),
-            options: unique([...el.options].map(o => clean(o.textContent)))
+            options: unique([...el.options].map(o => clean(o.textContent))),
+            option_values: [...el.options].map(o => ({
+              label: clean(o.textContent),
+              value: clean(o.value),
+              disabled: !!o.disabled
+            }))
           }));
+          // Include hidden/conditional control metadata without reading any
+          // entered values, selected options, credentials, or file contents.
+          const formControls = [...document.querySelectorAll('input,select,textarea')]
+            .map((el, i) => {
+              const type = clean(el.getAttribute('type') ||
+                (el.tagName === 'TEXTAREA' ? 'textarea' : el.tagName === 'SELECT' ? 'select' : 'text'));
+              if (['password','hidden','file'].includes(type)) return null;
+              const item = {
+                index: i + 1,
+                tag: el.tagName.toLowerCase(),
+                type,
+                name: clean(el.getAttribute('name')),
+                id: clean(el.id),
+                label: clean(el.labels?.[0]?.innerText || el.getAttribute('aria-label')),
+                placeholder: clean(el.getAttribute('placeholder')),
+                visible: visible(el),
+                disabled: !!el.disabled,
+                required: !!el.required
+              };
+              if (el.tagName === 'SELECT') {
+                item.options = [...el.options].map(o => ({
+                  label: clean(o.textContent),
+                  value: clean(o.value),
+                  disabled: !!o.disabled
+                }));
+              }
+              return item;
+            }).filter(Boolean);
+          const tabs = [...document.querySelectorAll(
+            '[role="tab"],[data-bs-toggle="tab"],[data-toggle="tab"]'
+          )].map(el => ({
+            text: clean(el.innerText || el.getAttribute('aria-label') || el.title),
+            controls: clean(el.getAttribute('aria-controls')),
+            selected: clean(el.getAttribute('aria-selected')),
+            visible: visible(el),
+            disabled: !!el.disabled
+          })).filter(x => x.text || x.controls);
+          const dialogs = [...document.querySelectorAll(
+            '[role="dialog"],dialog,[aria-modal="true"]'
+          )].map(el => {
+            const labelledBy = el.getAttribute('aria-labelledby');
+            const labelledNode = labelledBy ? document.getElementById(labelledBy) : null;
+            return {
+              label: clean(el.getAttribute('aria-label') || labelledNode?.innerText ||
+                el.querySelector('h1,h2,h3,h4,[role="heading"]')?.innerText),
+              role: clean(el.getAttribute('role') || 'dialog'),
+              id: clean(el.id),
+              visible: visible(el),
+              modal: el.getAttribute('aria-modal') === 'true'
+            };
+          }).filter(x => x.label || x.id);
           const inputs = [...document.querySelectorAll('input,textarea,[contenteditable="true"]')]
             .filter(visible).map((el, i) => ({
               index: i + 1,
@@ -150,7 +206,7 @@ async def _capture_page(page) -> dict:
             title: clean(document.title),
             headings, breadcrumbs, table_headers: tableHeaders,
             grid_headers: gridHeaders, form_labels: labels,
-            selects, inputs, navigation_links: links, menu_controls: menuControls,
+            selects, inputs, form_controls: formControls, tabs, dialogs, navigation_links: links, menu_controls: menuControls,
             visible_button_labels: buttons
           };
         }"""
@@ -234,8 +290,8 @@ async def _run(args: argparse.Namespace) -> int:
 
     payload = {
         "source": "authenticated original LMS UI",
-        "capture_scope": "visible labels and UI structure only; navigation links only; query strings and numeric path IDs redacted; no table-row links or form values",
-        "start_url": start_url,
+        "capture_scope": "visible UI plus hidden/conditional control metadata; exact dropdown option labels/values; tabs and dialog labels; navigation links only; query strings and numeric path IDs redacted; no entered or selected form values, credentials, table-row links, or business row data",
+        "start_url": _redact_url(start_url),
         "origin": origin,
         "pages_visited": len(visited),
         "pages_captured": len(pages),
@@ -250,8 +306,8 @@ async def _run(args: argparse.Namespace) -> int:
             handle,
             fieldnames=[
                 "url", "title", "headings", "breadcrumbs", "table_headers",
-                "grid_headers", "form_labels", "selects", "inputs",
-                "visible_button_labels", "menu_controls", "capture_error",
+                "grid_headers", "form_labels", "selects", "inputs", "form_controls",
+                "tabs", "dialogs", "visible_button_labels", "menu_controls", "capture_error",
             ],
         )
         writer.writeheader()
