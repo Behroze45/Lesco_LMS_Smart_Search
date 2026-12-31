@@ -78,6 +78,12 @@ def test_query_audit_masks_sensitive_identifiers_and_is_bounded():
     assert rows[0]["query_text"] == f"query {persistence.MAX_AUDIT_RECORDS + 1}"
 
 
+def test_query_audit_rejects_oversized_input_before_retaining_it():
+    with pytest.raises(ValueError, match="too long"):
+        persistence.record_query("employee-1", "x" * 2_001)
+    assert persistence.recent_audit() == []
+
+
 def test_initialize_stores_does_not_create_local_sqlite_database():
     persistence.initialize_stores()
     assert not hasattr(persistence, "sqlite3")
