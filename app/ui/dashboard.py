@@ -16,6 +16,7 @@ from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
 from app.ui.export import safe_export_frame
+from app.ui.errors import safe_user_error_message
 from app.ui.result_pagination import (
     PAGE_LOAD_ERROR_MESSAGE,
     fetch_result_table_page,
@@ -675,7 +676,7 @@ def main():
             ValueError,
             TypeError,
         ) as error:
-            transcript[-1]["response"] = {"action": "error", "message": str(error)}
+            transcript[-1]["response"] = {"action": "error", "message": safe_user_error_message(error)}
             st.session_state["transcript"] = transcript
             save_chat(user["username"], st.session_state["chat_id"], transcript)
         st.rerun()
