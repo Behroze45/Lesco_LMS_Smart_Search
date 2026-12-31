@@ -635,3 +635,14 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - Added regression cases for non-canonical date strings. Existing date/datetime objects and canonical date strings remain supported.
 - GitHub Actions run `52915069724` at commit `993c44f0a50a9a7423d9965a416c170e9ffe210e` passed: Ruff clean; **514 tests passed, 22 subtests passed**.
 - This closes input-format consistency at the Oracle adapter boundary; it does not establish live Oracle result parity.
+
+
+
+### Remove persistent local chat/audit databases — 2026-12-31
+
+- Replaced the UI's on-disk SQLite chat and query-audit databases with a thread-safe, bounded process-memory store. No local SQLite files are created for chat history or audit records.
+- Chat history remains available across Streamlit reruns, is scoped by username/session ID, refreshes its two-hour inactivity expiry on load/save, and is cleared on process restart. The cache is capped at 200 sessions and 8 MiB per transcript.
+- Query audit remains identifier-masked and is capped at 2,000 recent entries in process memory. The UI now accurately states that it is ephemeral rather than a permanent audit log.
+- Added regression tests for two-hour expiry/refresh, owner isolation, delete behavior, identifier masking, bounded audit retention, and no SQLite initialization.
+- GitHub Actions run `52915730901` at commit `277ee93cc330a3808e353a9c22e37125cdc91eb2` passed: Ruff clean; **519 tests passed, 22 subtests passed**.
+- This aligns local chat/audit handling with the no-persistent-local-records requirement. A durable compliance audit must be provided by the approved LMS/BSS deployment; this in-memory buffer is not a substitute for a permanent audit system.
