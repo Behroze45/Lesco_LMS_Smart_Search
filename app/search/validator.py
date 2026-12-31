@@ -1,6 +1,8 @@
 """Validate planner output against the centrally registered LMS schema."""
 
 from datetime import date
+from decimal import Decimal
+import math
 
 from app.core.config import settings
 from app.schema_registry.oracle_registry import (
@@ -120,8 +122,12 @@ def validate_date_value(value: str) -> None:
 
 
 def validate_numeric_value(value) -> None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
         raise TypeError("Numeric filters require a numeric value")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("Numeric filter values must be finite")
+    if isinstance(value, Decimal) and not value.is_finite():
+        raise ValueError("Numeric filter values must be finite")
 
 
 def validate_filter_value(entity: str, field: str, operator: str, value) -> None:
