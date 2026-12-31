@@ -597,3 +597,12 @@ The LMS aggregate audit is complete and should not be repeated without a specifi
 - The current-proceeding audit uses `CaseProceeding.HearingDateStatus = 1` and reports duplicate marked-current rows rather than treating the latest historical proceeding as current.
 - CI at commit `206949e862f470da9a043b3587ef80b36addb354`: Ruff passed; **481 passed, 22 subtests passed**.
 - These checks validate audit code and regression behavior only. Office-code cardinality/coverage, report totals, original status predicates, Basis, Linked-office behavior, Unattended logic, Directions Awaited, and export parity still require authorized LMS-Test-DB evidence and original LMS comparison. No new report join or metric is approved by this checkpoint.
+
+
+### Planner related-field visibility coverage — 2026-12-31
+
+- Expanded Oracle planner capability metadata to list display-only fields on approved related entities. Previously the planner received related fields only when filterable or sortable, even though the application could safely project some additional displayable related fields after plan validation.
+- Kept the distinction explicit: requested-entity filterable fields retain their labels and types; related-entity filter/sort metadata remains unchanged; display-only related fields are listed separately and are not presented as filterable or sortable.
+- Added regression coverage that compares the planner metadata against the registry's display-only related fields. Compact identifier-only representation avoids adding labels that are unnecessary for field selection.
+- The prompt-size regression ceiling is now 20,000 characters to account for the complete approved related-field inventory. This is a character-size guard, not a provider token-budget guarantee; runtime provider token usage and Groq limits remain separate operational constraints.
+- CI validation is pending. No new Oracle fields, relationships, or permission grants were introduced; this closes a planner metadata omission only.
