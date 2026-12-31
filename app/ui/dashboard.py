@@ -15,7 +15,10 @@ from app.data_access.sqlalchemy_adapter import SQLAlchemyDataAccess
 from app.search.clarification import extend_clarification_context
 from app.search.entity_intent import mentioned_entity_types
 from app.search.service import is_missing_value_request, run_search
-from app.ui.result_pagination import fetch_result_table_page
+from app.ui.result_pagination import (
+    PAGE_LOAD_ERROR_MESSAGE,
+    fetch_result_table_page,
+)
 
 from app.ui.persistence import (
     create_chat,
@@ -384,7 +387,7 @@ def _render_snapshot(snapshot, turn_index, username):
                                     transcript[turn_index]["response"] = snapshot
                                     save_chat(username, chat_id, transcript)
                             except (SQLAlchemyError, ValueError, TypeError) as error:
-                                table["page_error"] = str(error)
+                                table["page_error"] = PAGE_LOAD_ERROR_MESSAGE
                                 transcript = st.session_state["transcript"]
                                 transcript[turn_index]["response"] = snapshot
                                 save_chat(username, chat_id, transcript)
