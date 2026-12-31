@@ -11,7 +11,6 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 
-
 BSS_SPATIE_CORE_TABLES = frozenset(
     {
         "users",
