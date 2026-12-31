@@ -89,3 +89,14 @@ def test_fetch_result_table_page_rejects_offsets_beyond_oracle_limit():
         fetch_result_table_page(
             NoQueryDataAccess(), _plan(), 0, MAX_RESULT_OFFSET + 1
         )
+
+
+
+def test_page_load_error_message_does_not_expose_database_details():
+    from app.ui.result_pagination import PAGE_LOAD_ERROR_MESSAGE
+
+    assert "ORA-" not in PAGE_LOAD_ERROR_MESSAGE
+    assert "SQL" not in PAGE_LOAD_ERROR_MESSAGE
+    assert PAGE_LOAD_ERROR_MESSAGE == (
+        "Additional records could not be loaded. Please retry the search."
+    )
