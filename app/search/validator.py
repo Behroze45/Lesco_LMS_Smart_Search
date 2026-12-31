@@ -1,8 +1,8 @@
 """Validate planner output against the centrally registered LMS schema."""
 
+import math
 from datetime import date
 from decimal import Decimal
-import math
 
 from app.core.config import settings
 from app.schema_registry.oracle_registry import (
