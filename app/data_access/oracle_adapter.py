@@ -33,7 +33,10 @@ from app.database.oracle_metadata import (
     enable_read_only_transactions,
     resolve_oracle_table_name,
 )
-from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
+from app.schema_registry.oracle_registry import (
+    ORACLE_SCHEMA_REGISTRY,
+    ORACLE_SEARCHABLE_ENTITIES,
+)
 from app.schema_registry.registry import SchemaRegistry
 from app.search.schemas import SearchPlan, SearchResultTable
 
@@ -614,6 +617,14 @@ class OracleReadOnlyDataAccess:
 
     def _validate(self, request: OracleQuery) -> None:
         entity = self._registry.get_entity(request.entity)
+        monthly_payments_report = (
+            request.entity == "advocate_payment"
+            and request.title.casefold() == "monthly payments due"
+        )
+        if request.entity not in ORACLE_SEARCHABLE_ENTITIES and not monthly_payments_report:
+            raise ValueError(
+                f"'{request.entity}' is supporting data, not an original LMS search screen or report."
+            )
         if not entity.physical_table:
             raise ValueError("Oracle entity has no reviewed physical table.")
         if request.entity == "consumer":
