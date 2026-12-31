@@ -8,6 +8,10 @@
 - Phase 4 — Advocate, Proceedings, Direction Cases, and court operations: **mappings and direct relationships exist; screen/report acceptance remains incomplete**. AdvocatePayments, DirectionCases, DirectionCaseActions, PartyOfficeInstructions and MultiOfcCases have reviewed direct relationships in the registry. Advocate Efficiency now preserves its captured columns, but Station and aggregate metrics remain NULL until their source logic is verified. Next work is to verify full field exposure, filters and report behavior; do not infer additional joins.
 - Phases 5–7 — Remaining court-clerk/office, customer/billing/CIBS, and report integration work: not complete.
 
+## Latest security hardening — 2026-12-31
+
+The Streamlit search and pagination boundaries now catch unexpected exceptions as well as known database, provider, and validation failures. Known application `ValueError` messages remain actionable; unclassified exception types are rendered as a generic failure so connection strings, secrets, driver internals, or unexpected values cannot leak into chat. Pagination failures retain the existing generic page-load message. Regression coverage verifies unexpected runtime and type errors are opaque. This is UI error-containment hardening, not a substitute for the still-required BSS identity, field-permission, and location-scope integration.
+
 ## Purpose
 Prioritize Smart Search by actual LESCO LMS modules and reports. Oracle tables are implementation details, not the product backlog. A table is added only when it supports a named workflow/report and its fields, sensitivity, keys, and required relationships have been reviewed.
 
