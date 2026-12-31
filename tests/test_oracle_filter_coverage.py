@@ -73,6 +73,55 @@ def test_every_oracle_filterable_field_accepts_its_supported_operators():
 
 
 
+
+def test_every_physical_oracle_filterable_field_compiles_each_supported_operator():
+    from sqlalchemy import Column, MetaData, String, Table
+    from sqlalchemy.dialects import oracle
+
+    from app.data_access.oracle_adapter import (
+        OracleFieldReference,
+        OracleFilter,
+        OracleQuery,
+        OracleReadOnlyDataAccess,
+    )
+
+    adapter = object.__new__(OracleReadOnlyDataAccess)
+    adapter._registry = ORACLE_SCHEMA_REGISTRY
+    checked = 0
+    for entity_name, entity in ORACLE_SCHEMA_REGISTRY.entities.items():
+        physical_columns = set(entity.key_columns)
+        for field in entity.fields.values():
+            if not field.virtual:
+                assert field.physical_column
+                physical_columns.add(field.physical_column)
+        table = Table(
+            entity.physical_table,
+            MetaData(),
+            *[
+                Column(name, String)
+                for name in sorted(physical_columns)
+                if name != "ROWID"
+            ],
+        )
+        for field_name, field in entity.fields.items():
+            if not field.filterable or field.virtual:
+                continue
+            for operator, value in _operator_cases(field.data_type):
+                request = OracleQuery(
+                    entity=entity_name,
+                    columns=(OracleFieldReference(entity_name, field_name),),
+                    filters=(OracleFilter(field_name, operator, value),),
+                    limit=10,
+                )
+                statement = adapter._build_statement(table, request)
+                compiled = statement.compile(dialect=oracle.dialect())
+                sql = str(compiled).upper()
+                assert " WHERE " in sql, (entity_name, field_name, operator)
+                if operator not in {"is_null", "is_not_null", "is_empty", "is_not_empty"}:
+                    assert compiled.params, (entity_name, field_name, operator)
+                checked += 1
+    assert checked > 500
+
 def test_cibs_aggregate_filters_are_restricted_to_reconcile_cases():
     condition = FilterCondition(
         entity="case",
