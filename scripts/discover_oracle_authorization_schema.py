@@ -124,6 +124,46 @@ def main() -> int:
                 key=str.casefold,
             )
             print(f"  Matching tables: {', '.join(relevant)}")
+            # Inspect structural metadata only. Never select credential or grant rows.
+            for table_name in relevant:
+                columns = inspector.get_columns(table_name, schema=schema)
+                print(f"  TABLE {table_name}")
+                for column in columns:
+                    print(
+                        "    COLUMN "
+                        f"{column['name']} "
+                        f"type={column['type']} "
+                        f"nullable={column.get('nullable', True)}"
+                    )
+                primary_key = inspector.get_pk_constraint(table_name, schema=schema)
+                pk_columns = primary_key.get("constrained_columns") or []
+                if pk_columns:
+                    print(f"    PRIMARY KEY: {', '.join(pk_columns)}")
+                for unique in inspector.get_unique_constraints(table_name, schema=schema):
+                    unique_columns = unique.get("column_names") or []
+                    if unique_columns:
+                        print(f"    UNIQUE: {', '.join(unique_columns)}")
+                for index in inspector.get_indexes(table_name, schema=schema):
+                    index_columns = index.get("column_names") or []
+                    if index_columns:
+                        print(
+                            "    INDEX "
+                            f"{index.get('name') or '<unnamed>'}: "
+                            f"{', '.join(index_columns)} "
+                            f"unique={bool(index.get('unique'))}"
+                        )
+                for foreign_key in inspector.get_foreign_keys(table_name, schema=schema):
+                    source_columns = foreign_key.get("constrained_columns") or []
+                    target_columns = foreign_key.get("referred_columns") or []
+                    target_schema = foreign_key.get("referred_schema") or schema
+                    target_table = foreign_key.get("referred_table") or "<unknown>"
+                    if source_columns and target_columns:
+                        print(
+                            "    FOREIGN KEY "
+                            f"{', '.join(source_columns)} -> "
+                            f"{target_schema}.{target_table}"
+                            f"({', '.join(target_columns)})"
+                        )
             if classification["bss_missing_core_tables"]:
                 print(
                     "  Missing BSS core tables: "
@@ -137,7 +177,7 @@ def main() -> int:
     except (SQLAlchemyError, ValueError, TypeError) as error:
         print(
             "ERROR: Authorization schema discovery failed. "
-            f"{type(error).__name__}: {error}"
+            f"{type(error).__name__}. Check the Oracle connection and metadata privileges."
         )
         return 1
     finally:
