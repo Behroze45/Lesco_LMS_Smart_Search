@@ -105,7 +105,7 @@ class ResultTablePlan(StrictBaseModel):
     # Every result table owns its own query conditions.
     filters: list[FilterCondition] = Field(default_factory=list, max_length=20)
     # Conditions in any_of are ORed together; filters remain ANDed.
-    any_of: list[FilterCondition] = Field(default_factory=list, max_length=20)
+    any_of: list[FilterCondition] = Field(default_factory=list, max_length=120)
     sort_by: list[SortCondition] = Field(default_factory=list, max_length=5)
     limit: StrictInt = Field(default=settings.query_default_limit, ge=1, le=500)
 
@@ -125,9 +125,9 @@ class ResultTablePlan(StrictBaseModel):
             raise ValueError(
                 "Duplicate columns are not allowed"
             )
-        if len(self.filters) + len(self.any_of) > 20:
+        if len(self.filters) + len(self.any_of) > 120:
             raise ValueError(
-                "A result table cannot contain more than 20 filter conditions"
+                "A result table cannot contain more than 120 filter conditions"
             )
 
         return self
