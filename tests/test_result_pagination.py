@@ -75,3 +75,17 @@ def test_fetch_result_table_page_rejects_invalid_page_coordinates(
     error_type = TypeError if message == "integer" else ValueError
     with pytest.raises(error_type, match=message):
         fetch_result_table_page(SimpleNamespace(), _plan(), table_index, offset)
+
+
+
+def test_fetch_result_table_page_rejects_offsets_beyond_oracle_limit():
+    from app.ui.result_pagination import MAX_RESULT_OFFSET
+
+    class NoQueryDataAccess:
+        def execute_search(self, *args, **kwargs):
+            raise AssertionError("Out-of-range page must not reach the data layer.")
+
+    with pytest.raises(ValueError, match="maximum supported offset"):
+        fetch_result_table_page(
+            NoQueryDataAccess(), _plan(), 0, MAX_RESULT_OFFSET + 1
+        )
