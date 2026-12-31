@@ -160,6 +160,15 @@ def ask_groq(prompt: str, show_metrics: bool = True) -> str:
                 f"Groq model or endpoint was not found (HTTP 404): {GROQ_MODEL}. "
                 "Verify the model ID in the Groq console."
             )
+        elif status == 413:
+            detail = (
+                "Groq rejected the prompt because the request exceeded an "
+                "input-size or input-tokens-per-minute limit (HTTP 413). "
+                f"API detail: {diagnostic} "
+                "No database query was executed. Wait for the token window to "
+                "reset before retrying; do not remove approved LMS fields or "
+                "relationships to work around a temporary rate limit."
+            )
         elif status == 429:
             rate_headers = {
                 key: response.headers.get(key)
