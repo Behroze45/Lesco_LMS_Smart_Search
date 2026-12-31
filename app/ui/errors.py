@@ -22,5 +22,9 @@ def safe_user_error_message(error: Exception) -> str:
             "The search request could not be validated. "
             "Please revise the query and try again."
         )
-    message = str(error).strip()
-    return message or "The search could not be completed. Please try again."
+    if isinstance(error, ValueError):
+        # Application-generated ValueErrors contain actionable, validated
+        # request guidance. Unexpected exception types remain deliberately opaque.
+        message = str(error).strip()
+        return message or "The search could not be completed. Please try again."
+    return "The search could not be completed. Please try again."
