@@ -112,6 +112,14 @@ def build_oracle_schema_registry() -> SchemaRegistry:
     )
 
 
+def is_oracle_search_result_base(entity: str, title: str) -> bool:
+    """Return whether an entity is an original LMS search/report row source."""
+    return entity in ORACLE_SEARCHABLE_ENTITIES or (
+        entity == "advocate_payment"
+        and title.casefold() == "monthly payments due"
+    )
+
+
 # Active Oracle business-data registry; joins remain disabled by default.
 ORACLE_SCHEMA_REGISTRY = build_oracle_schema_registry()
 
@@ -120,4 +128,5 @@ __all__ = [
     "ORACLE_SCHEMA_REGISTRY",
     "ORACLE_SEARCHABLE_ENTITIES",
     "build_oracle_schema_registry",
+    "is_oracle_search_result_base",
 ]
