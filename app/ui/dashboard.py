@@ -606,8 +606,8 @@ def main():
         if not st.session_state.get("chat_id"):
             st.session_state["chat_id"] = create_chat(user["username"])
         transcript.append({"query": cleaned, "response": {"action": "pending"}})
-        record_query(user["username"], cleaned)
         try:
+            record_query(user["username"], cleaned)
             previous = transcript[-2] if len(transcript) > 1 else None
             is_clarification = bool(
                 previous and previous.get("response", {}).get("action") == "clarify"
