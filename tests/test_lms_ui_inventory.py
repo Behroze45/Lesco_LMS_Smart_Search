@@ -56,3 +56,22 @@ def test_inventory_captures_option_values_hidden_controls_tabs_and_dialogs():
     assert '"tabs", "dialogs"' in script
     assert "clean(el.value)" not in script
     assert '"start_url": _redact_url(start_url)' in script
+
+
+
+def test_ui_crawler_skips_destructive_hash_router_routes():
+    assert not _is_safe_same_origin(
+        "https://lms.example/app/#/cases/delete/7", "lms.example"
+    )
+    assert not _is_safe_same_origin(
+        "https://lms.example/app/#/reports/export", "lms.example"
+    )
+    assert _is_safe_same_origin(
+        "https://lms.example/app/#/cases/7", "lms.example"
+    )
+
+
+def test_redact_url_preserves_safe_hash_route_and_redacts_record_ids():
+    assert _redact_url(
+        "https://lms.example/app/#/cases/65023?caseId=65023"
+    ) == "https://lms.example/app/#/cases/{record}"
