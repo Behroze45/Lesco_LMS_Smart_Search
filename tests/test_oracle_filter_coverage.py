@@ -1,3 +1,4 @@
+import re
 import pytest
 
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
@@ -116,7 +117,7 @@ def test_every_physical_oracle_filterable_field_compiles_each_supported_operator
                 statement = adapter._build_statement(table, request)
                 compiled = statement.compile(dialect=oracle.dialect())
                 sql = str(compiled).upper()
-                assert " WHERE " in sql, (entity_name, field_name, operator)
+                assert re.search(r"\\bWHERE\\b", sql), (entity_name, field_name, operator)
                 if operator not in {"is_null", "is_not_null", "is_empty", "is_not_empty"}:
                     assert compiled.params, (entity_name, field_name, operator)
                 checked += 1
