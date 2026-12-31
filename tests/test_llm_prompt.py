@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app.database.oracle_lms_schema import ORACLE_ENTITIES
-from app.llm.prompt import build_prompt
+from app.llm.prompt import _prompt_entity_scope, build_prompt
 from app.schema_registry.oracle_registry import ORACLE_SCHEMA_REGISTRY
 
 
@@ -61,6 +61,26 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         for field_name, field in advocate.fields.items():
             if field.filterable:
                 self.assertIn(f"{field_name}={field.label}:{field.data_type}", capabilities)
+
+    def test_related_display_only_fields_are_listed_as_displayable_capabilities(self):
+        prompt = self._build_oracle_prompt("show cases")
+        capabilities = prompt.split("QUERY CAPABILITIES", 1)[1].split(
+            "SEARCH PLAN", 1
+        )[0]
+        related_entities = _prompt_entity_scope("show cases", None) - {"case"}
+        display_only_fields = [
+            (entity_name, field_name, field.label)
+            for entity_name in related_entities
+            for field_name, field in ORACLE_SCHEMA_REGISTRY.entities[
+                entity_name
+            ].fields.items()
+            if field.displayable and not field.filterable and not field.sortable
+        ]
+
+        self.assertTrue(display_only_fields)
+        for entity_name, field_name, label in display_only_fields:
+            self.assertIn(f"- {entity_name}:", capabilities)
+            self.assertIn(f"{field_name}={label}", capabilities)
 
     def test_case_details_prompt_keeps_planner_output_compact(self):
         prompt = self._build_oracle_prompt(
