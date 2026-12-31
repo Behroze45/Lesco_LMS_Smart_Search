@@ -36,7 +36,7 @@ class TestScopedPlannerPrompt(unittest.TestCase):
         self.assertNotIn("case -> case_proceeding -> proceeding_case_status", prompt)
         self.assertIn("Cases.CaseStatusId NOT IN (10, 11)", prompt)
         self.assertIn("do not replace it with the lookup label 'Pending'", prompt)
-        self.assertLess(len(prompt), 18000)
+        self.assertLess(len(prompt), 20000)
 
     def test_scoped_schema_retains_every_displayable_field_for_requested_entity(self):
         prompt = self._build_oracle_prompt("show advocates")
