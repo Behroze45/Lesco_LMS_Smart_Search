@@ -14,10 +14,10 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from sqlalchemy import inspect
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import inspect  # noqa: E402
+from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
 
-from app.core.config import settings
+from app.core.config import settings  # noqa: E402
 
 BSS_SPATIE_CORE_TABLES = frozenset(
     {
