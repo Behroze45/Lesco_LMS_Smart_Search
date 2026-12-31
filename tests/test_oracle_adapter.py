@@ -2183,11 +2183,17 @@ def test_every_displayable_physical_oracle_field_is_query_filterable():
                 else "2025-01-01" if field.data_type == "date"
                 else "sample"
             )
+            filters = [OracleFilter(field_name, "equals", value)]
+            if (
+                entity_name == "consumer"
+                and field_name not in {"customer_id", "reference_number"}
+            ):
+                filters.append(OracleFilter("customer_id", "equals", 123))
             adapter._validate(
                 OracleQuery(
                     entity=entity_name,
                     columns=(field_name,),
-                    filters=(OracleFilter(field_name, "equals", value),),
+                    filters=tuple(filters),
                 )
             )
 
