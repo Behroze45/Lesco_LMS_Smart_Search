@@ -2,6 +2,9 @@
 
 from app.search.schemas import SearchPlan
 
+# Keep the UI paging boundary aligned with the Oracle adapter.
+MAX_RESULT_OFFSET = 100_000
+
 
 def fetch_result_table_page(data_access, plan: SearchPlan, table_index: int, offset: int):
     """Fetch one additional page for a single already-validated result table."""
@@ -11,6 +14,10 @@ def fetch_result_table_page(data_access, plan: SearchPlan, table_index: int, off
         raise ValueError("Result-table index is outside the search plan.")
     if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
         raise ValueError("Page offset must be a non-negative integer.")
+    if offset > MAX_RESULT_OFFSET:
+        raise ValueError(
+            f"Page offset exceeds the maximum supported offset ({MAX_RESULT_OFFSET})."
+        )
 
     page_plan = plan.model_copy(
         update={"result_tables": [plan.result_tables[table_index]]}
