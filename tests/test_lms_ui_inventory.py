@@ -104,3 +104,17 @@ def test_navigation_link_capture_preserves_hash_router_paths_without_queries():
     assert "const hashRoute = u.hash.startsWith('#/')" in script
     assert "u.hash = hashRoute" in script
     assert "u.search = ''" in script
+
+
+
+def test_crawler_uses_real_record_routes_but_persists_redacted_navigation_links():
+    from pathlib import Path
+
+    script = (
+        Path(__file__).resolve().parents[1]
+        / "scripts"
+        / "capture_lms_ui_inventory.py"
+    ).read_text(encoding="utf-8")
+    assert "u.pathname = u.pathname.split" not in script
+    assert "queue.append(target)" in script
+    assert 'link["href"] = _redact_url(target)' in script
