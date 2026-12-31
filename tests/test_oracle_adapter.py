@@ -2367,3 +2367,66 @@ def test_oracle_search_plan_rejects_unsafe_result_offsets(offsets):
     plan = SimpleNamespace(result_tables=[SimpleNamespace()])
     with pytest.raises(ValueError, match="Result-table offsets"):
         adapter.execute_search_plan(plan, offsets=offsets)
+
+
+
+def test_oracle_adapter_accepts_only_exact_bounded_case_null_scan_over_20_fields():
+    adapter = _adapter()
+    case = ORACLE_SCHEMA_REGISTRY.get_entity("case")
+    displayable = [
+        name for name, field in case.fields.items() if field.displayable
+    ]
+    missing_fields = [
+        name
+        for name, field in case.fields.items()
+        if field.filterable and field.displayable and not field.virtual
+    ]
+    assert len(displayable) > 100
+    assert len(missing_fields) > 20
+    request = OracleQuery(
+        entity="case",
+        columns=tuple(
+            OracleFieldReference("case", name) for name in displayable
+        ),
+        any_of=tuple(OracleFilter(name, "is_null") for name in missing_fields),
+        limit=10,
+        title="Case with NULL values",
+    )
+    adapter._validate(request)
+
+
+def test_oracle_adapter_rejects_generic_plans_over_twenty_filters():
+    adapter = _adapter()
+    request = OracleQuery(
+        entity="case",
+        columns=("case_number",),
+        any_of=tuple(
+            OracleFilter("case_number", "is_null") for _ in range(21)
+        ),
+        title="Case Search",
+    )
+    with pytest.raises(ValueError, match="At most 20 filters"):
+        adapter._validate(request)
+
+
+def test_oracle_adapter_rejects_broad_consumer_null_scan():
+    adapter = _adapter()
+    consumer = ORACLE_SCHEMA_REGISTRY.get_entity("consumer")
+    columns = tuple(
+        OracleFieldReference("consumer", name)
+        for name, field in consumer.fields.items()
+        if field.displayable
+    )
+    missing_fields = tuple(
+        OracleFilter(name, "is_null")
+        for name, field in consumer.fields.items()
+        if field.filterable and field.displayable and not field.virtual
+    )
+    request = OracleQuery(
+        entity="consumer",
+        columns=columns,
+        any_of=missing_fields,
+        title="Consumer with NULL values",
+    )
+    with pytest.raises(ValueError, match="exact Reference No or Customer ID"):
+        adapter._validate(request)
