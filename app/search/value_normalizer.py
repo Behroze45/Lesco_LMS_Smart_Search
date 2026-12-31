@@ -53,6 +53,10 @@ def normalize_value(entity: str, field: str, value):
 
 def normalize_search_plan(plan: SearchPlan) -> SearchPlan:
     for table in plan.result_tables:
+        if len(table.filters) + len(table.any_of) > 20:
+            raise ValueError(
+                "A result table cannot contain more than 20 filter conditions"
+            )
         for condition in (*table.filters, *table.any_of):
             condition.value = normalize_value(
                 condition.entity,
