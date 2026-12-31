@@ -72,7 +72,8 @@ DATE_OPERATORS = {
 if settings.database_type != "oracle":
     DATE_OPERATORS.update({"is_empty", "is_not_empty"})
 
-MAX_FILTERS_PER_PLAN = 200
+MAX_FILTERS_PER_PLAN = 50
+MAX_MISSING_VALUE_FIELDS_PER_ENTITY = 120
 MAX_IN_VALUES = 100
 MAX_TEXT_VALUE_LENGTH = 500
 
@@ -231,7 +232,9 @@ def validate_result_table(table: ResultTablePlan) -> None:
             )
 
 
-def validate_search_plan(plan: SearchPlan) -> None:
+def validate_search_plan(
+    plan: SearchPlan, *, allow_missing_value_scan: bool = False
+) -> None:
     if plan.operation != "search":
         raise ValueError("Unsupported search operation")
     if not 1 <= len(plan.result_tables) <= settings.query_max_tables:
@@ -244,10 +247,36 @@ def validate_search_plan(plan: SearchPlan) -> None:
         len(table.filters) + len(table.any_of)
         for table in plan.result_tables
     )
-    if total_filters > MAX_FILTERS_PER_PLAN:
-        raise ValueError(
-            f"A search plan cannot contain more than {MAX_FILTERS_PER_PLAN} filter conditions."
-        )
+    if allow_missing_value_scan:
+        if total_filters > MAX_MISSING_VALUE_FIELDS_PER_ENTITY * len(plan.result_tables):
+            raise ValueError("Missing-value search exceeds its bounded field limit.")
+        for table in plan.result_tables:
+            expected = {
+                (table.base_entity, field)
+                for field in FILTERABLE_FIELDS[table.base_entity]
+            }
+            actual = {(item.entity, item.field) for item in table.any_of}
+            if (
+                table.filters
+                or table.sort_by
+                or len(table.any_of) > MAX_MISSING_VALUE_FIELDS_PER_ENTITY
+                or actual != expected
+                or any(
+                    item.operator != "is_null" or item.value is not None
+                    for item in table.any_of
+                )
+            ):
+                raise ValueError("Invalid deterministic missing-value search plan.")
+    else:
+        if total_filters > MAX_FILTERS_PER_PLAN:
+            raise ValueError(
+                f"A search plan cannot contain more than {MAX_FILTERS_PER_PLAN} filter conditions."
+            )
+        if any(
+            len(table.filters) + len(table.any_of) > 20
+            for table in plan.result_tables
+        ):
+            raise ValueError("A result table cannot contain more than 20 filter conditions.")
 
     for table in plan.result_tables:
         validate_result_table(table)
