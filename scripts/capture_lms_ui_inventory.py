@@ -203,9 +203,10 @@ async def _capture_page(page) -> dict:
             .map(el => {
               const u = new URL(el.href, location.href);
               if (u.origin !== location.origin) return null;
+              const hashRoute = u.hash.startsWith('#/') ? u.hash.split('?')[0] : '';
               u.search = '';
-              u.hash = '';
               u.pathname = u.pathname.split('/').map(part => part && [...part].every(ch => ch >= '0' && ch <= '9') ? '{record}' : part).join('/');
+              u.hash = hashRoute;
               return {
                 text: clean(el.innerText || el.textContent || el.getAttribute('aria-label') || el.title),
                 href: u.toString()
