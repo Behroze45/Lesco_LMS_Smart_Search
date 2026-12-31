@@ -452,7 +452,7 @@ def test_every_reconcile_virtual_field_builds_bound_filter_and_sort_sql():
     for field_name, (expression, data_type) in _RECONCILE_FILTER_FIELDS.items():
         if data_type == "numeric":
             value = 123
-            expected = Decimal("123")
+            expected = Decimal(123)
         elif data_type == "date":
             value = "2025-12-31"
             expected = date(2025, 12, 31)
