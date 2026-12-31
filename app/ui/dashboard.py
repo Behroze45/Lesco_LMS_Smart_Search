@@ -547,7 +547,7 @@ def _render_sidebar(user):
                         st.session_state["chat_id"] = None
                         st.session_state["transcript"] = []
                     st.rerun()
-        st.caption("Chats automatically expire 2 hours after the latest activity.")
+        st.caption("Chats stay in process memory, expire after 2 hours of inactivity, and clear when the app restarts.")
         if user["role"] == "admin":
             with st.expander("Admin · Query audit"):
                 audit_rows = recent_audit()
