@@ -169,7 +169,7 @@ def build_prompt(
             )
             + "]; displayable=["
             + ", ".join(
-                f"{field_name}={field.label}"
+                field_name
                 for field_name, field in entity.fields.items()
                 if field.displayable and not field.filterable and not field.sortable
             )
